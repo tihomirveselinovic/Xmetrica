@@ -17,7 +17,7 @@ import sys
 from . import __version__, analyses, engines, results
 from .core import Session
 from .data import DataError
-from .project import ProjectError
+from .project import DataFileMissing, ProjectError
 
 COMMANDS = ("engines", "describe", "run", "script", "selftest")
 
@@ -39,6 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--out", help="write the report to this text file")
     r.add_argument("--save", action="store_true", help="store the new results in the project")
     r.add_argument("--verify", action="store_true", help="check every result with the second engine")
+    r.add_argument("--data", help="the data file, if it was moved since the project was saved")
     s = sub.add_parser("script", help="R or Python script that reproduces one analysis")
     s.add_argument("project")
     s.add_argument("item", help="analysis id in the plan, e.g. a1")
@@ -66,7 +67,9 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(item.result, indent=2) if args.json else results.render_text(item.result))
             return 0
         if args.command == "run":
-            s = Session.load(args.project)
+            s = Session.load(args.project, data_file=args.data)
+            if s.data_warning:
+                print(f"Warning: {s.data_warning}", file=sys.stderr)
             if args.engine:
                 s.engine_name = args.engine
             if args.verify:
@@ -101,6 +104,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if ok else 1
     except (DataError, ProjectError, analyses.SpecError, engines.EngineError, KeyError) as e:
         print(f"Error: {e}", file=sys.stderr)
+        if isinstance(e, DataFileMissing):
+            print("Give its new place with --data FILE.", file=sys.stderr)
         return 2
     return 0
 

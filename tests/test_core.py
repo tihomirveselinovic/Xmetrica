@@ -330,3 +330,36 @@ def test_verify_with_second_engine():
     s3 = Session(engine="python")
     s3.open_data(os.path.join(EX, "students.csv"))
     assert "verification" not in s3.add_and_run(DESC.new_spec({"variables": ["age"]})).result
+
+
+# ---------------------------------------------------------------- data file changed or moved
+def test_data_file_changed_or_moved():
+    import shutil
+    from xmetrica.project import DataFileMissing
+    with tempfile.TemporaryDirectory() as tmp:
+        data = os.path.join(tmp, "d.csv")
+        shutil.copy(os.path.join(EX, "students.csv"), data)
+        s = Session(engine="python")
+        s.open_data(data)
+        s.add_and_run(DESC.new_spec({"variables": ["age"]}))
+        p = os.path.join(tmp, "p.xmetrica")
+        s.save(p)
+        assert Session.load(p).data_warning is None
+        # the data change: the project says so
+        with open(data, "a", encoding="utf-8") as f:
+            f.write("121,1,1,30,5.0,50,3\n")
+        s2 = Session.load(p)
+        assert "has changed" in s2.data_warning
+        # the data are moved: the project cannot find them, then they are located
+        moved = os.path.join(tmp, "elsewhere.csv")
+        shutil.move(data, moved)
+        try:
+            Session.load(p)
+        except DataFileMissing as e:
+            assert e.path.endswith("d.csv")
+        else:
+            raise AssertionError("missing data file not reported")
+        s3 = Session.load(p, data_file=moved)
+        assert "new place" in s3.data_warning and s3.dataset.n_cases == 121
+        s3.save(p)
+        assert Session.load(p).dataset.source["file"] == moved
