@@ -45,6 +45,7 @@ class Session:
         self.title = ""
         self.path: str | None = None
         self.data_warning: str | None = None   # e.g. the data file changed since the results
+        self._cache = None                      # raw numbers computed for the checks of step 4
         self._ids = itertools.count(1)
 
     # ---------------------------------------------------------------- data
@@ -67,8 +68,10 @@ class Session:
         a = analyses.get(spec["analysis"])
         a.check_spec(spec, ds)
         eng, note = engines.choose_engine(a.id, engine or self.engine_name)
-        frame = ds.analysis_frame(a.columns(spec))
-        raw = eng.run(a.id, frame, a.options(spec), spec["roles"], cancel=cancel)
+        frame = a.frame(spec, ds)
+        raw = self._cached(a, spec, eng)
+        if raw is None:
+            raw = eng.run(a.id, frame, a.options(spec), a.engine_roles(spec), cancel=cancel)
         res = a.build_result(raw, spec, ds, eng.info())
         if note:
             res["notes"].append(note)
@@ -85,17 +88,44 @@ class Session:
             return {"status": "skipped", "text": f"Not checked with a second engine: {why}"}
         second = usable[0]
         try:
-            raw2 = second.run(a.id, frame, a.options(spec), spec["roles"], cancel=cancel)
+            raw2 = second.run(a.id, frame, a.options(spec), a.engine_roles(spec), cancel=cancel)
         except engines.EngineCancelled:
             raise
         except engines.EngineError as e:
             return {"status": "skipped", "text": f"Not checked with a second engine: {e}"}
-        worst, diffs = verify.compare(raw, raw2)
+        worst, diffs = verify.compare(raw, raw2, tolerances=a.tolerances)
         if diffs:
             log.warning("engines disagree on %s: %s", a.id, diffs[:5])
         def short(e):
             return e.info()["label"].split(" (")[0].replace("R version", "R")
         return verify.describe_check(short(primary), short(second), worst, diffs, [primary.name, second.name])
+
+    # ---------------------------------------------------------------- assumption checks (step 4)
+    def check_assumptions(self, spec: dict, cancel: threading.Event | None = None) -> list:
+        """The checks of the guided step 4. For analyses whose checks need numbers (normality tests,
+        Levene) the engine computes the analysis now; the numbers are kept, so Run does not repeat it."""
+        ds = self._need_data()
+        a = analyses.get(spec["analysis"])
+        a.check_spec(spec, ds)
+        if not a.needs_engine_for_checks:
+            return a.assumptions(spec, ds)
+        eng, _note = engines.choose_engine(a.id, self.engine_name)
+        raw = eng.run(a.id, a.frame(spec, ds), a.options(spec), a.engine_roles(spec), cancel=cancel)
+        self._cache = (self._cache_key(spec, eng), raw)
+        return a.assumptions(spec, ds, raw)
+
+    def _cache_key(self, spec, eng):
+        import json
+        fp = (self.dataset.source.get("fingerprint") or {}).get("sha256") if self.dataset else None
+        meta = [v.to_dict() for v in self.dataset.variables] if self.dataset else []
+        return json.dumps([spec, eng.name, fp, meta], sort_keys=True, default=str)
+
+    def _cached(self, a, spec, eng):
+        if self._cache and self._cache[0] == self._cache_key(spec, eng):
+            raw = self._cache[1]
+            self._cache = None
+            return raw
+        return None
 
     def add(self, spec: dict) -> PlanItem:
         item = PlanItem(id=f"a{next(self._ids)}", spec=spec)

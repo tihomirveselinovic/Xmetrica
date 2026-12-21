@@ -1,0 +1,314 @@
+"""Comparing means: the guided panel (step 3, "Compare groups") and the dialog of the Analyze menu.
+
+Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
+"""
+from __future__ import annotations
+
+import pandas as pd
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
+                               QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QRadioButton,
+                               QStackedWidget, QVBoxLayout, QWidget)
+
+from .. import analyses
+from ..data import Dataset
+
+KINDS = [("ttest_independent", "Two groups of cases", "e.g. women and men, two faculties"),
+         ("ttest_paired", "The same cases measured twice", "e.g. before and after, two conditions"),
+         ("ttest_one", "One group against a fixed value", "e.g. the scale midpoint, a norm")]
+
+
+def _short(v):
+    if hasattr(v, "item"):
+        v = v.item()
+    if isinstance(v, float) and v.is_integer():
+        return int(v)
+    return v
+
+
+def group_values(ds: Dataset, name: str) -> list[tuple[object, str]]:
+    """(value, label) of every group a variable has, value labels shown."""
+    var = ds.variable(name)
+    vals = pd.unique(ds.column(name).dropna())
+    try:
+        vals = sorted(vals, key=float)
+    except (TypeError, ValueError):
+        vals = sorted(vals, key=str)
+    out = []
+    for v in vals:
+        v = _short(v)
+        lab = next((t for k, t in var.value_labels.items() if _eq(k, v)), None)
+        out.append((v, f"{v} ({lab})" if lab else str(v)))
+    return out
+
+
+def _eq(a, b):
+    try:
+        return float(a) == float(b)
+    except (TypeError, ValueError):
+        return str(a) == str(b)
+
+
+def checklist(ds: Dataset, measures=("scale", "ordinal")) -> QListWidget:
+    lw = QListWidget()
+    lw.setMinimumHeight(90)
+    lw.setMaximumHeight(200)
+    for v in ds.variables if ds else []:
+        if v.type != "numeric":
+            continue
+        it = QListWidgetItem(f"{v.display_name()}   [{v.measure}]")
+        it.setData(Qt.UserRole, v.name)
+        it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+        it.setCheckState(Qt.Unchecked)
+        if v.measure not in measures:
+            it.setForeground(QColor("#9a9da3"))
+        lw.addItem(it)
+    return lw
+
+
+def checked(lw: QListWidget) -> list[str]:
+    return [lw.item(i).data(Qt.UserRole) for i in range(lw.count()) if lw.item(i).checkState() == Qt.Checked]
+
+
+def var_combo(ds: Dataset, measures=None, numeric_only=True, empty: str | None = None) -> QComboBox:
+    cb = QComboBox()
+    if empty:
+        cb.addItem(empty, None)
+    for v in ds.variables if ds else []:
+        if numeric_only and v.type != "numeric":
+            continue
+        if measures and v.measure not in measures:
+            continue
+        cb.addItem(v.display_name(), v.name)
+    return cb
+
+
+class ComparePanel(QWidget):
+    """The guided form for comparing means; emits changed whenever the specification changes."""
+    changed = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.ds: Dataset | None = None
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        kind_row = QVBoxLayout()
+        self.kind_group = QButtonGroup(self)
+        self.kind_buttons = {}
+        for kid, title, hint in KINDS:
+            rb = QRadioButton(f"{title}  -  {hint}")
+            self.kind_group.addButton(rb)
+            self.kind_buttons[kid] = rb
+            rb.toggled.connect(lambda on, k=kid: on and self._kind(k))
+            kind_row.addWidget(rb)
+        lay.addLayout(kind_row)
+        self.stack = QStackedWidget()
+        self.pages: dict[str, QWidget] = {}
+        lay.addWidget(self.stack)
+        opts = QHBoxLayout()
+        opts.addWidget(QLabel("Test:"))
+        self.alternative = QComboBox()
+        self.alternative.addItem("two-sided (any difference)", "two-sided")
+        self.alternative.addItem("one-sided: first is greater", "greater")
+        self.alternative.addItem("one-sided: first is smaller", "less")
+        self.alternative.currentIndexChanged.connect(self.changed)
+        opts.addWidget(self.alternative)
+        opts.addWidget(QLabel("Confidence level:"))
+        self.level = QDoubleSpinBox()
+        self.level.setRange(50, 99.9)
+        self.level.setDecimals(1)
+        self.level.setValue(95)
+        self.level.setSuffix(" %")
+        self.level.valueChanged.connect(self.changed)
+        opts.addWidget(self.level)
+        opts.addStretch()
+        lay.addLayout(opts)
+        self.kind = None
+
+    # ---------------------------------------------------------------- data
+    def set_dataset(self, ds: Dataset | None):
+        if ds is self.ds and self.pages:
+            return
+        self.ds = ds
+        while self.stack.count():
+            w = self.stack.widget(0)
+            self.stack.removeWidget(w)
+            w.deleteLater()
+        self.pages = {"ttest_independent": self._page_independent(), "ttest_paired": self._page_paired(),
+                      "ttest_one": self._page_one()}
+        for p in self.pages.values():
+            self.stack.addWidget(p)
+        if self.kind:
+            self.stack.setCurrentWidget(self.pages[self.kind])
+
+    def _kind(self, kid):
+        self.kind = kid
+        if kid in self.pages:
+            self.stack.setCurrentWidget(self.pages[kid])
+        self.changed.emit()
+
+    # ---------------------------------------------------------------- pages
+    def _page_independent(self):
+        w = QWidget()
+        f = QFormLayout(w)
+        self.ind_outcomes = checklist(self.ds)
+        self.ind_outcomes.itemChanged.connect(lambda _: self.changed.emit())
+        f.addRow("Outcomes:", self.ind_outcomes)
+        self.ind_group = var_combo(self.ds, ("nominal", "ordinal"), numeric_only=False, empty="choose...")
+        self.ind_group.currentIndexChanged.connect(self._group_changed)
+        f.addRow("Groups from:", self.ind_group)
+        row = QHBoxLayout()
+        self.ind_a, self.ind_b = QComboBox(), QComboBox()
+        for cb in (self.ind_a, self.ind_b):
+            cb.setMinimumWidth(180)
+            cb.currentIndexChanged.connect(lambda _: self.changed.emit())
+        row.addWidget(self.ind_a)
+        row.addWidget(QLabel("vs"))
+        row.addWidget(self.ind_b)
+        row.addStretch()
+        f.addRow("Compare:", row)
+        return w
+
+    def _group_changed(self):
+        name = self.ind_group.currentData()
+        for cb in (self.ind_a, self.ind_b):
+            cb.blockSignals(True)
+            cb.clear()
+        if name and self.ds is not None:
+            vals = group_values(self.ds, name)
+            for v, lab in vals:
+                self.ind_a.addItem(lab, v)
+                self.ind_b.addItem(lab, v)
+            if len(vals) > 1:
+                self.ind_b.setCurrentIndex(1)
+        for cb in (self.ind_a, self.ind_b):
+            cb.blockSignals(False)
+        self.changed.emit()
+
+    def _page_paired(self):
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(0, 0, 0, 0)
+        row = QHBoxLayout()
+        self.pair_a = var_combo(self.ds, ("scale", "ordinal"))
+        self.pair_b = var_combo(self.ds, ("scale", "ordinal"))
+        if self.pair_b.count() > 1:
+            self.pair_b.setCurrentIndex(1)
+        add = QPushButton("Add pair")
+        add.clicked.connect(self._add_pair)
+        row.addWidget(QLabel("First:"))
+        row.addWidget(self.pair_a, 1)
+        row.addWidget(QLabel("Second:"))
+        row.addWidget(self.pair_b, 1)
+        row.addWidget(add)
+        v.addLayout(row)
+        self.pairs = QListWidget()
+        self.pairs.setMaximumHeight(120)
+        v.addWidget(self.pairs)
+        rem = QPushButton("Remove pair")
+        rem.clicked.connect(self._remove_pair)
+        r2 = QHBoxLayout()
+        r2.addWidget(rem)
+        r2.addStretch()
+        v.addLayout(r2)
+        return w
+
+    def _add_pair(self):
+        a, b = self.pair_a.currentData(), self.pair_b.currentData()
+        if not a or not b or a == b:
+            return
+        it = QListWidgetItem(f"{a}  -  {b}")
+        it.setData(Qt.UserRole, (a, b))
+        self.pairs.addItem(it)
+        self.changed.emit()
+
+    def _remove_pair(self):
+        for it in self.pairs.selectedItems():
+            self.pairs.takeItem(self.pairs.row(it))
+        self.changed.emit()
+
+    def _page_one(self):
+        w = QWidget()
+        f = QFormLayout(w)
+        self.one_vars = checklist(self.ds)
+        self.one_vars.itemChanged.connect(lambda _: self.changed.emit())
+        f.addRow("Variables:", self.one_vars)
+        self.one_value = QDoubleSpinBox()
+        self.one_value.setRange(-1e9, 1e9)
+        self.one_value.setDecimals(3)
+        self.one_value.valueChanged.connect(self.changed)
+        f.addRow("Test value:", self.one_value)
+        return w
+
+    # ---------------------------------------------------------------- result
+    def _options(self):
+        return {"alternative": self.alternative.currentData(), "ci_level": round(self.level.value() / 100, 4)}
+
+    def spec(self) -> dict | None:
+        if self.ds is None or self.kind is None:
+            return None
+        o = self._options()
+        if self.kind == "ttest_independent":
+            outs, g = checked(self.ind_outcomes), self.ind_group.currentData()
+            a, b = self.ind_a.currentData(), self.ind_b.currentData()
+            if not outs or not g or a is None or b is None or _eq(a, b):
+                return None
+            return analyses.get(self.kind).new_spec({"outcomes": outs, "group": [g]}, {**o, "groups": [a, b]})
+        if self.kind == "ttest_paired":
+            pairs = [self.pairs.item(i).data(Qt.UserRole) for i in range(self.pairs.count())]
+            if not pairs:
+                return None
+            return analyses.get(self.kind).new_spec({"first": [p[0] for p in pairs], "second": [p[1] for p in pairs]}, o)
+        names = checked(self.one_vars)
+        if not names:
+            return None
+        return analyses.get(self.kind).new_spec({"variables": names}, {**o, "test_value": self.one_value.value()})
+
+    def summary(self) -> tuple[str, str]:
+        if self.kind is None:
+            return "Choose what you compare", "Two groups, the same cases twice, or one group against a value."
+        title = analyses.get(self.kind).title
+        if self.spec() is None:
+            need = {"ttest_independent": "Tick the outcomes, choose the grouping variable and two different groups.",
+                    "ttest_paired": "Add at least one pair of variables (first and second measurement).",
+                    "ttest_one": "Tick at least one variable and set the test value."}[self.kind]
+            return f"Suggested: {title}", need
+        extra = {"ttest_independent": "Welch's t-test (does not assume equal variances), with Student's t, "
+                                      "Levene's test, Cohen's d and Hedges' g.",
+                 "ttest_paired": "Paired t-test on the differences, with Cohen's d_z and Hedges' g_z.",
+                 "ttest_one": "t-test of the mean against the test value, with Cohen's d and Hedges' g."}[self.kind]
+        return f"Suggested: {title}", extra + " Step 4 checks normality first."
+
+
+class CompareDialog(QDialog):
+    """Analyze menu: a t-test chosen directly, with the same form as the guided panel."""
+
+    def __init__(self, parent, ds: Dataset, kind: str):
+        super().__init__(parent)
+        self.setWindowTitle(analyses.get(kind).title)
+        self.resize(680, 520)
+        lay = QVBoxLayout(self)
+        self.panel = ComparePanel()
+        self.panel.set_dataset(ds)
+        for b in self.panel.kind_buttons.values():
+            b.setVisible(False)
+        self.panel.kind_buttons[kind].setChecked(True)
+        lay.addWidget(self.panel, 1)
+        self.hint = QLabel()
+        self.hint.setWordWrap(True)
+        self.hint.setObjectName("small")
+        lay.addWidget(self.hint)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.button(QDialogButtonBox.Ok).setText("Run")
+        bb.accepted.connect(self._ok)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+        self.panel.changed.connect(lambda: self.hint.setText(self.panel.summary()[1]))
+        self.hint.setText(self.panel.summary()[1])
+
+    def _ok(self):
+        if self.panel.spec() is None:
+            self.hint.setText(self.panel.summary()[1])
+            return
+        self.accept()
