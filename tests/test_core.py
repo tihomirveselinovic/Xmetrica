@@ -262,10 +262,25 @@ def test_cli():
 
 
 # ---------------------------------------------------------------- golden results (layout and numbers)
+def _round(x):
+    """Floats to 8 significant digits: the layout check must not depend on the last bits, which
+    differ between NumPy/SciPy versions and machines (the raw numbers are compared with a tolerance)."""
+    if isinstance(x, float):
+        return float(f"{x:.8g}")
+    if isinstance(x, dict):
+        return {k: _round(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_round(v) for v in x]
+    return x
+
+
 def _stable(res):
     d = json.loads(json.dumps(res))
     d.pop("created", None)
     d.pop("engine", None)
+    raw = d.pop("raw", None)
+    d = _round(d)
+    d["raw"] = raw
     return d
 
 
