@@ -22,12 +22,13 @@ from ..data import FILE_FILTER, DataError
 from ..paths import examples_dir, resource_path
 from ..project import EXTENSION, DataFileMissing, ProjectError
 from .compare import KINDS, CompareDialog, ComparePanel
+from .relate import RelateDialog, RelatePanel
 from .widgets import DataModel, VariablePicker, VariablesTable, start_worker, stop_all_workers
 
 log = get_logger()
 STEPS = ["Data", "Variables", "Question", "Check assumptions", "Results", "Report"]
 COMING = {"compare": "ANOVA - coming in 0.3; Mann-Whitney, Wilcoxon - 0.7",
-          "relate": "correlations, cross tables - coming in 0.2-0.3",
+          "relate": "correlations - coming in 0.3",
           "predict": "linear and logistic regression - coming in 0.4-0.6"}
 
 
@@ -261,6 +262,7 @@ class MainWindow(QMainWindow):
         dbl.setContentsMargins(0, 0, 0, 0)
         lab = QLabel("Which variables?")
         lab.setObjectName("section")
+        lab.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         dbl.addWidget(lab)
         self.q_vars = QListWidget()
         self.q_vars.setMinimumHeight(110)
@@ -271,6 +273,9 @@ class MainWindow(QMainWindow):
         self.compare_panel = ComparePanel()
         self.compare_panel.changed.connect(self._update_suggestion)
         dl.addWidget(self.compare_panel)
+        self.relate_panel = RelatePanel()
+        self.relate_panel.changed.connect(self._update_suggestion)
+        dl.addWidget(self.relate_panel)
         self.suggest = QFrame()
         self.suggest.setObjectName("suggest")
         sl = QVBoxLayout(self.suggest)
@@ -293,6 +298,7 @@ class MainWindow(QMainWindow):
         sl.addWidget(self.suggest_text)
         sl.addWidget(self.percentile_row)
         dl.addWidget(self.suggest)
+        dl.addStretch(1)
         lay.addWidget(self.q_detail)
         lay.addStretch(1)
         self.q_detail.setVisible(False)
@@ -306,22 +312,21 @@ class MainWindow(QMainWindow):
         self.describe_box.setVisible(qid == "describe")
         self.percentile_row.setVisible(qid == "describe")
         self.compare_panel.setVisible(qid == "compare")
+        self.relate_panel.setVisible(qid == "relate")
         self._refresh_question()
 
     def _refresh_question(self):
         ds = self.session.dataset
         if ds is None or self.question is None:
             return
-        if self.question == "compare":
-            self.compare_panel.set_dataset(ds)
+        if self.question in ("compare", "relate"):
+            (self.compare_panel if self.question == "compare" else self.relate_panel).set_dataset(ds)
             self._update_suggestion()
             return
         checked = set(self._question_vars()) if self.q_vars.count() else None
         self.q_vars.blockSignals(True)
         self.q_vars.clear()
         for v in ds.variables:
-            if v.type != "numeric":
-                continue
             it = QListWidgetItem(f"{v.display_name()}   [{v.measure}]")
             it.setData(Qt.UserRole, v.name)
             it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
@@ -335,32 +340,58 @@ class MainWindow(QMainWindow):
         return [self.q_vars.item(i).data(Qt.UserRole) for i in range(self.q_vars.count())
                 if self.q_vars.item(i).checkState() == Qt.Checked]
 
+    def _describe_split(self) -> tuple[list[str], list[str]]:
+        """Ticked variables: (numbers to describe with means, categories to count)."""
+        ds = self.session.dataset
+        nums, cats = [], []
+        for n in self._question_vars():
+            v = ds.variable(n)
+            (nums if v.type == "numeric" and v.measure == "scale" else cats).append(n)
+        return nums, cats
+
     def _update_suggestion(self):
-        if self.question == "compare":
-            title, text = self.compare_panel.summary()
+        if self.question in ("compare", "relate"):
+            title, text = (self.compare_panel if self.question == "compare" else self.relate_panel).summary()
             self.suggest_title.setText(title)
             self.suggest_text.setText(text)
             return
-        n = len(self._question_vars())
-        self.suggest_title.setText("Suggested: descriptive statistics")
-        self.suggest_text.setText(
-            f"{n} variable(s) chosen. You will get the mean, standard deviation, median, range, "
-            "skewness and kurtosis of each, plus a sentence in plain words and a methods text."
-            if n else "Tick at least one variable.")
+        nums, cats = self._describe_split()
+        self.percentile_row.setVisible(bool(nums))
+        parts = []
+        if nums:
+            parts.append(f"descriptive statistics for {len(nums)} numeric variable(s) (mean, SD, median, range, "
+                         "skewness, kurtosis)")
+        if cats:
+            parts.append(f"frequency tables for {len(cats)} categorical variable(s) (counts and percentages)")
+        self.suggest_title.setText("Suggested: " + (" and ".join(p.split(" for ")[0] for p in parts)
+                                                    if parts else "descriptive statistics"))
+        self.suggest_text.setText(("You will get " + "; and ".join(parts) + ", each with a sentence in plain "
+                                   "words and a methods text.") if parts else "Tick at least one variable.")
+
+    def current_specs(self) -> list[dict]:
+        if self.question == "compare":
+            s = self.compare_panel.spec()
+            return [s] if s else []
+        if self.question == "relate":
+            s = self.relate_panel.spec()
+            return [s] if s else []
+        if self.question != "describe" or self.session.dataset is None:
+            return []
+        nums, cats = self._describe_split()
+        specs = []
+        if nums:
+            specs.append(analyses.get("descriptives").new_spec(
+                {"variables": nums}, {"percentile_method": self.q_percentiles.currentData()}))
+        if cats:
+            specs.append(analyses.get("frequencies").new_spec({"variables": cats}))
+        return specs
 
     def current_spec(self) -> dict | None:
-        if self.question == "compare":
-            return self.compare_panel.spec()
-        if self.question != "describe":
-            return None
-        names = self._question_vars()
-        if not names:
-            return None
-        return analyses.get("descriptives").new_spec(
-            {"variables": names}, {"percentile_method": self.q_percentiles.currentData()})
+        specs = self.current_specs()
+        return specs[0] if specs else None
 
     def _next_from_question(self):
-        if self.current_spec() is None:
+        if not self.current_specs():
             QMessageBox.information(self, APP_NAME, "Choose a question and at least one variable.")
             return
         self.go(3)
@@ -383,16 +414,17 @@ class MainWindow(QMainWindow):
             it = self.checks_box.takeAt(0)
             if it.widget():
                 it.widget().deleteLater()
-        spec = self.current_spec()
-        if spec is None or self.session.dataset is None:
+        specs = self.current_specs()
+        if not specs or self.session.dataset is None:
             self.checks_box.addWidget(QLabel("Choose a question and variables first (step 3)."))
             return
         try:
-            analyses.get(spec["analysis"]).check_spec(spec, self.session.dataset)
+            for spec in specs:
+                analyses.get(spec["analysis"]).check_spec(spec, self.session.dataset)
         except analyses.SpecError as e:
             self.checks_box.addWidget(QLabel(str(e)))
             return
-        if analyses.get(spec["analysis"]).needs_engine_for_checks:
+        if any(analyses.get(s["analysis"]).needs_engine_for_checks for s in specs):
             waiting = QLabel("Checking the data...")
             self.checks_box.addWidget(waiting)
             self.run_button.setEnabled(False)
@@ -406,9 +438,10 @@ class MainWindow(QMainWindow):
                 waiting.setText(f"The checks could not be computed: {msg}")
                 self.run_button.setEnabled(True)
 
-            start_worker(self, lambda cancel: self.session.check_assumptions(spec, cancel), done, failed)
+            start_worker(self, lambda cancel: [c for s in specs for c in self.session.check_assumptions(s, cancel)],
+                         done, failed)
             return
-        self._show_checks(self.session.check_assumptions(spec))
+        self._show_checks([c for s in specs for c in self.session.check_assumptions(s)])
 
     def _show_checks(self, checks):
         colors = {"ok": "#1d7a46", "warn": "#9a5b00", "info": "#2f6fdb"}
@@ -539,13 +572,19 @@ class MainWindow(QMainWindow):
 
     # ================================================================== running
     def run_current(self):
-        spec = self.current_spec()
-        if spec is None:
+        specs = self.current_specs()
+        if not specs:
             self.go(2)
             return
-        self.run_spec(spec)
+        self.run_specs(specs)
 
-    def run_spec(self, spec: dict, wait: bool = False):
+    def run_specs(self, specs: list[dict]):
+        """Several analyses one after the other (e.g. descriptives and frequencies)."""
+        if not specs:
+            return
+        self.run_spec(specs[0], then=lambda: self.run_specs(specs[1:]))
+
+    def run_spec(self, spec: dict, wait: bool = False, then=None):
         try:
             analyses.get(spec["analysis"]).check_spec(spec, self.session.dataset)
         except analyses.SpecError as e:
@@ -563,6 +602,8 @@ class MainWindow(QMainWindow):
             note = "; ".join(item.result.get("notes", [])) if item.result else ""
             self.statusBar().showMessage(note or "Done.", 8000)
             self._set_modified()
+            if then:
+                then()
 
         def failed(msg):
             self._busy(False)
@@ -619,6 +660,8 @@ class MainWindow(QMainWindow):
         self._act(m, "Exit", self.close, QKeySequence.Quit)
         a = mb.addMenu("&Analyze")
         self._act(a, "Descriptive statistics...", self.free_descriptives)
+        self._act(a, "Frequencies...", self.free_frequencies)
+        self._act(a, "Cross table and chi-square...", self.free_crosstab)
         cm = a.addMenu("Compare means")
         for kid, title, _hint in KINDS:
             self._act(cm, analyses.get(kid).title + "...", lambda _=False, k=kid: self.free_compare(k))
@@ -706,6 +749,24 @@ class MainWindow(QMainWindow):
             self.run_spec(analyses.get("descriptives").new_spec({"variables": dlg.chosen()},
                                                                 {"percentile_method": combo.currentData()}))
 
+    def free_frequencies(self):
+        ds = self.session.dataset
+        if ds is None:
+            QMessageBox.information(self, APP_NAME, "Open a data file first.")
+            return
+        dlg = VariablePicker(self, "Frequencies", ds, ("nominal", "ordinal", "scale"), include_text=True)
+        if dlg.exec() and dlg.chosen():
+            self.run_spec(analyses.get("frequencies").new_spec({"variables": dlg.chosen()}))
+
+    def free_crosstab(self):
+        ds = self.session.dataset
+        if ds is None:
+            QMessageBox.information(self, APP_NAME, "Open a data file first.")
+            return
+        dlg = RelateDialog(self, ds)
+        if dlg.exec():
+            self.run_spec(dlg.panel.spec())
+
     def free_compare(self, kind: str):
         ds = self.session.dataset
         if ds is None:
@@ -745,6 +806,7 @@ class MainWindow(QMainWindow):
                                    f"{ds.n_cases} cases, {len(ds.variables)} variables")
         self.q_vars.clear()
         self.compare_panel.set_dataset(ds)
+        self.relate_panel.set_dataset(ds)
         self._mark_steps()
 
     def new_project(self):

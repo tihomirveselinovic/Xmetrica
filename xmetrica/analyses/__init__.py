@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from .base import QUESTIONS, AnalysisDef, Check, Role, SpecError  # noqa: F401
 from .descriptives import Descriptives
+from .categorical import Crosstab, Frequencies
 from .ttests import IndependentTTest, OneSampleTTest, PairedTTest
 
 _REGISTRY: dict[str, AnalysisDef] = {}
@@ -31,6 +32,8 @@ def for_question(q: str) -> list[AnalysisDef]:
 
 
 register(Descriptives())
+register(Frequencies())
 register(OneSampleTTest())
 register(IndependentTTest())
 register(PairedTTest())
+register(Crosstab())

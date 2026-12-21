@@ -25,6 +25,9 @@ def run_gui_selftest() -> tuple[bool, str]:
         w.go(1)
         w.go(2)
         w.q_cards["describe"].click()
+        for i in range(w.q_vars.count()):          # a categorical variable too: frequencies run as well
+            if w.q_vars.item(i).data(Qt.UserRole) == "faculty":
+                w.q_vars.item(i).setCheckState(Qt.Checked)
         chosen = w._question_vars()
         lines.append("guided variables: " + ", ".join(chosen))
         w.set_verify(True)
@@ -37,12 +40,13 @@ def run_gui_selftest() -> tuple[bool, str]:
         while time.time() - t0 < 60:
             QApplication.processEvents()
             time.sleep(0.02)
-            if w.session.plan and (w.session.plan[-1].result or w.session.plan[-1].error):
+            if len(w.session.plan) == 2 and (w.session.plan[-1].result or w.session.plan[-1].error):
                 break
         QApplication.processEvents()
-        item = w.session.plan[-1]
-        ok = item.result is not None and "Descriptive statistics" in w.result_view.toPlainText()
-        lines.append(f"guided analysis: {'ok' if ok else 'FAILED ' + str(item.error)}")
+        item = w.session.plan[0]
+        ok = (item.result is not None and w.session.plan[1].result is not None
+              and w.session.plan[1].spec["analysis"] == "frequencies" and "Frequencies" in w.result_view.toPlainText())
+        lines.append(f"guided describe (descriptives + frequencies): {'ok' if ok else 'FAILED ' + str(item.error)}")
         ver = (item.result or {}).get("verification", {})
         lines.append("second engine: " + ver.get("text", "missing"))
         ok &= ver.get("status") in ("agree", "skipped")
@@ -65,13 +69,38 @@ def run_gui_selftest() -> tuple[bool, str]:
         while time.time() - t0 < 60:
             QApplication.processEvents()
             time.sleep(0.02)
-            if len(w.session.plan) == 2 and (w.session.plan[-1].result or w.session.plan[-1].error):
+            if len(w.session.plan) == 3 and (w.session.plan[-1].result or w.session.plan[-1].error):
                 break
         QApplication.processEvents()
         t_item = w.session.plan[-1]
         t_ok = t_item.result is not None and "Welch" in w.result_view.toPlainText()
         lines.append(f"guided t-test: {'ok' if t_ok else 'FAILED ' + str(t_item.error)}")
         ok &= t_ok
+        # relationship: cross table through the guided steps
+        w.go(2)
+        w.q_cards["relate"].click()
+        r = w.relate_panel
+        for i in range(r.rows.count()):
+            if r.rows.item(i).data(Qt.UserRole) == "faculty":
+                r.rows.item(i).setCheckState(Qt.Checked)
+        r.col.setCurrentIndex(r.col.findData("gender"))
+        w.go(3)
+        t0 = time.time()
+        while time.time() - t0 < 60 and not w.run_button.isEnabled():
+            QApplication.processEvents()
+            time.sleep(0.02)
+        w.run_button.click()
+        t0 = time.time()
+        while time.time() - t0 < 60:
+            QApplication.processEvents()
+            time.sleep(0.02)
+            if len(w.session.plan) == 4 and (w.session.plan[-1].result or w.session.plan[-1].error):
+                break
+        QApplication.processEvents()
+        c_item = w.session.plan[-1]
+        c_ok = c_item.result is not None and "Chi-square tests" in w.result_view.toPlainText()
+        lines.append(f"guided cross table: {'ok' if c_ok else 'FAILED ' + str(c_item.error)}")
+        ok &= c_ok
         w.go(5)
         ok &= "were computed" in w.methods_view.toPlainText()
         with tempfile.TemporaryDirectory() as tmp:
@@ -79,7 +108,7 @@ def run_gui_selftest() -> tuple[bool, str]:
             w._save(path)
             w.modified = False
             w.open_project(path)
-            ok &= len(w.session.plan) == 2 and all(i.result is not None for i in w.session.plan)
+            ok &= len(w.session.plan) == 4 and all(i.result is not None for i in w.session.plan)
             lines.append(f"project saved and reopened: {len(w.session.plan)} analyses")
             w.modified = False
     finally:
