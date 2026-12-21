@@ -19,6 +19,15 @@ class ProjectError(Exception):
     pass
 
 
+class DataFileMissing(ProjectError):
+    """The project's data file is not where the project says. The window offers to locate it."""
+
+    def __init__(self, path: str):
+        super().__init__(f"The data file of this project was not found:\n{path}\n\n"
+                         "It may have been moved or renamed.")
+        self.path = path
+
+
 def project_to_dict(session) -> dict:
     ds = session.dataset
     data = None
@@ -26,6 +35,7 @@ def project_to_dict(session) -> dict:
         src = dict(ds.source)
         data = {"file": src.get("file", ""), "format": src.get("format", "csv"),
                 "options": src.get("options", {}),
+                "fingerprint": src.get("fingerprint"),
                 "variables": [v.to_dict() for v in ds.variables]}
     return {"format": FORMAT, "version": FORMAT_VERSION, "created_by": f"Xmetrica {__version__}",
             "title": session.title, "settings": {"engine": session.engine_name, "verify": session.verify},

@@ -34,11 +34,27 @@ def file_format(path: str) -> str:
     return fmt
 
 
+def fingerprint(path: str) -> dict:
+    """Identity of a data file: SHA-256 of its bytes and its size. Used to notice when the data
+    behind a project's results have changed."""
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return {"sha256": h.hexdigest(), "size": os.path.getsize(path)}
+
+
 def read_data(path: str, options: dict | None = None) -> Dataset:
     """Read a data file. options: csv -> sep, decimal, encoding; excel -> sheet."""
     if not os.path.isfile(path):
         raise DataError(f"File not found: {path}")
-    options = dict(options or {})
+    ds = _read(path, dict(options or {}))
+    ds.source["fingerprint"] = fingerprint(path)
+    return ds
+
+
+def _read(path: str, options: dict) -> Dataset:
     fmt = file_format(path)
     try:
         if fmt == "csv":

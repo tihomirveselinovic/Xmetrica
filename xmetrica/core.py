@@ -10,6 +10,7 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 from __future__ import annotations
 
 import itertools
+import os
 import threading
 from dataclasses import dataclass
 
@@ -43,6 +44,7 @@ class Session:
         self.verify = verify          # check every result with the second engine
         self.title = ""
         self.path: str | None = None
+        self.data_warning: str | None = None   # e.g. the data file changed since the results
         self._ids = itertools.count(1)
 
     # ---------------------------------------------------------------- data
@@ -171,7 +173,8 @@ class Session:
         self.path = path if path.lower().endswith(project.EXTENSION) else path + project.EXTENSION
 
     @classmethod
-    def load(cls, path: str) -> "Session":
+    def load(cls, path: str, data_file: str | None = None) -> "Session":
+        """Open a project. data_file: where the data file is now, if it was moved."""
         d = project.load_project_dict(path)
         st = d.get("settings", {})
         s = cls(engine=st.get("engine", engines.DEFAULT_ENGINE), verify=bool(st.get("verify", False)))
@@ -179,7 +182,17 @@ class Session:
         s.path = path
         data = d.get("data")
         if data and data.get("file"):
-            ds = read_data(data["file"], data.get("options"))
+            file = data_file or data["file"]
+            if not os.path.isfile(file):
+                raise project.DataFileMissing(data["file"])
+            ds = read_data(file, data.get("options"))
+            saved = data.get("fingerprint") or {}
+            if data_file and os.path.abspath(data_file) != os.path.abspath(data["file"]):
+                s.data_warning = f"The data file was located at a new place: {data_file}."
+            if saved.get("sha256") and saved["sha256"] != ds.source["fingerprint"]["sha256"]:
+                s.data_warning = ((s.data_warning + " ") if s.data_warning else "") + (
+                    "The data file has changed since the project was saved, so the stored results may "
+                    "not match the data any more. Re-run the plan to update them.")
             for vd in data.get("variables", []):
                 if vd["name"] in ds:
                     ds.set_variable(Variable.from_dict(vd))

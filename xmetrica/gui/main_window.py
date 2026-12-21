@@ -20,7 +20,7 @@ from ..applog import get_logger
 from ..core import PlanItem, Session
 from ..data import FILE_FILTER, DataError
 from ..paths import examples_dir, resource_path
-from ..project import EXTENSION, ProjectError
+from ..project import EXTENSION, DataFileMissing, ProjectError
 from .widgets import DataModel, VariablePicker, VariablesTable, start_worker, stop_all_workers
 
 log = get_logger()
@@ -712,17 +712,30 @@ class MainWindow(QMainWindow):
             self.open_project(path)
 
     def open_project(self, path: str):
-        try:
-            self.session = Session.load(path)
-        except (ProjectError, DataError) as e:
-            QMessageBox.warning(self, APP_NAME, str(e))
-            return
+        data_file = None
+        while True:
+            try:
+                self.session = Session.load(path, data_file=data_file)
+                break
+            except DataFileMissing as e:
+                if QMessageBox.question(self, APP_NAME, f"{e}\n\nDo you want to locate the data file?") != QMessageBox.Yes:
+                    return
+                start = os.path.dirname(path)
+                data_file, _ = QFileDialog.getOpenFileName(
+                    self, f"Where is {os.path.basename(e.path)}?", start, FILE_FILTER)
+                if not data_file:
+                    return
+            except (ProjectError, DataError) as e:
+                QMessageBox.warning(self, APP_NAME, str(e))
+                return
         self.settings.setValue("last_dir", os.path.dirname(path))
         self._data_loaded()
         self._refresh_plan()
         self._update_engine_status()
-        self.modified = False
+        self.modified = bool(data_file)   # the new place of the data file must be saved
         self._update_title()
+        if self.session.data_warning:
+            QMessageBox.information(self, APP_NAME, self.session.data_warning)
         if self.session.plan:
             self.show_item(self.session.plan[-1])
             self.go(4)
