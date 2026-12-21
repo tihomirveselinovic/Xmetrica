@@ -1,0 +1,28 @@
+
+Descriptive statistics
+---------------------------------------------------
+Variable                        N     M    SD    SE
+---------------------------------------------------
+Satisfaction with the course  115  2.96  1.20  0.11
+---------------------------------------------------
+
+Test against 3
+-----------------------------------------------------------------------------------
+Variable                          t   df     p  M diff.  95% CI lower  95% CI upper
+-----------------------------------------------------------------------------------
+Satisfaction with the course  -0.39  114  .699    -0.04         -0.27          0.18
+-----------------------------------------------------------------------------------
+Note. Two-sided test.
+
+Effect size
+----------------------------------------------------------------------------------------------------------
+Variable                      Cohen's d  95% CI lower  95% CI upper  Hedges' g  95% CI lower  95% CI upper
+----------------------------------------------------------------------------------------------------------
+Satisfaction with the course      -0.04         -0.22          0.15      -0.04         -0.22          0.15
+----------------------------------------------------------------------------------------------------------
+
+In plain words:
+  - Satisfaction with the course: the mean (2.96) does not differ significantly from 3, t(114) = -0.39, p = .699, d = -0.04 (negligible effect).
+
+Methods text:
+  One-sample t-tests compared the means of Satisfaction with the course with 3 (two-sided). Effect sizes are Cohen's d and Hedges' g with 95% confidence intervals; normality was checked with the Shapiro-Wilk test.

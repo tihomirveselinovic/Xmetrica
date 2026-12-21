@@ -13,7 +13,7 @@ Every analysis returns the same structure, whichever engine computed it.
 | `methods` | Methods text for a paper |
 | `notes`, `warnings` | Notes (e.g. which engine was used instead) and warnings about the data |
 | `raw` | All numbers at full precision, as the engine returned them |
-| `verification` | Only when "check with both engines" is on: `status` (`agree`, `disagree`, `skipped`), `engines`, `max_relative_difference`, `differences`, `text` |
+| `verification` | Only when "check with both engines" is on: `status` (`agree`, `disagree`, `skipped`), `engines`, `engine_names`, `max_relative_difference`, `max_absolute_difference`, `differences`, `text` |
 
 Column formats: `text`, `int`, `f1`...`f4` (decimals), `p` (p value, APA style).
 

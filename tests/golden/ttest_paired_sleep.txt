@@ -1,0 +1,29 @@
+
+Paired measurements
+---------------------------------------
+Pair           Variable   N     M    SD
+---------------------------------------
+drug1 - drug2     drug1  10  0.75  1.79
+                  drug2  10  2.33  2.00
+---------------------------------------
+
+Paired t-test
+-----------------------------------------------------------------------------------
+Pair           M diff.  SD diff.      t  df     p  95% CI lower  95% CI upper     r
+-----------------------------------------------------------------------------------
+drug1 - drug2    -1.58      1.23  -4.06   9  .003         -2.46         -0.70  0.80
+-----------------------------------------------------------------------------------
+Note. Difference = first - second; r = correlation of the pair. Two-sided test.
+
+Effect size
+-----------------------------------------------------------------------------------------------
+Pair           Cohen's d_z  95% CI lower  95% CI upper  Hedges' g_z  95% CI lower  95% CI upper
+-----------------------------------------------------------------------------------------------
+drug1 - drug2        -1.28         -2.12         -0.41        -1.17         -1.94         -0.38
+-----------------------------------------------------------------------------------------------
+
+In plain words:
+  - drug1 (M = 0.75) was significantly lower than drug2 (M = 2.33), t(9) = -4.06, p = .003, d_z = -1.28 (large effect).
+
+Methods text:
+  Paired-samples t-tests compared drug1 and drug2 (two-sided). Effect sizes are Cohen's d_z and Hedges' g_z with 95% confidence intervals; normality of the differences was checked with the Shapiro-Wilk test.
