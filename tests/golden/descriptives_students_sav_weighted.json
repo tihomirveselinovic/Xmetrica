@@ -1,0 +1,370 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "descriptives",
+ "title": "Descriptive statistics",
+ "tables": [
+  {
+   "id": "descriptives",
+   "title": "Descriptive statistics",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "N",
+     "format": "int"
+    },
+    {
+     "key": "missing",
+     "label": "Missing",
+     "format": "int"
+    },
+    {
+     "key": "mean",
+     "label": "M",
+     "format": "f2"
+    },
+    {
+     "key": "sd",
+     "label": "SD",
+     "format": "f2"
+    },
+    {
+     "key": "median",
+     "label": "Mdn",
+     "format": "f2"
+    },
+    {
+     "key": "min",
+     "label": "Min",
+     "format": "f2"
+    },
+    {
+     "key": "max",
+     "label": "Max",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Age (years) (age)",
+     "n": 120,
+     "missing": 0,
+     "mean": 21.541666666666668,
+     "se_mean": 0.16815685343633696,
+     "median": 22.0,
+     "sd": 1.8420660365234371,
+     "variance": 3.3932072829131648,
+     "min": 18.0,
+     "max": 27.0,
+     "range": 9.0,
+     "sum": 2585.0,
+     "p25": 20.0,
+     "p75": 23.0,
+     "skewness": 0.051636088018169615,
+     "se_skewness": 0.2208785203748162,
+     "kurtosis": -0.15107669456615325,
+     "se_kurtosis": 0.4383305178159677
+    },
+    {
+     "variable": "Study hours per week (study_hours)",
+     "n": 116,
+     "missing": 4,
+     "mean": 8.357758620689653,
+     "se_mean": 0.42703810780812435,
+     "median": 8.0,
+     "sd": 4.599341178947243,
+     "variance": 21.15393928035981,
+     "min": 1.4,
+     "max": 28.7,
+     "range": 27.3,
+     "sum": 969.4999999999998,
+     "p25": 5.1,
+     "p75": 9.9,
+     "skewness": 1.4729379189479914,
+     "se_skewness": 0.22456119087300971,
+     "kurtosis": 3.6568399195906105,
+     "se_kurtosis": 0.4455276299889857
+    },
+    {
+     "variable": "Exam score (0-100) (exam_score)",
+     "n": 117,
+     "missing": 3,
+     "mean": 64.54700854700855,
+     "se_mean": 1.2151111458392045,
+     "median": 64.0,
+     "sd": 13.143436625133162,
+     "variance": 172.74992631889182,
+     "min": 33.0,
+     "max": 100.0,
+     "range": 67.0,
+     "sum": 7552.0,
+     "p25": 54.5,
+     "p75": 72.5,
+     "skewness": 0.32321803056379683,
+     "se_skewness": 0.22362327516776412,
+     "kurtosis": 0.2550911913631553,
+     "se_kurtosis": 0.44369512471328687
+    },
+    {
+     "variable": "Satisfaction with the course (satisfaction)",
+     "n": 115,
+     "missing": 5,
+     "mean": 2.9565217391304346,
+     "se_mean": 0.11211257850487774,
+     "median": 3.0,
+     "sd": 1.2022734629802085,
+     "variance": 1.445461479786423,
+     "min": 1.0,
+     "max": 5.0,
+     "range": 4.0,
+     "sum": 340.0,
+     "p25": 2.0,
+     "p75": 4.0,
+     "skewness": 0.146417446502002,
+     "se_skewness": 0.22551101050701863,
+     "kurtosis": -0.9560685853007742,
+     "se_kurtosis": 0.44738305685718477
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "details",
+   "title": "Spread and shape",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "se_mean",
+     "label": "SE of M",
+     "format": "f3"
+    },
+    {
+     "key": "variance",
+     "label": "Variance",
+     "format": "f3"
+    },
+    {
+     "key": "range",
+     "label": "Range",
+     "format": "f2"
+    },
+    {
+     "key": "p25",
+     "label": "P25",
+     "format": "f2"
+    },
+    {
+     "key": "p75",
+     "label": "P75",
+     "format": "f2"
+    },
+    {
+     "key": "skewness",
+     "label": "Skewness",
+     "format": "f3"
+    },
+    {
+     "key": "se_skewness",
+     "label": "SE",
+     "format": "f3"
+    },
+    {
+     "key": "kurtosis",
+     "label": "Kurtosis",
+     "format": "f3"
+    },
+    {
+     "key": "se_kurtosis",
+     "label": "SE",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Age (years) (age)",
+     "n": 120,
+     "missing": 0,
+     "mean": 21.541666666666668,
+     "se_mean": 0.16815685343633696,
+     "median": 22.0,
+     "sd": 1.8420660365234371,
+     "variance": 3.3932072829131648,
+     "min": 18.0,
+     "max": 27.0,
+     "range": 9.0,
+     "sum": 2585.0,
+     "p25": 20.0,
+     "p75": 23.0,
+     "skewness": 0.051636088018169615,
+     "se_skewness": 0.2208785203748162,
+     "kurtosis": -0.15107669456615325,
+     "se_kurtosis": 0.4383305178159677
+    },
+    {
+     "variable": "Study hours per week (study_hours)",
+     "n": 116,
+     "missing": 4,
+     "mean": 8.357758620689653,
+     "se_mean": 0.42703810780812435,
+     "median": 8.0,
+     "sd": 4.599341178947243,
+     "variance": 21.15393928035981,
+     "min": 1.4,
+     "max": 28.7,
+     "range": 27.3,
+     "sum": 969.4999999999998,
+     "p25": 5.1,
+     "p75": 9.9,
+     "skewness": 1.4729379189479914,
+     "se_skewness": 0.22456119087300971,
+     "kurtosis": 3.6568399195906105,
+     "se_kurtosis": 0.4455276299889857
+    },
+    {
+     "variable": "Exam score (0-100) (exam_score)",
+     "n": 117,
+     "missing": 3,
+     "mean": 64.54700854700855,
+     "se_mean": 1.2151111458392045,
+     "median": 64.0,
+     "sd": 13.143436625133162,
+     "variance": 172.74992631889182,
+     "min": 33.0,
+     "max": 100.0,
+     "range": 67.0,
+     "sum": 7552.0,
+     "p25": 54.5,
+     "p75": 72.5,
+     "skewness": 0.32321803056379683,
+     "se_skewness": 0.22362327516776412,
+     "kurtosis": 0.2550911913631553,
+     "se_kurtosis": 0.44369512471328687
+    },
+    {
+     "variable": "Satisfaction with the course (satisfaction)",
+     "n": 115,
+     "missing": 5,
+     "mean": 2.9565217391304346,
+     "se_mean": 0.11211257850487774,
+     "median": 3.0,
+     "sd": 1.2022734629802085,
+     "variance": 1.445461479786423,
+     "min": 1.0,
+     "max": 5.0,
+     "range": 4.0,
+     "sum": 340.0,
+     "p25": 2.0,
+     "p75": 4.0,
+     "skewness": 0.146417446502002,
+     "se_skewness": 0.22551101050701863,
+     "kurtosis": -0.9560685853007742,
+     "se_kurtosis": 0.44738305685718477
+    }
+   ],
+   "footnotes": [
+    "Percentiles: weighted average at (n + 1)p. Kurtosis is excess kurtosis (0 for a normal distribution). Missing values are left out separately for each variable."
+   ]
+  }
+ ],
+ "interpretation": [
+  "Age (years): on average 21.54 (SD = 1.84), from 18.00 to 27.00, based on 120 cases; roughly symmetric.",
+  "Study hours per week: on average 8.36 (SD = 4.60), from 1.40 to 28.70, based on 116 cases (4 missing); the distribution is clearly right-skewed (skewness = 1.47).",
+  "Exam score (0-100): on average 64.55 (SD = 13.14), from 33.00 to 100.00, based on 117 cases (3 missing); roughly symmetric.",
+  "Satisfaction with the course: on average 2.96 (SD = 1.20), from 1.00 to 5.00, based on 115 cases (5 missing); roughly symmetric."
+ ],
+ "methods": "Means, standard deviations, medians, ranges, skewness and kurtosis were computed for Age (years), Study hours per week, Exam score (0-100) and Satisfaction with the course. Missing values were excluded variable by variable.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "variables": [
+   {
+    "name": "age",
+    "n": 120,
+    "missing": 0,
+    "mean": 21.541666666666668,
+    "se_mean": 0.16815685343633696,
+    "median": 22.0,
+    "sd": 1.8420660365234371,
+    "variance": 3.3932072829131648,
+    "min": 18.0,
+    "max": 27.0,
+    "range": 9.0,
+    "sum": 2585.0,
+    "p25": 20.0,
+    "p75": 23.0,
+    "skewness": 0.051636088018169615,
+    "se_skewness": 0.2208785203748162,
+    "kurtosis": -0.15107669456615325,
+    "se_kurtosis": 0.4383305178159677
+   },
+   {
+    "name": "study_hours",
+    "n": 116,
+    "missing": 4,
+    "mean": 8.357758620689653,
+    "se_mean": 0.42703810780812435,
+    "median": 8.0,
+    "sd": 4.599341178947243,
+    "variance": 21.15393928035981,
+    "min": 1.4,
+    "max": 28.7,
+    "range": 27.3,
+    "sum": 969.4999999999998,
+    "p25": 5.1,
+    "p75": 9.9,
+    "skewness": 1.4729379189479914,
+    "se_skewness": 0.22456119087300971,
+    "kurtosis": 3.6568399195906105,
+    "se_kurtosis": 0.4455276299889857
+   },
+   {
+    "name": "exam_score",
+    "n": 117,
+    "missing": 3,
+    "mean": 64.54700854700855,
+    "se_mean": 1.2151111458392045,
+    "median": 64.0,
+    "sd": 13.143436625133162,
+    "variance": 172.74992631889182,
+    "min": 33.0,
+    "max": 100.0,
+    "range": 67.0,
+    "sum": 7552.0,
+    "p25": 54.5,
+    "p75": 72.5,
+    "skewness": 0.32321803056379683,
+    "se_skewness": 0.22362327516776412,
+    "kurtosis": 0.2550911913631553,
+    "se_kurtosis": 0.44369512471328687
+   },
+   {
+    "name": "satisfaction",
+    "n": 115,
+    "missing": 5,
+    "mean": 2.9565217391304346,
+    "se_mean": 0.11211257850487774,
+    "median": 3.0,
+    "sd": 1.2022734629802085,
+    "variance": 1.445461479786423,
+    "min": 1.0,
+    "max": 5.0,
+    "range": 4.0,
+    "sum": 340.0,
+    "p25": 2.0,
+    "p75": 4.0,
+    "skewness": 0.146417446502002,
+    "se_skewness": 0.22551101050701863,
+    "kurtosis": -0.9560685853007742,
+    "se_kurtosis": 0.44738305685718477
+   }
+  ]
+ }
+}
