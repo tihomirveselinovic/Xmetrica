@@ -1,2 +1,84 @@
 # Xmetrica
-Free statistics program for students and researchers (SPSS/Stata alternative) with exchangeable R and Python engines. GPL-3.
+
+Free statistics program for students and researchers, for the everyday analyses of a thesis or
+a research paper. Every analysis can run in **R** or in **Python**: you choose the engine, and the
+two engines check each other.
+
+> Version 0.1 (development). This first version contains the complete structure of the program
+> and one analysis, descriptive statistics. More analyses follow version by version (see below).
+
+## How it works
+
+Xmetrica leads you through six steps:
+
+1. **Data** - open CSV or text, Excel, SPSS (.sav) or Stata (.dta) files. The original file is
+   never changed.
+2. **Variables** - check the measurement level (nominal, ordinal, scale), labels and
+   missing-value codes.
+3. **Question** - say what you want to find out (describe data, compare groups, relationship,
+   predict an outcome). Xmetrica suggests the analysis that fits.
+4. **Check assumptions** - before running, Xmetrica checks whether the analysis fits your data.
+5. **Results** - APA-style tables, plus every result in plain words.
+6. **Report** - a methods text for your paper, the full report (web page or text) and scripts.
+
+Users who know which analysis they want can skip the steps and use the **Analyze** menu.
+
+Every analysis is added to the **analysis plan**. The plan is saved in the project file
+(`.xmetrica`) and can be re-run at any time, for example after the data have changed.
+
+## Reproducible by design
+
+- For every analysis Xmetrica writes a **script** in the language of the engine that computed it
+  (R or Python; both when the result was checked with both engines). The script gives the same
+  numbers without Xmetrica.
+- The project file is open, documented JSON ([docs/project-format.md](docs/project-format.md)).
+- Results are stored in an engine-independent format ([docs/result-format.md](docs/result-format.md)).
+- A command line runs projects without the window:
+
+```
+xmetrica describe survey.sav age income --engine python --verify
+xmetrica run analysis.xmetrica --out report.txt
+xmetrica script analysis.xmetrica a1 --language r
+xmetrica selftest
+```
+
+## Accuracy
+
+With **Settings > Check every result with both engines**, each analysis is computed in R and in
+Python and the numbers are compared; the result then says, for example, "R 4.5.1 and Python 3.12
+give the same numbers (largest difference 4e-15)". Differences larger than 1e-8 are reported.
+
+The R and Python engines are independent computations; tests require them to agree to about
+ten significant digits. Results are also checked against NIST certified values and against exact
+rational arithmetic. See [VALIDATION.md](VALIDATION.md).
+
+## Planned versions
+
+| Version | Content |
+|---|---|
+| 0.1 | Structure of the program, data import, descriptive statistics |
+| 0.2 | Frequencies, cross tables and chi-square, t-tests |
+| 0.3 | Correlations, one-way ANOVA and post hoc tests |
+| 0.4 | Linear regression (blocks, VIF, diagnostics, robust standard errors), charts |
+| 0.5 | Word and Excel export (APA tables), data transformations |
+| 0.6 | Logistic regression |
+| 0.7 | Non-parametric tests |
+| 1.0 | Stable package, manual, published validation |
+
+## Installation
+
+Windows installer: see the Releases page (from version 0.1.0). R is included in the installer.
+To build it yourself, see [HOW_TO_BUILD_INSTALLER.txt](HOW_TO_BUILD_INSTALLER.txt).
+
+From source: Python 3.11+, `pip install PySide6 pandas numpy scipy openpyxl pyreadstat`, and R
+with the `jsonlite` package for the R engine. Start with `python run_xmetrica.py`.
+Tests: `python tests/run_tests.py`.
+
+## Licence
+
+Copyright (C) 2026 Tihomir Veselinović. Free software under the GNU General Public License,
+version 3 or later (see [LICENSE](LICENSE)).
+
+Xmetrica can read data files in the SPSS (.sav) and Stata (.dta) formats. SPSS is a trademark of
+IBM; Stata is a trademark of StataCorp. Xmetrica is independent software and is not affiliated
+with them.

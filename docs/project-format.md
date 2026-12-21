@@ -1,0 +1,58 @@
+# The Xmetrica project file (.xmetrica), version 1
+
+A UTF-8 JSON file.
+
+```json
+{
+  "format": "xmetrica.project",
+  "version": 1,
+  "created_by": "Xmetrica 0.1.0",
+  "title": "Students: describing the data",
+  "settings": { "engine": "r", "verify": false },
+  "data": {
+    "file": "students.sav",
+    "format": "spss",
+    "options": {},
+    "variables": [
+      { "name": "age", "type": "numeric", "measure": "scale", "label": "Age (years)" },
+      { "name": "satisfaction", "type": "numeric", "measure": "ordinal",
+        "label": "Satisfaction with the course",
+        "value_labels": [ { "value": 1, "label": "Very dissatisfied" } ],
+        "missing_values": [ 99 ] }
+    ]
+  },
+  "plan": [
+    { "id": "a1",
+      "spec": { "analysis": "descriptives", "version": 1,
+                "roles": { "variables": ["age"] },
+                "options": { "percentile_method": "weighted" } },
+      "result": { "schema": "xmetrica.result/1", "...": "..." } }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `format`, `version` | Always `xmetrica.project`; a newer version is refused by older programs |
+| `settings.engine` | `r` or `python` - the engine used when the plan runs |
+| `settings.verify` | `true`: every result is also computed with the second engine and the numbers are compared |
+| `data.file` | Data file, relative to the project file when possible. The data are not copied into the project |
+| `data.format` | `csv`, `excel`, `spss` or `stata` |
+| `data.options` | Reading options: `sep`, `decimal`, `encoding` (CSV), `sheet` (Excel) |
+| `data.variables` | Variable descriptions that override what the data file says |
+| `variables[].measure` | `nominal`, `ordinal` or `scale` |
+| `variables[].missing_values` | Codes that mean "missing" (e.g. 99); they are left out of every analysis |
+| `plan[].spec` | Analysis specification: analysis id, roles (which variables go where), options |
+| `plan[].result` | Latest result (see result-format.md); may be missing if not run yet |
+
+## Analysis specifications
+
+### descriptives (version 1)
+
+| Role | Variables |
+|---|---|
+| `variables` | One or more numeric variables |
+
+| Option | Values | Default |
+|---|---|---|
+| `percentile_method` | `weighted` (weighted average at (n+1)p; R type 6) or `linear` (linear interpolation at 1+(n-1)p; R type 7) | `weighted` |
