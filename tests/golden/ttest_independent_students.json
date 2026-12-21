@@ -1,0 +1,583 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "ttest_independent",
+ "title": "Independent-samples t-test",
+ "tables": [
+  {
+   "id": "descriptives",
+   "title": "Groups of Gender",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "group",
+     "label": "Group",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "N",
+     "format": "int"
+    },
+    {
+     "key": "mean",
+     "label": "M",
+     "format": "f2"
+    },
+    {
+     "key": "sd",
+     "label": "SD",
+     "format": "f2"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "group": "Female",
+     "n": 63,
+     "mean": 64.31746031746032,
+     "sd": 10.889215435504031,
+     "se": 1.3719121911880745,
+     "shapiro_w": 0.9898334173483236,
+     "shapiro_p": 0.8844041910890368
+    },
+    {
+     "variable": "",
+     "group": "Male",
+     "n": 54,
+     "mean": 64.81481481481481,
+     "sd": 15.467646177325953,
+     "se": 2.1048800364644085,
+     "shapiro_w": 0.9730386524539596,
+     "shapiro_p": 0.2614338403857747
+    },
+    {
+     "variable": "Study hours per week",
+     "group": "Female",
+     "n": 63,
+     "mean": 8.007936507936508,
+     "sd": 3.56611750513354,
+     "se": 0.44928857450559284,
+     "shapiro_w": 0.9479114487246474,
+     "shapiro_p": 0.00978949117927941
+    },
+    {
+     "variable": "",
+     "group": "Male",
+     "n": 53,
+     "mean": 8.773584905660378,
+     "sd": 5.594232983219149,
+     "se": 0.7684269974353393,
+     "shapiro_w": 0.888706453712491,
+     "shapiro_p": 0.00013606472946798884
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "test",
+   "title": "t-test: Female vs Male",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "test",
+     "label": "Test",
+     "format": "text"
+    },
+    {
+     "key": "t",
+     "label": "t",
+     "format": "f2"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "df"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "mean_diff",
+     "label": "M diff.",
+     "format": "f2"
+    },
+    {
+     "key": "se_diff",
+     "label": "SE diff.",
+     "format": "f2"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "test": "Welch (default)",
+     "t": -0.19795193247229328,
+     "df": 93.21471389660367,
+     "p": 0.843513726425498,
+     "mean_diff": -0.4973544973544932,
+     "se_diff": 2.5125013489024988,
+     "ci_low": -5.486532779902381,
+     "ci_high": 4.491823785193395
+    },
+    {
+     "variable": "",
+     "test": "Student (equal variances)",
+     "t": -0.2032025796911001,
+     "df": 115,
+     "p": 0.8393358052351899,
+     "mean_diff": -0.4973544973544932,
+     "se_diff": 2.4475796424954366,
+     "ci_low": -5.345538710661865,
+     "ci_high": 4.350829715952878
+    },
+    {
+     "variable": "Study hours per week",
+     "test": "Welch (default)",
+     "t": -0.8601486508224199,
+     "df": 85.2721411307699,
+     "p": 0.3921190110465945,
+     "mean_diff": -0.7656483977238704,
+     "se_diff": 0.8901349749160284,
+     "ci_low": -2.5353936654412514,
+     "ci_high": 1.0040968699935104
+    },
+    {
+     "variable": "",
+     "test": "Student (equal variances)",
+     "t": -0.8923349820497606,
+     "df": 114,
+     "p": 0.3740931090137712,
+     "mean_diff": -0.7656483977238704,
+     "se_diff": 0.8580279974736824,
+     "ci_low": -2.465395252166883,
+     "ci_high": 0.9340984567191424
+    }
+   ],
+   "footnotes": [
+    "Mean difference = Female - Male. Two-sided test."
+   ]
+  },
+  {
+   "id": "levene",
+   "title": "Levene's test of equal variances",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "levene_f",
+     "label": "F",
+     "format": "f2"
+    },
+    {
+     "key": "levene_df1",
+     "label": "df1",
+     "format": "int"
+    },
+    {
+     "key": "levene_df2",
+     "label": "df2",
+     "format": "int"
+    },
+    {
+     "key": "levene_p",
+     "label": "p",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "name": "exam_score",
+     "groups": [
+      {
+       "n": 63,
+       "mean": 64.31746031746032,
+       "sd": 10.889215435504031,
+       "se": 1.3719121911880745,
+       "shapiro_w": 0.9898334173483236,
+       "shapiro_p": 0.8844041910890368
+      },
+      {
+       "n": 54,
+       "mean": 64.81481481481481,
+       "sd": 15.467646177325953,
+       "se": 2.1048800364644085,
+       "shapiro_w": 0.9730386524539596,
+       "shapiro_p": 0.2614338403857747
+      }
+     ],
+     "missing": 3,
+     "welch": {
+      "t": -0.19795193247229328,
+      "df": 93.21471389660367,
+      "p": 0.843513726425498,
+      "mean_diff": -0.4973544973544932,
+      "se_diff": 2.5125013489024988,
+      "ci_low": -5.486532779902381,
+      "ci_high": 4.491823785193395
+     },
+     "student": {
+      "t": -0.2032025796911001,
+      "df": 115,
+      "p": 0.8393358052351899,
+      "mean_diff": -0.4973544973544932,
+      "se_diff": 2.4475796424954366,
+      "ci_low": -5.345538710661865,
+      "ci_high": 4.350829715952878
+     },
+     "d": -0.037683826303106197,
+     "d_ci_low": -0.4011089956047752,
+     "d_ci_high": 0.32590497778604827,
+     "g": -0.03743743716794585,
+     "g_ci_low": -0.39848641429529835,
+     "g_ci_high": 0.3237741048493333,
+     "levene_f": 6.096079605670364,
+     "levene_df1": 1,
+     "levene_df2": 115,
+     "levene_p": 0.015018140531876964
+    },
+    {
+     "variable": "Study hours per week",
+     "name": "study_hours",
+     "groups": [
+      {
+       "n": 63,
+       "mean": 8.007936507936508,
+       "sd": 3.56611750513354,
+       "se": 0.44928857450559284,
+       "shapiro_w": 0.9479114487246474,
+       "shapiro_p": 0.00978949117927941
+      },
+      {
+       "n": 53,
+       "mean": 8.773584905660378,
+       "sd": 5.594232983219149,
+       "se": 0.7684269974353393,
+       "shapiro_w": 0.888706453712491,
+       "shapiro_p": 0.00013606472946798884
+      }
+     ],
+     "missing": 4,
+     "welch": {
+      "t": -0.8601486508224199,
+      "df": 85.2721411307699,
+      "p": 0.3921190110465945,
+      "mean_diff": -0.7656483977238704,
+      "se_diff": 0.8901349749160284,
+      "ci_low": -2.5353936654412514,
+      "ci_high": 1.0040968699935104
+     },
+     "student": {
+      "t": -0.8923349820497606,
+      "df": 114,
+      "p": 0.3740931090137712,
+      "mean_diff": -0.7656483977238704,
+      "se_diff": 0.8580279974736824,
+      "ci_low": -2.465395252166883,
+      "ci_high": 0.9340984567191424
+     },
+     "d": -0.1663216190546579,
+     "d_ci_low": -0.5319105934026089,
+     "d_ci_high": 0.19999361764482784,
+     "g": -0.16522459046961338,
+     "g_ci_low": -0.5284022032789,
+     "g_ci_high": 0.19867449439055784,
+     "levene_f": 5.8554091185867545,
+     "levene_df1": 1,
+     "levene_df2": 114,
+     "levene_p": 0.01710949359423461
+    }
+   ],
+   "footnotes": [
+    "Deviations from the group means. Shown for information: Welch's t does not assume equal variances."
+   ]
+  },
+  {
+   "id": "effect",
+   "title": "Effect size",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "d",
+     "label": "Cohen's d",
+     "format": "f2"
+    },
+    {
+     "key": "d_ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "d_ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    },
+    {
+     "key": "g",
+     "label": "Hedges' g",
+     "format": "f2"
+    },
+    {
+     "key": "g_ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "g_ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "name": "exam_score",
+     "groups": [
+      {
+       "n": 63,
+       "mean": 64.31746031746032,
+       "sd": 10.889215435504031,
+       "se": 1.3719121911880745,
+       "shapiro_w": 0.9898334173483236,
+       "shapiro_p": 0.8844041910890368
+      },
+      {
+       "n": 54,
+       "mean": 64.81481481481481,
+       "sd": 15.467646177325953,
+       "se": 2.1048800364644085,
+       "shapiro_w": 0.9730386524539596,
+       "shapiro_p": 0.2614338403857747
+      }
+     ],
+     "missing": 3,
+     "welch": {
+      "t": -0.19795193247229328,
+      "df": 93.21471389660367,
+      "p": 0.843513726425498,
+      "mean_diff": -0.4973544973544932,
+      "se_diff": 2.5125013489024988,
+      "ci_low": -5.486532779902381,
+      "ci_high": 4.491823785193395
+     },
+     "student": {
+      "t": -0.2032025796911001,
+      "df": 115,
+      "p": 0.8393358052351899,
+      "mean_diff": -0.4973544973544932,
+      "se_diff": 2.4475796424954366,
+      "ci_low": -5.345538710661865,
+      "ci_high": 4.350829715952878
+     },
+     "d": -0.037683826303106197,
+     "d_ci_low": -0.4011089956047752,
+     "d_ci_high": 0.32590497778604827,
+     "g": -0.03743743716794585,
+     "g_ci_low": -0.39848641429529835,
+     "g_ci_high": 0.3237741048493333,
+     "levene_f": 6.096079605670364,
+     "levene_df1": 1,
+     "levene_df2": 115,
+     "levene_p": 0.015018140531876964
+    },
+    {
+     "variable": "Study hours per week",
+     "name": "study_hours",
+     "groups": [
+      {
+       "n": 63,
+       "mean": 8.007936507936508,
+       "sd": 3.56611750513354,
+       "se": 0.44928857450559284,
+       "shapiro_w": 0.9479114487246474,
+       "shapiro_p": 0.00978949117927941
+      },
+      {
+       "n": 53,
+       "mean": 8.773584905660378,
+       "sd": 5.594232983219149,
+       "se": 0.7684269974353393,
+       "shapiro_w": 0.888706453712491,
+       "shapiro_p": 0.00013606472946798884
+      }
+     ],
+     "missing": 4,
+     "welch": {
+      "t": -0.8601486508224199,
+      "df": 85.2721411307699,
+      "p": 0.3921190110465945,
+      "mean_diff": -0.7656483977238704,
+      "se_diff": 0.8901349749160284,
+      "ci_low": -2.5353936654412514,
+      "ci_high": 1.0040968699935104
+     },
+     "student": {
+      "t": -0.8923349820497606,
+      "df": 114,
+      "p": 0.3740931090137712,
+      "mean_diff": -0.7656483977238704,
+      "se_diff": 0.8580279974736824,
+      "ci_low": -2.465395252166883,
+      "ci_high": 0.9340984567191424
+     },
+     "d": -0.1663216190546579,
+     "d_ci_low": -0.5319105934026089,
+     "d_ci_high": 0.19999361764482784,
+     "g": -0.16522459046961338,
+     "g_ci_low": -0.5284022032789,
+     "g_ci_high": 0.19867449439055784,
+     "levene_f": 5.8554091185867545,
+     "levene_df1": 1,
+     "levene_df2": 114,
+     "levene_p": 0.01710949359423461
+    }
+   ],
+   "footnotes": [
+    "d uses the pooled standard deviation."
+   ]
+  }
+ ],
+ "interpretation": [
+  "Exam score (0-100): Male (M = 64.81, SD = 15.47) did not differ significantly from Female (M = 64.32, SD = 10.89), Welch's t(93.21) = -0.20, p = .844, d = -0.04 (negligible effect).",
+  "Study hours per week: Male (M = 8.77, SD = 5.59) did not differ significantly from Female (M = 8.01, SD = 3.57), Welch's t(85.27) = -0.86, p = .392, d = -0.17 (negligible effect)."
+ ],
+ "methods": "Welch's independent-samples t-tests (which do not assume equal variances) compared Exam score (0-100) and Study hours per week between Female and Male (Gender; two-sided). Effect sizes are Cohen's d (pooled SD) and Hedges' g with 95% confidence intervals; normality was checked with the Shapiro-Wilk test in each group and the equality of variances with Levene's test.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "tests": [
+   {
+    "name": "exam_score",
+    "groups": [
+     {
+      "n": 63,
+      "mean": 64.31746031746032,
+      "sd": 10.889215435504031,
+      "se": 1.3719121911880745,
+      "shapiro_w": 0.9898334173483236,
+      "shapiro_p": 0.8844041910890368
+     },
+     {
+      "n": 54,
+      "mean": 64.81481481481481,
+      "sd": 15.467646177325953,
+      "se": 2.1048800364644085,
+      "shapiro_w": 0.9730386524539596,
+      "shapiro_p": 0.2614338403857747
+     }
+    ],
+    "missing": 3,
+    "welch": {
+     "t": -0.19795193247229328,
+     "df": 93.21471389660367,
+     "p": 0.843513726425498,
+     "mean_diff": -0.4973544973544932,
+     "se_diff": 2.5125013489024988,
+     "ci_low": -5.486532779902381,
+     "ci_high": 4.491823785193395
+    },
+    "student": {
+     "t": -0.2032025796911001,
+     "df": 115,
+     "p": 0.8393358052351899,
+     "mean_diff": -0.4973544973544932,
+     "se_diff": 2.4475796424954366,
+     "ci_low": -5.345538710661865,
+     "ci_high": 4.350829715952878
+    },
+    "d": -0.037683826303106197,
+    "d_ci_low": -0.4011089956047752,
+    "d_ci_high": 0.32590497778604827,
+    "g": -0.03743743716794585,
+    "g_ci_low": -0.39848641429529835,
+    "g_ci_high": 0.3237741048493333,
+    "levene_f": 6.096079605670364,
+    "levene_df1": 1,
+    "levene_df2": 115,
+    "levene_p": 0.015018140531876964
+   },
+   {
+    "name": "study_hours",
+    "groups": [
+     {
+      "n": 63,
+      "mean": 8.007936507936508,
+      "sd": 3.56611750513354,
+      "se": 0.44928857450559284,
+      "shapiro_w": 0.9479114487246474,
+      "shapiro_p": 0.00978949117927941
+     },
+     {
+      "n": 53,
+      "mean": 8.773584905660378,
+      "sd": 5.594232983219149,
+      "se": 0.7684269974353393,
+      "shapiro_w": 0.888706453712491,
+      "shapiro_p": 0.00013606472946798884
+     }
+    ],
+    "missing": 4,
+    "welch": {
+     "t": -0.8601486508224199,
+     "df": 85.2721411307699,
+     "p": 0.3921190110465945,
+     "mean_diff": -0.7656483977238704,
+     "se_diff": 0.8901349749160284,
+     "ci_low": -2.5353936654412514,
+     "ci_high": 1.0040968699935104
+    },
+    "student": {
+     "t": -0.8923349820497606,
+     "df": 114,
+     "p": 0.3740931090137712,
+     "mean_diff": -0.7656483977238704,
+     "se_diff": 0.8580279974736824,
+     "ci_low": -2.465395252166883,
+     "ci_high": 0.9340984567191424
+    },
+    "d": -0.1663216190546579,
+    "d_ci_low": -0.5319105934026089,
+    "d_ci_high": 0.19999361764482784,
+    "g": -0.16522459046961338,
+    "g_ci_low": -0.5284022032789,
+    "g_ci_high": 0.19867449439055784,
+    "levene_f": 5.8554091185867545,
+    "levene_df1": 1,
+    "levene_df2": 114,
+    "levene_p": 0.01710949359423461
+   }
+  ]
+ }
+}

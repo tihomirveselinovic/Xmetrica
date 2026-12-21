@@ -21,11 +21,12 @@ from ..core import PlanItem, Session
 from ..data import FILE_FILTER, DataError
 from ..paths import examples_dir, resource_path
 from ..project import EXTENSION, DataFileMissing, ProjectError
+from .compare import KINDS, CompareDialog, ComparePanel
 from .widgets import DataModel, VariablePicker, VariablesTable, start_worker, stop_all_workers
 
 log = get_logger()
 STEPS = ["Data", "Variables", "Question", "Check assumptions", "Results", "Report"]
-COMING = {"compare": "t-tests, ANOVA, Mann-Whitney - coming in 0.2-0.7",
+COMING = {"compare": "ANOVA - coming in 0.3; Mann-Whitney, Wilcoxon - 0.7",
           "relate": "correlations, cross tables - coming in 0.2-0.3",
           "predict": "linear and logistic regression - coming in 0.4-0.6"}
 
@@ -255,14 +256,21 @@ class MainWindow(QMainWindow):
         self.q_detail = QWidget()
         dl = QVBoxLayout(self.q_detail)
         dl.setContentsMargins(0, 6, 0, 0)
+        self.describe_box = QWidget()
+        dbl = QVBoxLayout(self.describe_box)
+        dbl.setContentsMargins(0, 0, 0, 0)
         lab = QLabel("Which variables?")
         lab.setObjectName("section")
-        dl.addWidget(lab)
+        dbl.addWidget(lab)
         self.q_vars = QListWidget()
         self.q_vars.setMinimumHeight(110)
         self.q_vars.setMaximumHeight(260)
         self.q_vars.itemChanged.connect(lambda _: self._update_suggestion())
-        dl.addWidget(self.q_vars)
+        dbl.addWidget(self.q_vars)
+        dl.addWidget(self.describe_box)
+        self.compare_panel = ComparePanel()
+        self.compare_panel.changed.connect(self._update_suggestion)
+        dl.addWidget(self.compare_panel)
         self.suggest = QFrame()
         self.suggest.setObjectName("suggest")
         sl = QVBoxLayout(self.suggest)
@@ -272,7 +280,9 @@ class MainWindow(QMainWindow):
         self.suggest_text.setWordWrap(True)
         self.suggest_text.setObjectName("small")
         self.suggest_text.setMinimumHeight(36)
-        opt = QHBoxLayout()
+        self.percentile_row = QWidget()
+        opt = QHBoxLayout(self.percentile_row)
+        opt.setContentsMargins(0, 0, 0, 0)
         opt.addWidget(QLabel("Percentiles:"))
         self.q_percentiles = QComboBox()
         self.q_percentiles.addItem("weighted average at (n+1)p", "weighted")
@@ -281,7 +291,7 @@ class MainWindow(QMainWindow):
         opt.addStretch()
         sl.addWidget(self.suggest_title)
         sl.addWidget(self.suggest_text)
-        sl.addLayout(opt)
+        sl.addWidget(self.percentile_row)
         dl.addWidget(self.suggest)
         lay.addWidget(self.q_detail)
         lay.addStretch(1)
@@ -293,11 +303,18 @@ class MainWindow(QMainWindow):
     def _choose_question(self, qid: str):
         self.question = qid
         self.q_detail.setVisible(True)
+        self.describe_box.setVisible(qid == "describe")
+        self.percentile_row.setVisible(qid == "describe")
+        self.compare_panel.setVisible(qid == "compare")
         self._refresh_question()
 
     def _refresh_question(self):
         ds = self.session.dataset
         if ds is None or self.question is None:
+            return
+        if self.question == "compare":
+            self.compare_panel.set_dataset(ds)
+            self._update_suggestion()
             return
         checked = set(self._question_vars()) if self.q_vars.count() else None
         self.q_vars.blockSignals(True)
@@ -319,6 +336,11 @@ class MainWindow(QMainWindow):
                 if self.q_vars.item(i).checkState() == Qt.Checked]
 
     def _update_suggestion(self):
+        if self.question == "compare":
+            title, text = self.compare_panel.summary()
+            self.suggest_title.setText(title)
+            self.suggest_text.setText(text)
+            return
         n = len(self._question_vars())
         self.suggest_title.setText("Suggested: descriptive statistics")
         self.suggest_text.setText(
@@ -327,6 +349,8 @@ class MainWindow(QMainWindow):
             if n else "Tick at least one variable.")
 
     def current_spec(self) -> dict | None:
+        if self.question == "compare":
+            return self.compare_panel.spec()
         if self.question != "describe":
             return None
         names = self._question_vars()
@@ -363,9 +387,33 @@ class MainWindow(QMainWindow):
         if spec is None or self.session.dataset is None:
             self.checks_box.addWidget(QLabel("Choose a question and variables first (step 3)."))
             return
+        try:
+            analyses.get(spec["analysis"]).check_spec(spec, self.session.dataset)
+        except analyses.SpecError as e:
+            self.checks_box.addWidget(QLabel(str(e)))
+            return
+        if analyses.get(spec["analysis"]).needs_engine_for_checks:
+            waiting = QLabel("Checking the data...")
+            self.checks_box.addWidget(waiting)
+            self.run_button.setEnabled(False)
+
+            def done(checks):
+                waiting.deleteLater()
+                self.run_button.setEnabled(True)
+                self._show_checks(checks)
+
+            def failed(msg):
+                waiting.setText(f"The checks could not be computed: {msg}")
+                self.run_button.setEnabled(True)
+
+            start_worker(self, lambda cancel: self.session.check_assumptions(spec, cancel), done, failed)
+            return
+        self._show_checks(self.session.check_assumptions(spec))
+
+    def _show_checks(self, checks):
         colors = {"ok": "#1d7a46", "warn": "#9a5b00", "info": "#2f6fdb"}
         marks = {"ok": "\u2713", "warn": "!", "info": "i"}
-        for c in analyses.get(spec["analysis"]).assumptions(spec, self.session.dataset):
+        for c in checks:
             lab = QLabel(f"<span style='color:{colors[c.status]}; font-weight:600'>{marks[c.status]}  "
                          f"{c.title}</span><br><span style='color:#5d6168'>{c.text}</span>")
             lab.setWordWrap(True)
@@ -451,6 +499,7 @@ class MainWindow(QMainWindow):
         self.plan_list = QListWidget()
         self.plan_list.setObjectName("planList")
         self.plan_list.setWordWrap(True)
+        self.plan_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.plan_list.itemClicked.connect(self._plan_clicked)
         lay.addWidget(self.plan_list, 1)
         rerun = QPushButton("Re-run all")
@@ -570,6 +619,9 @@ class MainWindow(QMainWindow):
         self._act(m, "Exit", self.close, QKeySequence.Quit)
         a = mb.addMenu("&Analyze")
         self._act(a, "Descriptive statistics...", self.free_descriptives)
+        cm = a.addMenu("Compare means")
+        for kid, title, _hint in KINDS:
+            self._act(cm, analyses.get(kid).title + "...", lambda _=False, k=kid: self.free_compare(k))
         for qid, text in COMING.items():
             act = a.addAction(f"{QUESTIONS[qid][0]}: {text}")
             act.setEnabled(False)
@@ -592,6 +644,7 @@ class MainWindow(QMainWindow):
         s.addSeparator()
         self._act(s, "Path to R...", self.choose_rscript)
         h = mb.addMenu("&Help")
+        self._act(h, "Analyses and engines", self.show_catalog)
         self._act(h, "Check engines (self-test)", self.run_selftest)
         self._act(h, f"About {APP_NAME}", self.about)
 
@@ -653,6 +706,15 @@ class MainWindow(QMainWindow):
             self.run_spec(analyses.get("descriptives").new_spec({"variables": dlg.chosen()},
                                                                 {"percentile_method": combo.currentData()}))
 
+    def free_compare(self, kind: str):
+        ds = self.session.dataset
+        if ds is None:
+            QMessageBox.information(self, APP_NAME, "Open a data file first.")
+            return
+        dlg = CompareDialog(self, ds, kind)
+        if dlg.exec():
+            self.run_spec(dlg.panel.spec())
+
     # ================================================================== files
     def open_data_dialog(self):
         path, _ = QFileDialog.getOpenFileName(self, "Open data", self._last_dir(), FILE_FILTER)
@@ -682,6 +744,7 @@ class MainWindow(QMainWindow):
             self.data_info.setText(f"{os.path.basename(ds.source.get('file', ''))}  -  "
                                    f"{ds.n_cases} cases, {len(ds.variables)} variables")
         self.q_vars.clear()
+        self.compare_panel.set_dataset(ds)
         self._mark_steps()
 
     def new_project(self):
@@ -832,6 +895,22 @@ class MainWindow(QMainWindow):
             e.accept()
         else:
             e.ignore()
+
+    def show_catalog(self):
+        from PySide6.QtWidgets import QDialog, QDialogButtonBox
+        from ..catalog import markdown
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Analyses and engines")
+        dlg.resize(820, 640)
+        lay = QVBoxLayout(dlg)
+        view = QTextBrowser()
+        view.setOpenExternalLinks(True)
+        view.setMarkdown(markdown())
+        lay.addWidget(view)
+        bb = QDialogButtonBox(QDialogButtonBox.Close)
+        bb.rejected.connect(dlg.reject)
+        lay.addWidget(bb)
+        dlg.exec()
 
     def run_selftest(self):
         from ..selftest import run_selftest
