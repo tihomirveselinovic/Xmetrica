@@ -234,3 +234,164 @@ def _ttest_paired(frame, options, roles):
 
 
 ANALYSES.update({"ttest_one": _ttest_one, "ttest_independent": _ttest_independent, "ttest_paired": _ttest_paired})
+
+
+# ---------------------------------------------------------------- categorical
+def _frequencies(frame, options, roles):
+    out = []
+    for name in roles["variables"]:
+        col = frame[name]
+        counts = col.dropna().value_counts().sort_index()
+        out.append({"name": name, "n_total": int(col.size), "system_missing": int(col.isna().sum()),
+                    "counts": [{"code": int(c), "n": int(n)} for c, n in counts.items()]})
+    return {"variables": out}
+
+
+FISHER_LIMIT = 5_000_000      # work units (about 5-10 s at most); beyond it the test is not reported
+
+
+def _fisher_exact(obs):
+    """Fisher's exact test for an r x c table: the sum of the probabilities of all tables with the
+    same margins that are not more likely than the observed one (relative tolerance 1e-7, as R's
+    fisher.test). Network algorithm (Mehta & Patel, 1983): the table is built column by column;
+    partial tables with the same remaining row totals and the same probability so far are merged,
+    and with the exact shortest and longest completion of each node, whole groups of tables are
+    added (all less likely than the observed one; their total is known in closed form) or skipped
+    (all more likely). None when more than FISHER_LIMIT nodes would be needed."""
+    import math
+    from functools import lru_cache
+    obs = [list(map(int, r)) for r in obs]
+    nr, nc = len(obs), len(obs[0])
+    rows = [sum(r) for r in obs]
+    cols = sorted((sum(obs[i][j] for i in range(nr)) for j in range(nc)), reverse=True)
+    n = sum(rows)
+    lf = [math.lgamma(k + 1) for k in range(n + 1)]
+    const = sum(lf[r] for r in rows) + sum(lf[c] for c in cols) - lf[n]
+    limit = const - sum(lf[x] for r in obs for x in r) + math.log1p(1e-7)
+
+    work = [0]
+
+    def splits(total, rem):
+        """All ways to put `total` into the rows, at most rem[i] in row i (a generator)."""
+        k = len(rem)
+        after = [sum(rem[i + 1:]) for i in range(k)]
+        cur = [0] * k
+
+        def rec(i, left):
+            if i == k - 1:
+                if left <= rem[i]:
+                    work[0] += 1
+                    if work[0] > FISHER_LIMIT:
+                        raise OverflowError
+                    cur[i] = left
+                    yield tuple(cur)
+                return
+            for x in range(max(0, left - after[i]), min(left, rem[i]) + 1):
+                cur[i] = x
+                yield from rec(i + 1, left - x)
+        return rec(0, total)
+
+    @lru_cache(maxsize=None)
+    def bounds(j, rem):
+        """(smallest, largest) sum of log-factorials of the cells of columns j.. given row totals rem."""
+        if j == nc - 1:
+            v = sum(lf[x] for x in rem)
+            return v, v
+        lo, hi = math.inf, -math.inf
+        work[0] += 1
+        if work[0] > FISHER_LIMIT:
+            raise OverflowError
+        for x in splits(cols[j], rem):
+            nxt = tuple(sorted(r - a for r, a in zip(rem, x)))
+            a, b = bounds(j + 1, nxt)
+            here = sum(lf[v] for v in x)
+            lo, hi = min(lo, here + a), max(hi, here + b)
+        return lo, hi
+
+    def log_weight(j, rem):      # log of the sum over all completions of prod 1/x!
+        return lf[sum(rem)] - sum(lf[r] for r in rem) - sum(lf[c] for c in cols[j:])
+
+    try:
+        return _fisher_network(nc, cols, rows, const, limit, lf, bounds, splits, log_weight)
+    except (OverflowError, RecursionError):
+        return None
+
+
+def _fisher_network(nc, cols, rows, const, limit, lf, bounds, splits, log_weight):
+    import math
+    total = 0.0
+    nodes = 0
+    level = {tuple(sorted(rows)): {0.0: 1}}
+    for j in range(nc):
+        new_level: dict = {}
+        for rem, pasts in level.items():
+            lo, hi = bounds(j, rem)
+            for acc, mult in pasts.items():
+                nodes += 1
+                if nodes > FISHER_LIMIT:
+                    return None
+                if const - acc - hi > limit:          # every completion is more likely: none counts
+                    continue
+                if const - acc - lo <= limit:         # every completion counts: add them all
+                    total += mult * math.exp(const - acc + log_weight(j, rem))
+                    continue
+                for x in splits(cols[j], rem):        # otherwise branch on column j
+                    nxt = tuple(sorted(r - a for r, a in zip(rem, x)))
+                    a2 = round(acc + sum(lf[v] for v in x), 11)
+                    d = new_level.setdefault(nxt, {})
+                    d[a2] = d.get(a2, 0) + mult
+        level = new_level
+    return min(1.0, total)
+
+
+def _v_ci(chi2, df, n, k, level):
+    """Cramer's V limits from the noncentral chi-square distribution: lambda with
+    P(X <= chi2 | lambda) = 1 - a/2 (lower) and a/2 (upper); V = sqrt(lambda / (n (k - 1)))."""
+    from scipy import stats
+    from scipy.optimize import brentq
+    a = (1 - level) / 2
+
+    def cdf(lam):
+        return stats.chi2.cdf(chi2, df) if lam == 0 else stats.ncx2.cdf(chi2, df, lam)
+
+    def lam_for(p):
+        if cdf(0.0) < p:
+            return 0.0
+        hi = max(10.0, chi2)
+        while cdf(hi) > p:
+            hi *= 2
+        return brentq(lambda lam: cdf(lam) - p, 0.0, hi, xtol=1e-12, rtol=1e-14, maxiter=500)
+    to_v = lambda lam: min(1.0, (lam / (n * (k - 1))) ** 0.5)
+    return to_v(lam_for(1 - a)), to_v(lam_for(a))
+
+
+def _crosstab(frame, options, roles):
+    from scipy import stats
+    level = float(options.get("ci_level", 0.95))
+    col = roles["columns"][0]
+    out = []
+    for row in roles["rows"]:
+        ok = frame[row].notna() & frame[col].notna()
+        r, c = frame[row][ok].astype(int), frame[col][ok].astype(int)
+        rc, cc = sorted(r.unique()), sorted(c.unique())
+        obs = [[int(((r == i) & (c == j)).sum()) for j in cc] for i in rc]
+        n = int(ok.sum())
+        item = {"row": row, "col": col, "row_codes": [int(x) for x in rc], "col_codes": [int(x) for x in cc],
+                "observed": obs, "n": n, "missing": int((~ok).sum())}
+        if len(rc) >= 2 and len(cc) >= 2:
+            o = np.array(obs, dtype=float)
+            e = np.outer(o.sum(1), o.sum(0)) / n
+            chi2 = float(((o - e) ** 2 / e).sum())
+            df = (len(rc) - 1) * (len(cc) - 1)
+            k = min(len(rc), len(cc))
+            needed = bool((e < 5).mean() > 0.2 or e.min() < 1)
+            lo, hi = _v_ci(chi2, df, n, k, level)
+            item.update({"expected": e.tolist(), "chi2": chi2, "df": df, "p": float(stats.chi2.sf(chi2, df)),
+                         "min_expected": float(e.min()), "pct_expected_lt5": float(100 * (e < 5).mean()),
+                         "fisher_needed": needed, "fisher_p": _fisher_exact(obs) if needed else None,
+                         "cramers_v": (chi2 / (n * (k - 1))) ** 0.5, "v_ci_low": lo, "v_ci_high": hi})
+        out.append({k2: (clean(v) if isinstance(v, (float, np.floating)) else v) for k2, v in item.items()})
+    return {"tables": out}
+
+
+ANALYSES.update({"frequencies": _frequencies, "crosstab": _crosstab})
