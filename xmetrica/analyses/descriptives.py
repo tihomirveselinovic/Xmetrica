@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from ..data import Dataset
 from ..results import new_result, table
-from .base import AnalysisDef, Check, Role
+from .base import AnalysisDef, Check, Meta, Role
 
 STAT_KEYS = ("n", "missing", "mean", "se_mean", "median", "sd", "variance", "min", "max", "range",
              "sum", "p25", "p75", "skewness", "se_skewness", "kurtosis", "se_kurtosis")
@@ -29,7 +29,22 @@ class Descriptives(AnalysisDef):
             id="descriptives", title="Descriptive statistics", question="describe", version=1,
             roles=[Role("variables", "Variables", ("scale", "ordinal"), 1, None,
                         "Numeric variables to describe")],
-            defaults={"percentile_method": "weighted"})
+            defaults={"percentile_method": "weighted"},
+            meta=Meta(
+                purpose="Describes numeric variables: centre, spread and shape.",
+                statistics=["N, missing, M, SE of M, Mdn, SD, variance, min, max, range, sum",
+                            "25th and 75th percentile", "skewness G1 and kurtosis G2 with standard errors"],
+                assumptions=["None: the statistics only summarise the data."],
+                missing="Missing values are left out variable by variable.",
+                interpretation=["|skewness| >= 1: clearly skewed; skewness / SE > 1.96: slightly skewed."],
+                references=["Joanes, D. N., & Gill, C. A. (1998). Comparing measures of sample skewness and "
+                            "kurtosis. The Statistician, 47, 183-189.",
+                            "Hyndman, R. J., & Fan, Y. (1996). Sample quantiles in statistical packages. "
+                            "The American Statistician, 50, 361-365."],
+                validation=["NIST StRD NumAcc1-4 certified mean and SD",
+                            "exact rational arithmetic (mean, variance, G1, G2, both percentile methods)",
+                            "R = Python on example data and edge cases",
+                            "generated R and Python scripts reproduce the numbers"]))
 
     def validate(self, spec, ds):
         errors = super().validate(spec, ds)
@@ -40,7 +55,7 @@ class Descriptives(AnalysisDef):
                 errors.append(f"'{n}' is text, not numbers; it cannot be described with means.")
         return errors
 
-    def assumptions(self, spec, ds):
+    def assumptions(self, spec, ds, raw=None):
         checks = [Check("No assumptions", "ok",
                         "Descriptive statistics only summarise the data; there is nothing to test.")]
         for n in spec.get("roles", {}).get("variables", []):
@@ -90,6 +105,11 @@ class Descriptives(AnalysisDef):
 
     def _plain(self, item, ds):
         name = self._label(item["name"], ds)
+        if item.get("sd") is None:   # one valid value: no spread, no shape
+            text = f"{name}: only one valid value ({item['mean']:.2f}); spread and shape are not defined"
+            if item.get("missing"):
+                text += f" ({item['missing']} missing)"
+            return text + "."
         text = (f"{name}: on average {item['mean']:.2f} (SD = {item['sd']:.2f}), "
                 f"from {item['min']:.2f} to {item['max']:.2f}, based on {item['n']} cases")
         if item.get("missing"):

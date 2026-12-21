@@ -39,6 +39,147 @@ analysis_descriptives <- function(data, options, roles) {
   list(variables = out)
 }
 
+# ---------------------------------------------------------------- t-tests
+shapiro_or_na <- function(x) {
+  if (length(x) >= 3 && length(x) <= 5000 && diff(range(x)) > 0) {
+    r <- stats::shapiro.test(x); list(w = unname(r$statistic), p = r$p.value)
+  } else list(w = NA, p = NA)
+}
+
+t_p_ci <- function(t, df, est, se, alt, level) {
+  if (identical(alt, "two-sided")) {
+    q <- qt(1 - (1 - level) / 2, df)
+    return(list(p = 2 * pt(-abs(t), df), low = est - q * se, high = est + q * se))
+  }
+  q <- qt(level, df)
+  if (identical(alt, "greater")) return(list(p = pt(t, df, lower.tail = FALSE), low = est - q * se, high = NA))
+  list(p = pt(t, df), low = NA, high = est + q * se)
+}
+
+# Noncentral t distribution function. R's pt() is accurate for |ncp| <= 37.62 only; beyond that
+# the probability is integrated directly: P(T <= t) = E[ pnorm(t * sqrt(V / df) - ncp) ], V ~ chi2(df).
+pt_nc <- function(t, df, ncp) {
+  if (abs(ncp) <= 37.62) return(pt(t, df, ncp))
+  f <- function(v) pnorm(t * sqrt(v / df) - ncp) * dchisq(v, df)
+  m <- df; s <- sqrt(2 * df)
+  integrate(f, max(0, m - 40 * s), m + 40 * s, rel.tol = 1e-13, abs.tol = 0, subdivisions = 2000L)$value
+}
+
+d_ci <- function(t, df, k, level) {
+  a <- (1 - level) / 2
+  ncp <- function(p) {
+    lo <- t - 10; hi <- t + 10
+    while (pt_nc(t, df, lo) < p) lo <- lo - 10
+    while (pt_nc(t, df, hi) > p) hi <- hi + 10
+    uniroot(function(nc) pt_nc(t, df, nc) - p, c(lo, hi), tol = 1e-14, maxiter = 1000)$root
+  }
+  j <- exp(lgamma(df / 2) - log(sqrt(df / 2)) - lgamma((df - 1) / 2))
+  d <- t * k; lo <- ncp(1 - a) * k; hi <- ncp(a) * k
+  list(d = d, d_ci_low = lo, d_ci_high = hi, g = d * j, g_ci_low = lo * j, g_ci_high = hi * j)
+}
+
+opt_alt <- function(o) if (is.null(o$alternative)) "two-sided" else o$alternative
+opt_level <- function(o) if (is.null(o$ci_level)) 0.95 else as.numeric(o$ci_level)
+
+analysis_ttest_one <- function(data, options, roles) {
+  mu <- if (is.null(options$test_value)) 0 else as.numeric(options$test_value)
+  alt <- opt_alt(options); level <- opt_level(options)
+  tests <- lapply(unlist(roles$variables), function(v) {
+    col <- data[[v]]; x <- col[!is.na(col)]; n <- length(x)
+    item <- list(name = v, n = n, missing = length(col) - n, test_value = mu)
+    if (n >= 1) item$mean <- mean(x)
+    if (n >= 2) {
+      s <- sd(x); se <- s / sqrt(n)
+      sw <- shapiro_or_na(x)
+      item <- c(item, list(sd = s, se = se, mean_diff = mean(x) - mu, shapiro_w = sw$w, shapiro_p = sw$p))
+      if (s > 0) {
+        t <- (mean(x) - mu) / se; r <- t_p_ci(t, n - 1, mean(x) - mu, se, alt, level)
+        item <- c(item, list(t = t, df = n - 1, p = r$p, ci_low = r$low, ci_high = r$high),
+                  d_ci(t, n - 1, sqrt(1 / n), level))
+      }
+    }
+    item
+  })
+  list(tests = tests)
+}
+
+levene2 <- function(x1, x2) {
+  z1 <- abs(x1 - mean(x1)); z2 <- abs(x2 - mean(x2)); n1 <- length(z1); n2 <- length(z2)
+  zall <- c(z1, z2)
+  between <- n1 * (mean(z1) - mean(zall))^2 + n2 * (mean(z2) - mean(zall))^2
+  within <- sum((z1 - mean(z1))^2) + sum((z2 - mean(z2))^2)
+  df2 <- n1 + n2 - 2
+  if (within <= 0) return(list(f = NA, df1 = 1, df2 = df2, p = NA))
+  f <- between / (within / df2)
+  list(f = f, df1 = 1, df2 = df2, p = pf(f, 1, df2, lower.tail = FALSE))
+}
+
+analysis_ttest_independent <- function(data, options, roles) {
+  alt <- opt_alt(options); level <- opt_level(options)
+  g <- data[[unlist(roles$group)[1]]]
+  tests <- lapply(unlist(roles$outcomes), function(v) {
+    y <- data[[v]]; ok <- !is.na(y) & !is.na(g)
+    x1 <- y[ok & g == 1]; x2 <- y[ok & g == 2]; n1 <- length(x1); n2 <- length(x2)
+    groups <- lapply(list(x1, x2), function(x) {
+      gr <- list(n = length(x))
+      if (length(x) >= 1) gr$mean <- mean(x)
+      if (length(x) > 1) {
+        sw <- shapiro_or_na(x)
+        gr <- c(gr, list(sd = sd(x), se = sd(x) / sqrt(length(x)), shapiro_w = sw$w, shapiro_p = sw$p))
+      }
+      gr
+    })
+    item <- list(name = v, groups = groups, missing = sum(g %in% c(1, 2) & is.na(y)))
+    if (n1 > 1 && n2 > 1) {
+      m1 <- mean(x1); m2 <- mean(x2); v1 <- var(x1); v2 <- var(x2); diff <- m1 - m2
+      se_w <- sqrt(v1 / n1 + v2 / n2)
+      sp2 <- ((n1 - 1) * v1 + (n2 - 1) * v2) / (n1 + n2 - 2)
+      se_s <- sqrt(sp2 * (1 / n1 + 1 / n2))
+      if (se_w > 0) {
+        df_w <- (v1 / n1 + v2 / n2)^2 / ((v1 / n1)^2 / (n1 - 1) + (v2 / n2)^2 / (n2 - 1))
+        t_w <- diff / se_w; r <- t_p_ci(t_w, df_w, diff, se_w, alt, level)
+        item$welch <- list(t = t_w, df = df_w, p = r$p, mean_diff = diff, se_diff = se_w,
+                           ci_low = r$low, ci_high = r$high)
+      }
+      if (se_s > 0) {
+        df_s <- n1 + n2 - 2; t_s <- diff / se_s; r <- t_p_ci(t_s, df_s, diff, se_s, alt, level)
+        item$student <- list(t = t_s, df = df_s, p = r$p, mean_diff = diff, se_diff = se_s,
+                             ci_low = r$low, ci_high = r$high)
+        item <- c(item, d_ci(t_s, df_s, sqrt(1 / n1 + 1 / n2), level))
+      }
+      lv <- levene2(x1, x2)
+      item <- c(item, list(levene_f = lv$f, levene_df1 = lv$df1, levene_df2 = lv$df2, levene_p = lv$p))
+    }
+    item
+  })
+  list(tests = tests)
+}
+
+analysis_ttest_paired <- function(data, options, roles) {
+  alt <- opt_alt(options); level <- opt_level(options)
+  firsts <- unlist(roles$first); seconds <- unlist(roles$second)
+  tests <- lapply(seq_along(firsts), function(i) {
+    a <- firsts[i]; b <- seconds[i]
+    ok <- !is.na(data[[a]]) & !is.na(data[[b]])
+    x <- data[[a]][ok]; y <- data[[b]][ok]; n <- length(x)
+    item <- list(first = a, second = b, n = n, missing = sum(!ok))
+    if (n >= 1) item <- c(item, list(mean1 = mean(x), mean2 = mean(y), mean_diff = mean(x - y)))
+    if (n >= 2) {
+      dl <- x - y; s <- sd(dl); sw <- shapiro_or_na(dl)
+      r <- if (diff(range(x)) > 0 && diff(range(y)) > 0) cor(x, y) else NA
+      item <- c(item, list(sd1 = sd(x), sd2 = sd(y), sd_diff = s, se_diff = s / sqrt(n), r = r,
+                           shapiro_w = sw$w, shapiro_p = sw$p))
+      if (s > 0) {
+        t <- mean(dl) / (s / sqrt(n)); rr <- t_p_ci(t, n - 1, mean(dl), s / sqrt(n), alt, level)
+        item <- c(item, list(t = t, df = n - 1, p = rr$p, ci_low = rr$low, ci_high = rr$high),
+                  d_ci(t, n - 1, sqrt(1 / n), level))
+      }
+    }
+    item
+  })
+  list(tests = tests)
+}
+
 # ---------------------------------------------------------------- run
 result <- tryCatch({
   # the data file is written by Xmetrica: numbers only, missing values as NA
