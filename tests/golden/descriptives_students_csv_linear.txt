@@ -1,0 +1,27 @@
+
+Descriptive statistics
+-------------------------------------------------------------
+Variable       N  Missing      M     SD    Mdn    Min     Max
+-------------------------------------------------------------
+age          120        0  21.54   1.84  22.00  18.00   27.00
+study_hours  116        4   8.36   4.60   8.00   1.40   28.70
+exam_score   117        3  64.55  13.14  64.00  33.00  100.00
+-------------------------------------------------------------
+
+Spread and shape
+-------------------------------------------------------------------------------------
+Variable     SE of M  Variance  Range    P25    P75  Skewness     SE  Kurtosis     SE
+-------------------------------------------------------------------------------------
+age            0.168     3.393   9.00  20.00  23.00     0.052  0.221    -0.151  0.438
+study_hours    0.427    21.154  27.30   5.10   9.90     1.473  0.225     3.657  0.446
+exam_score     1.215   172.750  67.00  55.00  72.00     0.323  0.224     0.255  0.444
+-------------------------------------------------------------------------------------
+Note. Percentiles: linear interpolation at 1 + (n - 1)p. Kurtosis is excess kurtosis (0 for a normal distribution). Missing values are left out separately for each variable.
+
+In plain words:
+  - age: on average 21.54 (SD = 1.84), from 18.00 to 27.00, based on 120 cases; roughly symmetric.
+  - study_hours: on average 8.36 (SD = 4.60), from 1.40 to 28.70, based on 116 cases (4 missing); the distribution is clearly right-skewed (skewness = 1.47).
+  - exam_score: on average 64.55 (SD = 13.14), from 33.00 to 100.00, based on 117 cases (3 missing); roughly symmetric.
+
+Methods text:
+  Means, standard deviations, medians, ranges, skewness and kurtosis were computed for age, study_hours and exam_score. Missing values were excluded variable by variable.

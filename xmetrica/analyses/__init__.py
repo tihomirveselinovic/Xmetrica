@@ -1,0 +1,32 @@
+"""Registry of analyses.
+
+Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
+"""
+from __future__ import annotations
+
+from .base import QUESTIONS, AnalysisDef, Check, Role, SpecError  # noqa: F401
+from .descriptives import Descriptives
+
+_REGISTRY: dict[str, AnalysisDef] = {}
+
+
+def register(a: AnalysisDef) -> None:
+    _REGISTRY[a.id] = a
+
+
+def get(analysis_id: str) -> AnalysisDef:
+    try:
+        return _REGISTRY[analysis_id]
+    except KeyError:
+        raise SpecError(f"Unknown analysis: {analysis_id}") from None
+
+
+def all_analyses() -> list[AnalysisDef]:
+    return list(_REGISTRY.values())
+
+
+def for_question(q: str) -> list[AnalysisDef]:
+    return [a for a in _REGISTRY.values() if a.question == q]
+
+
+register(Descriptives())
