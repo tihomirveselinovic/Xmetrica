@@ -1,5 +1,7 @@
 # Xmetrica
 
+[![tests](https://github.com/tihomirveselinovic/Xmetrica/actions/workflows/tests.yml/badge.svg)](https://github.com/tihomirveselinovic/Xmetrica/actions/workflows/tests.yml)
+
 Free statistics program for students and researchers, for the everyday analyses of a thesis or
 a research paper. Every analysis can run in **R** or in **Python**: you choose the engine, and the
 two engines check each other.
