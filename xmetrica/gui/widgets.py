@@ -212,7 +212,7 @@ class VariablePicker(QDialog):
     """Free mode (Analyze menu): choose variables for an analysis from two lists."""
 
     def __init__(self, parent, title: str, ds: Dataset, allowed_measures: tuple[str, ...],
-                 preselected: list[str] | None = None, extra=None):
+                 preselected: list[str] | None = None, extra=None, include_text: bool = False):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.resize(620, 420)
@@ -223,7 +223,7 @@ class VariablePicker(QDialog):
         for lw in (self.available, self.selected):
             lw.setSelectionMode(QAbstractItemView.ExtendedSelection)
         for v in ds.variables:
-            if v.type != "numeric":
+            if v.type != "numeric" and not include_text:
                 continue
             it = QListWidgetItem(v.display_name())
             it.setData(Qt.UserRole, v.name)

@@ -13,7 +13,7 @@ from ..data import Dataset
 
 # The questions of the guided mode (step 3). Analyses register under one of them.
 QUESTIONS = {
-    "describe": ("Describe data", "Averages, spread and shape of variables"),
+    "describe": ("Describe data", "Averages, spread, counts and percentages"),
     "compare": ("Compare groups", "Do groups differ on an outcome?"),
     "relate": ("Relationship", "Do two variables go together?"),
     "predict": ("Predict an outcome", "Which variables explain an outcome?"),

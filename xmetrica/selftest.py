@@ -112,5 +112,21 @@ def run_selftest() -> tuple[bool, str]:
                 and abs(p["t"] + 4.0621) < 5e-5 and abs(p["p"] - 0.002833) < 5e-7)
         ok &= good
         lines.append(f"  t-tests, Student's sleep data (published values) {en:6s} {'ok' if good else 'FAILED'}")
+    # 4. chi-square and Fisher's exact test against published values (Agresti 2007, Tables 2.5 and 2.8)
+    def from_table(table):
+        rows = [(i + 1, j + 1) for i, r in enumerate(table) for j, n in enumerate(r) for _ in range(n)]
+        return Dataset(pd.DataFrame(rows, columns=["a", "b"], dtype=float))
+    ct = analyses.get("crosstab")
+    spec = ct.new_spec({"rows": ["a"], "columns": ["b"]})
+    for en in names:
+        eng = engines.get_engine(en)
+        party = from_table([[762, 327, 468], [484, 239, 477]])
+        tea = from_table([[3, 1], [1, 3]])
+        t1 = eng.run(ct.id, ct.frame(spec, party), ct.options(spec), ct.engine_roles(spec))["tables"][0]
+        t2 = eng.run(ct.id, ct.frame(spec, tea), ct.options(spec), ct.engine_roles(spec))["tables"][0]
+        good = (abs(t1["chi2"] - 30.0701) < 5e-5 and t1["df"] == 2 and abs(t1["p"] - 2.9536e-07) < 5e-11
+                and abs(t2["fisher_p"] - 0.485714) < 5e-7)
+        ok &= good
+        lines.append(f"  chi-square and Fisher's exact test (published values) {en:6s} {'ok' if good else 'FAILED'}")
     lines.append("SELFTEST PASSED" if ok else "SELFTEST FAILED")
     return ok, "\n".join(lines)

@@ -45,7 +45,7 @@ class Session:
         self.title = ""
         self.path: str | None = None
         self.data_warning: str | None = None   # e.g. the data file changed since the results
-        self._cache = None                      # raw numbers computed for the checks of step 4
+        self._cache: dict = {}                  # raw numbers computed for the checks of step 4
         self._ids = itertools.count(1)
 
     # ---------------------------------------------------------------- data
@@ -111,7 +111,7 @@ class Session:
             return a.assumptions(spec, ds)
         eng, _note = engines.choose_engine(a.id, self.engine_name)
         raw = eng.run(a.id, a.frame(spec, ds), a.options(spec), a.engine_roles(spec), cancel=cancel)
-        self._cache = (self._cache_key(spec, eng), raw)
+        self._cache[self._cache_key(spec, eng)] = raw
         return a.assumptions(spec, ds, raw)
 
     def _cache_key(self, spec, eng):
@@ -121,11 +121,7 @@ class Session:
         return json.dumps([spec, eng.name, fp, meta], sort_keys=True, default=str)
 
     def _cached(self, a, spec, eng):
-        if self._cache and self._cache[0] == self._cache_key(spec, eng):
-            raw = self._cache[1]
-            self._cache = None
-            return raw
-        return None
+        return self._cache.pop(self._cache_key(spec, eng), None)
 
     def add(self, spec: dict) -> PlanItem:
         item = PlanItem(id=f"a{next(self._ids)}", spec=spec)

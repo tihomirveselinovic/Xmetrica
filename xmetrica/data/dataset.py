@@ -112,6 +112,35 @@ class Dataset:
         """Numeric columns for an analysis, missing codes applied (NaN = missing)."""
         return pd.DataFrame({n: self.numeric_column(n) for n in names})
 
+    def categories(self, name: str) -> tuple[pd.Series, list, list]:
+        """A categorical variable as numeric codes for the engines.
+        Returns (codes, levels, missing_levels): valid values get codes 1..k in sorted order,
+        user-defined missing values the codes after them, empty cells NaN."""
+        v = self.variable(name)
+        raw = self.frame[name]
+        present = pd.unique(raw.dropna())
+        try:
+            present = sorted(present, key=float)
+        except (TypeError, ValueError):
+            present = sorted(present, key=str)
+        present = [_json_value(x) for x in present]
+        valid = [x for x in present if x not in v.missing_values]
+        missing = [x for x in present if x in v.missing_values]
+        code_of = {x: i for i, x in enumerate(valid + missing, 1)}
+        codes = raw.map(lambda x: np.nan if pd.isna(x) else float(code_of[_json_value(x)]))
+        return codes.astype(float), valid, missing
+
+    def value_label(self, name: str, value) -> str:
+        v = self.variable(name)
+        for k, lab in v.value_labels.items():
+            try:
+                if float(k) == float(value):
+                    return lab
+            except (TypeError, ValueError):
+                if str(k) == str(value):
+                    return lab
+        return ""
+
     def set_variable(self, var: Variable) -> None:
         for i, v in enumerate(self.variables):
             if v.name == var.name:
