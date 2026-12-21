@@ -564,9 +564,9 @@ def test_assumption_checks_reuse_numbers():
     checks = s.check_assumptions(spec)
     titles = [c.title for c in checks]
     assert any("Normality" in t for t in titles) and any("Equal variances" in t for t in titles)
-    assert s._cache is not None
+    assert s._cache
     s.add_and_run(spec)
-    assert s._cache is None     # used by the run
+    assert not s._cache         # used by the run
 
 
 def test_ttest_scripts_reproduce_results():

@@ -180,6 +180,59 @@ analysis_ttest_paired <- function(data, options, roles) {
   list(tests = tests)
 }
 
+# ---------------------------------------------------------------- categorical
+analysis_frequencies <- function(data, options, roles) {
+  vars <- lapply(unlist(roles$variables), function(v) {
+    x <- data[[v]]; t <- table(x[!is.na(x)])
+    list(name = v, n_total = length(x), system_missing = sum(is.na(x)),
+         counts = lapply(seq_along(t), function(i) list(code = as.integer(names(t)[i]), n = as.integer(t[[i]]))))
+  })
+  list(variables = vars)
+}
+
+v_ci <- function(chi2, df, n, k, level) {
+  a <- (1 - level) / 2
+  cdf <- function(lam) if (lam == 0) pchisq(chi2, df) else pchisq(chi2, df, ncp = lam)
+  lam_for <- function(p) {
+    if (cdf(0) < p) return(0)
+    hi <- max(10, chi2)
+    while (cdf(hi) > p) hi <- hi * 2
+    uniroot(function(lam) cdf(lam) - p, c(0, hi), tol = 1e-12, maxiter = 1000)$root
+  }
+  to_v <- function(lam) min(1, sqrt(lam / (n * (k - 1))))
+  c(to_v(lam_for(1 - a)), to_v(lam_for(a)))
+}
+
+analysis_crosstab <- function(data, options, roles) {
+  level <- opt_level(options)
+  col <- unlist(roles$columns)[1]
+  tabs <- lapply(unlist(roles$rows), function(row) {
+    ok <- !is.na(data[[row]]) & !is.na(data[[col]])
+    r <- as.integer(data[[row]][ok]); cc <- as.integer(data[[col]][ok])
+    rc <- sort(unique(r)); ccs <- sort(unique(cc))
+    obs <- outer(rc, ccs, Vectorize(function(i, j) sum(r == i & cc == j)))
+    n <- sum(ok)
+    item <- list(row = row, col = col, row_codes = as.list(rc), col_codes = as.list(ccs),
+                 observed = lapply(seq_len(nrow(obs)), function(i) as.list(as.integer(obs[i, ]))),
+                 n = n, missing = sum(!ok))
+    if (length(rc) >= 2 && length(ccs) >= 2) {
+      e <- outer(rowSums(obs), colSums(obs)) / n
+      chi2 <- sum((obs - e)^2 / e); df <- (length(rc) - 1) * (length(ccs) - 1)
+      k <- min(length(rc), length(ccs))
+      needed <- mean(e < 5) > 0.2 || min(e) < 1
+      fp <- if (needed) tryCatch(fisher.test(obs, workspace = 2e7)$p.value, error = function(err) NA) else NA
+      ci <- v_ci(chi2, df, n, k, level)
+      item <- c(item, list(expected = lapply(seq_len(nrow(e)), function(i) as.list(e[i, ])),
+                           chi2 = chi2, df = df, p = pchisq(chi2, df, lower.tail = FALSE),
+                           min_expected = min(e), pct_expected_lt5 = 100 * mean(e < 5),
+                           fisher_needed = needed, fisher_p = fp, cramers_v = sqrt(chi2 / (n * (k - 1))),
+                           v_ci_low = ci[1], v_ci_high = ci[2]))
+    }
+    item
+  })
+  list(tables = tabs)
+}
+
 # ---------------------------------------------------------------- run
 result <- tryCatch({
   # the data file is written by Xmetrica: numbers only, missing values as NA
