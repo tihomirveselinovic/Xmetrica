@@ -43,6 +43,21 @@ class SpecError(Exception):
 
 
 @dataclass
+class Meta:
+    """Formal statistical description of an analysis (shown in Help and in docs/analyses.md)."""
+    purpose: str = ""
+    hypotheses: list[str] = field(default_factory=list)      # H0 / H1 in words
+    assumptions: list[str] = field(default_factory=list)     # each with how Xmetrica checks it
+    statistics: list[str] = field(default_factory=list)      # what is reported
+    effect_size: str = ""
+    intervals: str = ""
+    missing: str = ""
+    interpretation: list[str] = field(default_factory=list)  # rules used for the plain-words text
+    references: list[str] = field(default_factory=list)
+    validation: list[str] = field(default_factory=list)      # independent checks in the tests
+
+
+@dataclass
 class AnalysisDef:
     id: str = ""
     title: str = ""
@@ -51,6 +66,10 @@ class AnalysisDef:
     roles: list[Role] = field(default_factory=list)
     defaults: dict = field(default_factory=dict)
     since: str = "0.1"
+    meta: Meta = field(default_factory=Meta)
+    # Relative tolerance per raw key for the check with the second engine (default verify.TOLERANCE).
+    # Iterative results (e.g. confidence limits found by root finding) agree less closely.
+    tolerances: dict = field(default_factory=dict)
 
     # ---- spec helpers
     def new_spec(self, roles: dict[str, list[str]], options: dict | None = None) -> dict:
@@ -90,13 +109,23 @@ class AnalysisDef:
             errors.append(f"Unknown role(s): {', '.join(sorted(unknown))}.")
         return errors
 
+    def frame(self, spec: dict, ds: Dataset):
+        """The numbers the engine gets (NaN = missing)."""
+        return ds.analysis_frame(self.columns(spec))
+
+    def engine_roles(self, spec: dict) -> dict:
+        """Roles as the engine sees them (column names in frame())."""
+        return spec["roles"]
+
     def check_spec(self, spec: dict, ds: Dataset) -> None:
         errors = self.validate(spec, ds)
         if errors:
             raise SpecError("\n".join(errors))
 
     # ---- to be provided by each analysis
-    def assumptions(self, spec: dict, ds: Dataset) -> list[Check]:
+    needs_engine_for_checks = False   # True: the checks of step 4 use numbers from the engine
+
+    def assumptions(self, spec: dict, ds: Dataset, raw: dict | None = None) -> list[Check]:
         return []
 
     def build_result(self, raw: dict, spec: dict, ds: Dataset, engine: dict) -> dict:

@@ -6,8 +6,8 @@ Free statistics program for students and researchers, for the everyday analyses 
 a research paper. Every analysis can run in **R** or in **Python**: you choose the engine, and the
 two engines check each other.
 
-> Version 0.1 (development). This first version contains the complete structure of the program
-> and one analysis, descriptive statistics. More analyses follow version by version (see below).
+> Version 0.2 (development): descriptive statistics and t-tests (one sample, independent samples
+> with Welch's correction, paired samples). More analyses follow version by version (see below).
 
 ## How it works
 
@@ -50,16 +50,17 @@ With **Settings > Check every result with both engines**, each analysis is compu
 Python and the numbers are compared; the result then says, for example, "R 4.5.1 and Python 3.12
 give the same numbers (largest difference 4e-15)". Differences larger than 1e-8 are reported.
 
-The R and Python engines are independent computations; tests require them to agree to about
-ten significant digits. Results are also checked against NIST certified values and against exact
-rational arithmetic. See [VALIDATION.md](VALIDATION.md).
+Every analysis is checked against independent reference values (published results, certified
+data sets, exact or 30-digit computations), the two engines must agree, and edge cases are
+tested. See [VALIDATION.md](VALIDATION.md) and the table of analyses in
+[docs/analyses.md](docs/analyses.md).
 
 ## Planned versions
 
 | Version | Content |
 |---|---|
 | 0.1 | Structure of the program, data import, descriptive statistics |
-| 0.2 | Frequencies, cross tables and chi-square, t-tests |
+| 0.2 | t-tests (done); frequencies, cross tables and chi-square |
 | 0.3 | Correlations, one-way ANOVA and post hoc tests |
 | 0.4 | Linear regression (blocks, VIF, diagnostics, robust standard errors), charts |
 | 0.5 | Word and Excel export (APA tables), data transformations |

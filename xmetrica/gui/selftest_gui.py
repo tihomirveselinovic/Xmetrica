@@ -46,6 +46,32 @@ def run_gui_selftest() -> tuple[bool, str]:
         ver = (item.result or {}).get("verification", {})
         lines.append("second engine: " + ver.get("text", "missing"))
         ok &= ver.get("status") in ("agree", "skipped")
+        # compare groups: independent-samples t-test through the guided steps
+        w.go(2)
+        w.q_cards["compare"].click()
+        p = w.compare_panel
+        p.kind_buttons["ttest_independent"].setChecked(True)
+        for i in range(p.ind_outcomes.count()):
+            if p.ind_outcomes.item(i).data(Qt.UserRole) == "exam_score":
+                p.ind_outcomes.item(i).setCheckState(Qt.Checked)
+        p.ind_group.setCurrentIndex(p.ind_group.findData("gender"))
+        w.go(3)
+        t0 = time.time()
+        while time.time() - t0 < 60 and not w.run_button.isEnabled():
+            QApplication.processEvents()
+            time.sleep(0.02)
+        w.run_button.click()
+        t0 = time.time()
+        while time.time() - t0 < 60:
+            QApplication.processEvents()
+            time.sleep(0.02)
+            if len(w.session.plan) == 2 and (w.session.plan[-1].result or w.session.plan[-1].error):
+                break
+        QApplication.processEvents()
+        t_item = w.session.plan[-1]
+        t_ok = t_item.result is not None and "Welch" in w.result_view.toPlainText()
+        lines.append(f"guided t-test: {'ok' if t_ok else 'FAILED ' + str(t_item.error)}")
+        ok &= t_ok
         w.go(5)
         ok &= "were computed" in w.methods_view.toPlainText()
         with tempfile.TemporaryDirectory() as tmp:
@@ -53,8 +79,8 @@ def run_gui_selftest() -> tuple[bool, str]:
             w._save(path)
             w.modified = False
             w.open_project(path)
-            ok &= len(w.session.plan) == 1 and w.session.plan[0].result is not None
-            lines.append(f"project saved and reopened: {len(w.session.plan)} analysis")
+            ok &= len(w.session.plan) == 2 and all(i.result is not None for i in w.session.plan)
+            lines.append(f"project saved and reopened: {len(w.session.plan)} analyses")
             w.modified = False
     finally:
         w.set_verify(False)

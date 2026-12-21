@@ -1,7 +1,26 @@
 # Validation
 
 Run all checks with `python tests/run_tests.py`; an installed program checks itself with
-**Help > Check engines** (or `Xmetrica.exe --selftest report.txt`).
+**Help > Check engines** (or `Xmetrica.exe --selftest report.txt`). The tests also run automatically
+on GitHub for every change, on Windows and Linux.
+
+Three kinds of evidence are required for every analysis:
+
+1. **Independent reference values** - published results, certified data sets, or exact or
+   high-precision computations that use neither engine.
+2. **R = Python** - the two engines are separate implementations; they must agree. The measure is
+   the true relative difference |x - y| / max(|x|, |y|), below 1e-8 (1e-6 for confidence limits
+   found by root finding). p values are always compared relatively, so p = 1e-20 against 3e-20
+   is a disagreement; other numbers that are both practically zero (absolute difference below
+   1e-13, e.g. a mean difference of -2e-17 against 3e-17) count as equal. Tested also with
+   p values below 1e-40.
+3. **Edge cases** - missing values, constant variables, very small samples, extreme values.
+
+In addition, the R and Python scripts that Xmetrica writes for each analysis are run and must give
+the same numbers. For the t-tests these scripts use R's `t.test` and SciPy's `ttest_*` functions,
+i.e. other code than the engines.
+
+The table of analyses, engines and validation status is in [docs/analyses.md](docs/analyses.md).
 
 ## Descriptive statistics (0.1)
 
@@ -18,3 +37,19 @@ Percentiles: `weighted` = weighted average at (n+1)p (R type 6, the default); `l
 interpolation (R type 7, R's default). The Python engine computes skewness and kurtosis
 with SciPy, the R engine from the central moments, so the agreement test compares two different
 computations.
+
+## t-tests (0.2)
+
+| Check | Result |
+|---|---|
+| Student's (1908) sleep data, published values: Welch t = -1.8608, df = 17.776, p = .07939, 95% CI [-3.3654832, 0.2054832]; paired t = -4.0621, p = .002833, 95% CI [-2.4598858, -0.7001142] | both engines agree with every published digit |
+| Exact rational arithmetic for t (Welch and Student), Welch df and Cohen's d; p from the incomplete beta function | agreement to 1e-12 |
+| Confidence limits of Cohen's d: the noncentral t distribution at those limits computed with 30 digits (mpmath, direct integration) must give 0.975 and 0.025 | agreement to 1e-9 |
+| Hedges' g = d * J with the exact J (log-gamma, 30 digits) | agreement to 1e-12 |
+| Levene's test (deviations from the means) against SciPy's `levene(center="mean")`; Shapiro-Wilk R = SciPy | 1e-10; 1e-6 |
+| R = Python: missing values, constant outcome, text and numeric groups, a 3-level grouping variable with two groups chosen, one-sided tests, 90% confidence, very large effects (noncentrality > 37, where R's own `pt` is not exact: Xmetrica integrates directly) | agreement to 1e-12 (1e-6 allowed for effect-size limits) |
+| Scripts with R's `t.test` and SciPy's `ttest_1samp / ttest_ind / ttest_rel` reproduce the engine numbers | agreement to 1e-7 |
+
+Effect sizes: Cohen's d (one sample: (M - test value) / SD; independent: pooled SD; paired: d_z =
+mean difference / SD of differences) and Hedges' g = d * J, J = Gamma(df/2) / (sqrt(df/2) Gamma((df-1)/2)).
+Confidence intervals of d invert the noncentral t distribution (Steiger & Fouladi, 1997).

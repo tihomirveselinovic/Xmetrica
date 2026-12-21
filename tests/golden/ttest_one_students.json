@@ -1,0 +1,236 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "ttest_one",
+ "title": "One-sample t-test",
+ "tables": [
+  {
+   "id": "descriptives",
+   "title": "Descriptive statistics",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "N",
+     "format": "int"
+    },
+    {
+     "key": "mean",
+     "label": "M",
+     "format": "f2"
+    },
+    {
+     "key": "sd",
+     "label": "SD",
+     "format": "f2"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Satisfaction with the course",
+     "name": "satisfaction",
+     "n": 115,
+     "missing": 5,
+     "test_value": 3.0,
+     "mean": 2.9565217391304346,
+     "sd": 1.2022734629802085,
+     "se": 0.11211257850487774,
+     "mean_diff": -0.04347826086956541,
+     "shapiro_w": 0.9084761826821056,
+     "shapiro_p": 8.647562526625132e-07,
+     "t": -0.38780894569893226,
+     "df": 114,
+     "p": 0.6988805929285334,
+     "ci_low": -0.26557241539394183,
+     "ci_high": 0.17861589365481098,
+     "d": -0.03616337065428611,
+     "d_ci_low": -0.21891192338871163,
+     "d_ci_high": 0.14674351829199436,
+     "g": -0.03592484332654122,
+     "g_ci_low": -0.2174680182672399,
+     "g_ci_high": 0.14577562346778986
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "test",
+   "title": "Test against 3",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "t",
+     "label": "t",
+     "format": "f2"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "mean_diff",
+     "label": "M diff.",
+     "format": "f2"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Satisfaction with the course",
+     "name": "satisfaction",
+     "n": 115,
+     "missing": 5,
+     "test_value": 3.0,
+     "mean": 2.9565217391304346,
+     "sd": 1.2022734629802085,
+     "se": 0.11211257850487774,
+     "mean_diff": -0.04347826086956541,
+     "shapiro_w": 0.9084761826821056,
+     "shapiro_p": 8.647562526625132e-07,
+     "t": -0.38780894569893226,
+     "df": 114,
+     "p": 0.6988805929285334,
+     "ci_low": -0.26557241539394183,
+     "ci_high": 0.17861589365481098,
+     "d": -0.03616337065428611,
+     "d_ci_low": -0.21891192338871163,
+     "d_ci_high": 0.14674351829199436,
+     "g": -0.03592484332654122,
+     "g_ci_low": -0.2174680182672399,
+     "g_ci_high": 0.14577562346778986
+    }
+   ],
+   "footnotes": [
+    "Two-sided test."
+   ]
+  },
+  {
+   "id": "effect",
+   "title": "Effect size",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "d",
+     "label": "Cohen's d",
+     "format": "f2"
+    },
+    {
+     "key": "d_ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "d_ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    },
+    {
+     "key": "g",
+     "label": "Hedges' g",
+     "format": "f2"
+    },
+    {
+     "key": "g_ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "g_ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Satisfaction with the course",
+     "name": "satisfaction",
+     "n": 115,
+     "missing": 5,
+     "test_value": 3.0,
+     "mean": 2.9565217391304346,
+     "sd": 1.2022734629802085,
+     "se": 0.11211257850487774,
+     "mean_diff": -0.04347826086956541,
+     "shapiro_w": 0.9084761826821056,
+     "shapiro_p": 8.647562526625132e-07,
+     "t": -0.38780894569893226,
+     "df": 114,
+     "p": 0.6988805929285334,
+     "ci_low": -0.26557241539394183,
+     "ci_high": 0.17861589365481098,
+     "d": -0.03616337065428611,
+     "d_ci_low": -0.21891192338871163,
+     "d_ci_high": 0.14674351829199436,
+     "g": -0.03592484332654122,
+     "g_ci_low": -0.2174680182672399,
+     "g_ci_high": 0.14577562346778986
+    }
+   ],
+   "footnotes": []
+  }
+ ],
+ "interpretation": [
+  "Satisfaction with the course: the mean (2.96) does not differ significantly from 3, t(114) = -0.39, p = .699, d = -0.04 (negligible effect)."
+ ],
+ "methods": "One-sample t-tests compared the means of Satisfaction with the course with 3 (two-sided). Effect sizes are Cohen's d and Hedges' g with 95% confidence intervals; normality was checked with the Shapiro-Wilk test.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "tests": [
+   {
+    "name": "satisfaction",
+    "n": 115,
+    "missing": 5,
+    "test_value": 3.0,
+    "mean": 2.9565217391304346,
+    "sd": 1.2022734629802085,
+    "se": 0.11211257850487774,
+    "mean_diff": -0.04347826086956541,
+    "shapiro_w": 0.9084761826821056,
+    "shapiro_p": 8.647562526625132e-07,
+    "t": -0.38780894569893226,
+    "df": 114,
+    "p": 0.6988805929285334,
+    "ci_low": -0.26557241539394183,
+    "ci_high": 0.17861589365481098,
+    "d": -0.03616337065428611,
+    "d_ci_low": -0.21891192338871163,
+    "d_ci_high": 0.14674351829199436,
+    "g": -0.03592484332654122,
+    "g_ci_low": -0.2174680182672399,
+    "g_ci_high": 0.14577562346778986
+   }
+  ]
+ }
+}

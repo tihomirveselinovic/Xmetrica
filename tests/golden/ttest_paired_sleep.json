@@ -1,0 +1,248 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "ttest_paired",
+ "title": "Paired-samples t-test",
+ "tables": [
+  {
+   "id": "descriptives",
+   "title": "Paired measurements",
+   "columns": [
+    {
+     "key": "pair",
+     "label": "Pair",
+     "format": "text"
+    },
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "N",
+     "format": "int"
+    },
+    {
+     "key": "mean",
+     "label": "M",
+     "format": "f2"
+    },
+    {
+     "key": "sd",
+     "label": "SD",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "pair": "drug1 - drug2",
+     "variable": "drug1",
+     "n": 10,
+     "mean": 0.75,
+     "sd": 1.7890096577591623
+    },
+    {
+     "pair": "",
+     "variable": "drug2",
+     "n": 10,
+     "mean": 2.3299999999999996,
+     "sd": 2.002248735796829
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "test",
+   "title": "Paired t-test",
+   "columns": [
+    {
+     "key": "pair",
+     "label": "Pair",
+     "format": "text"
+    },
+    {
+     "key": "mean_diff",
+     "label": "M diff.",
+     "format": "f2"
+    },
+    {
+     "key": "sd_diff",
+     "label": "SD diff.",
+     "format": "f2"
+    },
+    {
+     "key": "t",
+     "label": "t",
+     "format": "f2"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    },
+    {
+     "key": "r",
+     "label": "r",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "pair": "drug1 - drug2",
+     "first": "drug1",
+     "second": "drug2",
+     "n": 10,
+     "missing": 0,
+     "mean1": 0.75,
+     "mean2": 2.3299999999999996,
+     "mean_diff": -1.58,
+     "sd1": 1.7890096577591623,
+     "sd2": 2.002248735796829,
+     "sd_diff": 1.2299954832798732,
+     "se_diff": 0.3889587238883952,
+     "r": 0.7951702058335777,
+     "shapiro_w": 0.8298713319287943,
+     "shapiro_p": 0.033341608630307426,
+     "t": -4.062127683382037,
+     "df": 9,
+     "p": 0.002832890197384273,
+     "ci_low": -2.4598857632769824,
+     "ci_high": -0.7001142367230176,
+     "d": -1.2845575625910546,
+     "d_ci_low": -2.118016513981601,
+     "d_ci_high": -0.4146277563804572,
+     "g": -1.173924903514205,
+     "g_ci_low": -1.935602112529775,
+     "g_ci_high": -0.37891789599637915
+    }
+   ],
+   "footnotes": [
+    "Difference = first - second; r = correlation of the pair. Two-sided test."
+   ]
+  },
+  {
+   "id": "effect",
+   "title": "Effect size",
+   "columns": [
+    {
+     "key": "pair",
+     "label": "Pair",
+     "format": "text"
+    },
+    {
+     "key": "d",
+     "label": "Cohen's d_z",
+     "format": "f2"
+    },
+    {
+     "key": "d_ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "d_ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    },
+    {
+     "key": "g",
+     "label": "Hedges' g_z",
+     "format": "f2"
+    },
+    {
+     "key": "g_ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "g_ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "pair": "drug1 - drug2",
+     "first": "drug1",
+     "second": "drug2",
+     "n": 10,
+     "missing": 0,
+     "mean1": 0.75,
+     "mean2": 2.3299999999999996,
+     "mean_diff": -1.58,
+     "sd1": 1.7890096577591623,
+     "sd2": 2.002248735796829,
+     "sd_diff": 1.2299954832798732,
+     "se_diff": 0.3889587238883952,
+     "r": 0.7951702058335777,
+     "shapiro_w": 0.8298713319287943,
+     "shapiro_p": 0.033341608630307426,
+     "t": -4.062127683382037,
+     "df": 9,
+     "p": 0.002832890197384273,
+     "ci_low": -2.4598857632769824,
+     "ci_high": -0.7001142367230176,
+     "d": -1.2845575625910546,
+     "d_ci_low": -2.118016513981601,
+     "d_ci_high": -0.4146277563804572,
+     "g": -1.173924903514205,
+     "g_ci_low": -1.935602112529775,
+     "g_ci_high": -0.37891789599637915
+    }
+   ],
+   "footnotes": []
+  }
+ ],
+ "interpretation": [
+  "drug1 (M = 0.75) was significantly lower than drug2 (M = 2.33), t(9) = -4.06, p = .003, d_z = -1.28 (large effect)."
+ ],
+ "methods": "Paired-samples t-tests compared drug1 and drug2 (two-sided). Effect sizes are Cohen's d_z and Hedges' g_z with 95% confidence intervals; normality of the differences was checked with the Shapiro-Wilk test.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "tests": [
+   {
+    "first": "drug1",
+    "second": "drug2",
+    "n": 10,
+    "missing": 0,
+    "mean1": 0.75,
+    "mean2": 2.3299999999999996,
+    "mean_diff": -1.58,
+    "sd1": 1.7890096577591623,
+    "sd2": 2.002248735796829,
+    "sd_diff": 1.2299954832798732,
+    "se_diff": 0.3889587238883952,
+    "r": 0.7951702058335777,
+    "shapiro_w": 0.8298713319287943,
+    "shapiro_p": 0.033341608630307426,
+    "t": -4.062127683382037,
+    "df": 9,
+    "p": 0.002832890197384273,
+    "ci_low": -2.4598857632769824,
+    "ci_high": -0.7001142367230176,
+    "d": -1.2845575625910546,
+    "d_ci_low": -2.118016513981601,
+    "d_ci_high": -0.4146277563804572,
+    "g": -1.173924903514205,
+    "g_ci_low": -1.935602112529775,
+    "g_ci_high": -0.37891789599637915
+   }
+  ]
+ }
+}

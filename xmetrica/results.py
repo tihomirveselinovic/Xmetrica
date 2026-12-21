@@ -38,6 +38,8 @@ def fmt_value(v, fmt: str) -> str:
         return str(v)
     if fmt == "int":
         return f"{int(round(v)):d}"
+    if fmt == "df":   # whole numbers without decimals (Student), others with two (Welch)
+        return f"{int(round(v))}" if abs(v - round(v)) < 1e-9 else f"{v:.2f}"
     if fmt == "p":
         return "< .001" if v < 0.001 else f"{v:.3f}".replace("0.", ".", 1)
     if fmt.startswith("f"):

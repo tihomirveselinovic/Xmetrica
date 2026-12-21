@@ -50,7 +50,10 @@ def compare_raw(a, b, tol=1e-9, path="") -> list[str]:
         for i, (x, y) in enumerate(zip(a, b)):
             diffs += compare_raw(x, y, tol, f"{path}[{i}]")
     elif isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
-        if abs(a - b) > tol * max(1.0, abs(a), abs(b)):
+        # true relative difference; numbers that are both practically zero are equal (not p values)
+        from .verify import ABS_FLOOR, is_probability
+        floor = 1e-300 if is_probability(path.rsplit(".", 1)[-1].split("[")[0]) else ABS_FLOOR
+        if abs(a - b) > max(tol * max(abs(a), abs(b)), floor):
             diffs.append(f"{path}: {a!r} vs {b!r}")
     elif a != b:
         diffs.append(f"{path}: {a!r} vs {b!r}")
@@ -92,5 +95,22 @@ def run_selftest() -> tuple[bool, str]:
                          + ("ok" if not diffs else "FAILED " + "; ".join(diffs[:5])))
     elif len(names) < 2:
         lines.append("  R = Python comparison skipped (only one engine available)")
+    # 3. t-tests on Student's (1908) sleep data against published values
+    sleep1 = [0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0.0, 2.0]
+    sleep2 = [1.9, 0.8, 1.1, 0.1, -0.1, 4.4, 5.5, 1.6, 4.6, 3.4]
+    long = pd.DataFrame({"extra": sleep1 + sleep2, "drug": [1] * 10 + [2] * 10})
+    wide = pd.DataFrame({"d1": sleep1, "d2": sleep2})
+    ind = analyses.get("ttest_independent").new_spec({"outcomes": ["extra"], "group": ["drug"]})
+    par = analyses.get("ttest_paired").new_spec({"first": ["d1"], "second": ["d2"]})
+    for en in names:
+        eng = engines.get_engine(en)
+        a1 = analyses.get("ttest_independent")
+        w = eng.run(a1.id, a1.frame(ind, Dataset(long)), a1.options(ind), a1.engine_roles(ind))["tests"][0]["welch"]
+        a2 = analyses.get("ttest_paired")
+        p = eng.run(a2.id, a2.frame(par, Dataset(wide)), a2.options(par), a2.engine_roles(par))["tests"][0]
+        good = (abs(w["t"] + 1.8608) < 5e-5 and abs(w["df"] - 17.776) < 5e-4 and abs(w["p"] - 0.07939) < 5e-6
+                and abs(p["t"] + 4.0621) < 5e-5 and abs(p["p"] - 0.002833) < 5e-7)
+        ok &= good
+        lines.append(f"  t-tests, Student's sleep data (published values) {en:6s} {'ok' if good else 'FAILED'}")
     lines.append("SELFTEST PASSED" if ok else "SELFTEST FAILED")
     return ok, "\n".join(lines)

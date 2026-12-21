@@ -13,6 +13,7 @@ A UTF-8 JSON file.
     "file": "students.sav",
     "format": "spss",
     "options": {},
+    "fingerprint": { "sha256": "9c1f...e2", "size": 7935 },
     "variables": [
       { "name": "age", "type": "numeric", "measure": "scale", "label": "Age (years)" },
       { "name": "satisfaction", "type": "numeric", "measure": "ordinal",
@@ -39,6 +40,7 @@ A UTF-8 JSON file.
 | `data.file` | Data file, relative to the project file when possible. The data are not copied into the project |
 | `data.format` | `csv`, `excel`, `spss` or `stata` |
 | `data.options` | Reading options: `sep`, `decimal`, `encoding` (CSV), `sheet` (Excel) |
+| `data.fingerprint` | SHA-256 and size of the data file the results were computed from. When the file changes, Xmetrica warns that the stored results may not match the data any more; when it is missing, Xmetrica asks where it is (command line: `--data FILE`) |
 | `data.variables` | Variable descriptions that override what the data file says |
 | `variables[].measure` | `nominal`, `ordinal` or `scale` |
 | `variables[].missing_values` | Codes that mean "missing" (e.g. 99); they are left out of every analysis |
@@ -56,3 +58,40 @@ A UTF-8 JSON file.
 | Option | Values | Default |
 |---|---|---|
 | `percentile_method` | `weighted` (weighted average at (n+1)p; R type 6) or `linear` (linear interpolation at 1+(n-1)p; R type 7) | `weighted` |
+
+### ttest_one (version 1)
+
+| Role | Variables |
+|---|---|
+| `variables` | One or more numeric variables |
+
+| Option | Values | Default |
+|---|---|---|
+| `test_value` | number | `0` |
+| `alternative` | `two-sided`, `greater` (mean > test value), `less` | `two-sided` |
+| `ci_level` | between 0.5 and 1 | `0.95` |
+
+### ttest_independent (version 1)
+
+| Role | Variables |
+|---|---|
+| `outcomes` | One or more numeric variables |
+| `group` | Exactly one grouping variable (numbers or text) |
+
+| Option | Values | Default |
+|---|---|---|
+| `groups` | the two groups compared, e.g. `[1, 3]` or `["a", "b"]`; difference = first - second. May be left out when the variable has exactly two groups | `null` |
+| `alternative` | `two-sided`, `greater` (first group greater), `less` | `two-sided` |
+| `ci_level` | between 0.5 and 1 | `0.95` |
+
+### ttest_paired (version 1)
+
+| Role | Variables |
+|---|---|
+| `first` | First measurements |
+| `second` | Second measurements, paired with `first` by position (same length) |
+
+| Option | Values | Default |
+|---|---|---|
+| `alternative` | `two-sided`, `greater` (first - second > 0), `less` | `two-sided` |
+| `ci_level` | between 0.5 and 1 | `0.95` |

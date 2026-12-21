@@ -17,7 +17,7 @@ from ..applog import get_logger
 from ..paths import app_base_dir, resource_path
 from .base import Engine, EngineCancelled, EngineError
 
-R_ANALYSES = {"descriptives"}
+R_ANALYSES = {"descriptives", "ttest_one", "ttest_independent", "ttest_paired"}
 log = get_logger()
 
 

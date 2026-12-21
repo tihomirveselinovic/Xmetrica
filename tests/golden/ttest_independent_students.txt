@@ -1,0 +1,46 @@
+
+Groups of Gender
+----------------------------------------------------
+Variable               Group   N      M     SD    SE
+----------------------------------------------------
+Exam score (0-100)    Female  63  64.32  10.89  1.37
+                        Male  54  64.81  15.47  2.10
+Study hours per week  Female  63   8.01   3.57  0.45
+                        Male  53   8.77   5.59  0.77
+----------------------------------------------------
+
+t-test: Female vs Male
+------------------------------------------------------------------------------------------------------------------
+Variable                                   Test      t     df     p  M diff.  SE diff.  95% CI lower  95% CI upper
+------------------------------------------------------------------------------------------------------------------
+Exam score (0-100)              Welch (default)  -0.20  93.21  .844    -0.50      2.51         -5.49          4.49
+                      Student (equal variances)  -0.20    115  .839    -0.50      2.45         -5.35          4.35
+Study hours per week            Welch (default)  -0.86  85.27  .392    -0.77      0.89         -2.54          1.00
+                      Student (equal variances)  -0.89    114  .374    -0.77      0.86         -2.47          0.93
+------------------------------------------------------------------------------------------------------------------
+Note. Mean difference = Female - Male. Two-sided test.
+
+Levene's test of equal variances
+------------------------------------------
+Variable                 F  df1  df2     p
+------------------------------------------
+Exam score (0-100)    6.10    1  115  .015
+Study hours per week  5.86    1  114  .017
+------------------------------------------
+Note. Deviations from the group means. Shown for information: Welch's t does not assume equal variances.
+
+Effect size
+--------------------------------------------------------------------------------------------------
+Variable              Cohen's d  95% CI lower  95% CI upper  Hedges' g  95% CI lower  95% CI upper
+--------------------------------------------------------------------------------------------------
+Exam score (0-100)        -0.04         -0.40          0.33      -0.04         -0.40          0.32
+Study hours per week      -0.17         -0.53          0.20      -0.17         -0.53          0.20
+--------------------------------------------------------------------------------------------------
+Note. d uses the pooled standard deviation.
+
+In plain words:
+  - Exam score (0-100): Male (M = 64.81, SD = 15.47) did not differ significantly from Female (M = 64.32, SD = 10.89), Welch's t(93.21) = -0.20, p = .844, d = -0.04 (negligible effect).
+  - Study hours per week: Male (M = 8.77, SD = 5.59) did not differ significantly from Female (M = 8.01, SD = 3.57), Welch's t(85.27) = -0.86, p = .392, d = -0.17 (negligible effect).
+
+Methods text:
+  Welch's independent-samples t-tests (which do not assume equal variances) compared Exam score (0-100) and Study hours per week between Female and Male (Gender; two-sided). Effect sizes are Cohen's d (pooled SD) and Hedges' g with 95% confidence intervals; normality was checked with the Shapiro-Wilk test in each group and the equality of variances with Levene's test.
