@@ -1,4 +1,4 @@
- mpmath# Runs all tests on every change: both engines (R and Python), Windows and Linux.
+# Runs all tests on every change: both engines (R and Python), Windows and Linux.
 # Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 name: tests
 
