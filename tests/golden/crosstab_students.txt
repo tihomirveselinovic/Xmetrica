@@ -1,0 +1,67 @@
+
+Faculty x Gender
+---------------------------------------------------------------
+Faculty                            1 (Female)  2 (Male)   Total
+---------------------------------------------------------------
+1 (Economics)               Count          26        18      44
+                         Expected        23.8      20.2        
+                 % within Faculty       59.1%     40.9%  100.0%
+                  % within Gender       40.0%     32.7%   36.7%
+2 (Law)                     Count          19        20      39
+                         Expected        21.1      17.9        
+                 % within Faculty       48.7%     51.3%  100.0%
+                  % within Gender       29.2%     36.4%   32.5%
+3 (Engineering)             Count          20        17      37
+                         Expected        20.0      17.0        
+                 % within Faculty       54.1%     45.9%  100.0%
+                  % within Gender       30.8%     30.9%   30.8%
+Total                       Count          65        55     120
+                 % within Faculty       54.2%     45.8%  100.0%
+                  % within Gender      100.0%    100.0%  100.0%
+---------------------------------------------------------------
+
+Satisfaction with the course x Gender
+-------------------------------------------------------------------------------------------------
+Satisfaction with the course                                         1 (Female)  2 (Male)   Total
+-------------------------------------------------------------------------------------------------
+1 (Very dissatisfied)                                         Count           8         4      12
+                                                           Expected         6.8       5.2        
+                              % within Satisfaction with the course       66.7%     33.3%  100.0%
+                                                    % within Gender       12.3%      8.0%   10.4%
+2 (Dissatisfied)                                              Count          17        18      35
+                                                           Expected        19.8      15.2        
+                              % within Satisfaction with the course       48.6%     51.4%  100.0%
+                                                    % within Gender       26.2%     36.0%   30.4%
+3 (Neutral)                                                   Count          17        11      28
+                                                           Expected        15.8      12.2        
+                              % within Satisfaction with the course       60.7%     39.3%  100.0%
+                                                    % within Gender       26.2%     22.0%   24.3%
+4 (Satisfied)                                                 Count          16        10      26
+                                                           Expected        14.7      11.3        
+                              % within Satisfaction with the course       61.5%     38.5%  100.0%
+                                                    % within Gender       24.6%     20.0%   22.6%
+5 (Very satisfied)                                            Count           7         7      14
+                                                           Expected         7.9       6.1        
+                              % within Satisfaction with the course       50.0%     50.0%  100.0%
+                                                    % within Gender       10.8%     14.0%   12.2%
+Total                                                         Count          65        50     115
+                              % within Satisfaction with the course       56.5%     43.5%  100.0%
+                                                    % within Gender      100.0%    100.0%  100.0%
+-------------------------------------------------------------------------------------------------
+Note. 5 case(s) with a missing value left out.
+
+Chi-square tests
+--------------------------------------------------------------------------------------------------------------------------
+Table                                    N  Chi-square  df     p  Fisher's exact p  Cramer's V  95% CI lower  95% CI upper
+--------------------------------------------------------------------------------------------------------------------------
+Faculty x Gender                       120        0.90   2  .639                          0.09          0.00          0.23
+Satisfaction with the course x Gender  115        2.11   4  .715                          0.14          0.00          0.24
+--------------------------------------------------------------------------------------------------------------------------
+Note. Pearson's chi-square without continuity correction. Fisher's exact test is reported when more than 20% of the expected counts are below 5 or any is below 1.
+
+In plain words:
+  - Faculty and Gender are not significantly related, chi2(2, N = 120) = 0.90, p = .639, Cramer's V = 0.09 (negligible association).
+  - Satisfaction with the course and Gender are not significantly related, chi2(4, N = 115) = 2.11, p = .715, Cramer's V = 0.14 (small association).
+
+Methods text:
+  The relationship of Gender with Faculty and Satisfaction with the course was tested with Pearson's chi-square test (Fisher's exact test when expected counts were small); the strength of the association is given as Cramer's V with a 95% confidence interval.

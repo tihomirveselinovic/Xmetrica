@@ -1,0 +1,660 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "crosstab",
+ "title": "Cross table and chi-square test",
+ "tables": [
+  {
+   "id": "crosstab_faculty_gender",
+   "title": "Faculty x Gender",
+   "columns": [
+    {
+     "key": "row",
+     "label": "Faculty",
+     "format": "text"
+    },
+    {
+     "key": "stat",
+     "label": "",
+     "format": "text"
+    },
+    {
+     "key": "c0",
+     "label": "1 (Female)",
+     "format": "text"
+    },
+    {
+     "key": "c1",
+     "label": "2 (Male)",
+     "format": "text"
+    },
+    {
+     "key": "total",
+     "label": "Total",
+     "format": "text"
+    }
+   ],
+   "rows": [
+    {
+     "row": "1 (Economics)",
+     "stat": "Count",
+     "c0": "26",
+     "c1": "18",
+     "total": "44"
+    },
+    {
+     "row": "",
+     "stat": "Expected",
+     "c0": "23.8",
+     "c1": "20.2",
+     "total": ""
+    },
+    {
+     "row": "",
+     "stat": "% within Faculty",
+     "c0": "59.1%",
+     "c1": "40.9%",
+     "total": "100.0%"
+    },
+    {
+     "row": "",
+     "stat": "% within Gender",
+     "c0": "40.0%",
+     "c1": "32.7%",
+     "total": "36.7%"
+    },
+    {
+     "row": "2 (Law)",
+     "stat": "Count",
+     "c0": "19",
+     "c1": "20",
+     "total": "39"
+    },
+    {
+     "row": "",
+     "stat": "Expected",
+     "c0": "21.1",
+     "c1": "17.9",
+     "total": ""
+    },
+    {
+     "row": "",
+     "stat": "% within Faculty",
+     "c0": "48.7%",
+     "c1": "51.3%",
+     "total": "100.0%"
+    },
+    {
+     "row": "",
+     "stat": "% within Gender",
+     "c0": "29.2%",
+     "c1": "36.4%",
+     "total": "32.5%"
+    },
+    {
+     "row": "3 (Engineering)",
+     "stat": "Count",
+     "c0": "20",
+     "c1": "17",
+     "total": "37"
+    },
+    {
+     "row": "",
+     "stat": "Expected",
+     "c0": "20.0",
+     "c1": "17.0",
+     "total": ""
+    },
+    {
+     "row": "",
+     "stat": "% within Faculty",
+     "c0": "54.1%",
+     "c1": "45.9%",
+     "total": "100.0%"
+    },
+    {
+     "row": "",
+     "stat": "% within Gender",
+     "c0": "30.8%",
+     "c1": "30.9%",
+     "total": "30.8%"
+    },
+    {
+     "row": "Total",
+     "stat": "Count",
+     "c0": "65",
+     "c1": "55",
+     "total": "120"
+    },
+    {
+     "row": "",
+     "stat": "% within Faculty",
+     "c0": "54.2%",
+     "c1": "45.8%",
+     "total": "100.0%"
+    },
+    {
+     "row": "",
+     "stat": "% within Gender",
+     "c0": "100.0%",
+     "c1": "100.0%",
+     "total": "100.0%"
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "crosstab_satisfaction_gender",
+   "title": "Satisfaction with the course x Gender",
+   "columns": [
+    {
+     "key": "row",
+     "label": "Satisfaction with the course",
+     "format": "text"
+    },
+    {
+     "key": "stat",
+     "label": "",
+     "format": "text"
+    },
+    {
+     "key": "c0",
+     "label": "1 (Female)",
+     "format": "text"
+    },
+    {
+     "key": "c1",
+     "label": "2 (Male)",
+     "format": "text"
+    },
+    {
+     "key": "total",
+     "label": "Total",
+     "format": "text"
+    }
+   ],
+   "rows": [
+    {
+     "row": "1 (Very dissatisfied)",
+     "stat": "Count",
+     "c0": "8",
+     "c1": "4",
+     "total": "12"
+    },
+    {
+     "row": "",
+     "stat": "Expected",
+     "c0": "6.8",
+     "c1": "5.2",
+     "total": ""
+    },
+    {
+     "row": "",
+     "stat": "% within Satisfaction with the course",
+     "c0": "66.7%",
+     "c1": "33.3%",
+     "total": "100.0%"
+    },
+    {
+     "row": "",
+     "stat": "% within Gender",
+     "c0": "12.3%",
+     "c1": "8.0%",
+     "total": "10.4%"
+    },
+    {
+     "row": "2 (Dissatisfied)",
+     "stat": "Count",
+     "c0": "17",
+     "c1": "18",
+     "total": "35"
+    },
+    {
+     "row": "",
+     "stat": "Expected",
+     "c0": "19.8",
+     "c1": "15.2",
+     "total": ""
+    },
+    {
+     "row": "",
+     "stat": "% within Satisfaction with the course",
+     "c0": "48.6%",
+     "c1": "51.4%",
+     "total": "100.0%"
+    },
+    {
+     "row": "",
+     "stat": "% within Gender",
+     "c0": "26.2%",
+     "c1": "36.0%",
+     "total": "30.4%"
+    },
+    {
+     "row": "3 (Neutral)",
+     "stat": "Count",
+     "c0": "17",
+     "c1": "11",
+     "total": "28"
+    },
+    {
+     "row": "",
+     "stat": "Expected",
+     "c0": "15.8",
+     "c1": "12.2",
+     "total": ""
+    },
+    {
+     "row": "",
+     "stat": "% within Satisfaction with the course",
+     "c0": "60.7%",
+     "c1": "39.3%",
+     "total": "100.0%"
+    },
+    {
+     "row": "",
+     "stat": "% within Gender",
+     "c0": "26.2%",
+     "c1": "22.0%",
+     "total": "24.3%"
+    },
+    {
+     "row": "4 (Satisfied)",
+     "stat": "Count",
+     "c0": "16",
+     "c1": "10",
+     "total": "26"
+    },
+    {
+     "row": "",
+     "stat": "Expected",
+     "c0": "14.7",
+     "c1": "11.3",
+     "total": ""
+    },
+    {
+     "row": "",
+     "stat": "% within Satisfaction with the course",
+     "c0": "61.5%",
+     "c1": "38.5%",
+     "total": "100.0%"
+    },
+    {
+     "row": "",
+     "stat": "% within Gender",
+     "c0": "24.6%",
+     "c1": "20.0%",
+     "total": "22.6%"
+    },
+    {
+     "row": "5 (Very satisfied)",
+     "stat": "Count",
+     "c0": "7",
+     "c1": "7",
+     "total": "14"
+    },
+    {
+     "row": "",
+     "stat": "Expected",
+     "c0": "7.9",
+     "c1": "6.1",
+     "total": ""
+    },
+    {
+     "row": "",
+     "stat": "% within Satisfaction with the course",
+     "c0": "50.0%",
+     "c1": "50.0%",
+     "total": "100.0%"
+    },
+    {
+     "row": "",
+     "stat": "% within Gender",
+     "c0": "10.8%",
+     "c1": "14.0%",
+     "total": "12.2%"
+    },
+    {
+     "row": "Total",
+     "stat": "Count",
+     "c0": "65",
+     "c1": "50",
+     "total": "115"
+    },
+    {
+     "row": "",
+     "stat": "% within Satisfaction with the course",
+     "c0": "56.5%",
+     "c1": "43.5%",
+     "total": "100.0%"
+    },
+    {
+     "row": "",
+     "stat": "% within Gender",
+     "c0": "100.0%",
+     "c1": "100.0%",
+     "total": "100.0%"
+    }
+   ],
+   "footnotes": [
+    "5 case(s) with a missing value left out."
+   ]
+  },
+  {
+   "id": "tests",
+   "title": "Chi-square tests",
+   "columns": [
+    {
+     "key": "pair",
+     "label": "Table",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "N",
+     "format": "int"
+    },
+    {
+     "key": "chi2",
+     "label": "Chi-square",
+     "format": "f2"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "fisher_p",
+     "label": "Fisher's exact p",
+     "format": "p"
+    },
+    {
+     "key": "cramers_v",
+     "label": "Cramer's V",
+     "format": "f2"
+    },
+    {
+     "key": "v_ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "v_ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "pair": "Faculty x Gender",
+     "row": "faculty",
+     "col": "gender",
+     "row_codes": [
+      1,
+      2,
+      3
+     ],
+     "col_codes": [
+      1,
+      2
+     ],
+     "observed": [
+      [
+       26,
+       18
+      ],
+      [
+       19,
+       20
+      ],
+      [
+       20,
+       17
+      ]
+     ],
+     "n": 120,
+     "missing": 0,
+     "expected": [
+      [
+       23.833333,
+       20.166667
+      ],
+      [
+       21.125,
+       17.875
+      ],
+      [
+       20.041667,
+       16.958333
+      ]
+     ],
+     "chi2": 0.89632084,
+     "df": 2,
+     "p": 0.6388022,
+     "min_expected": 16.958333,
+     "pct_expected_lt5": 0.0,
+     "fisher_needed": false,
+     "fisher_p": null,
+     "cramers_v": 0.086425345,
+     "v_ci_low": 0.0,
+     "v_ci_high": 0.23431563
+    },
+    {
+     "pair": "Satisfaction with the course x Gender",
+     "row": "satisfaction",
+     "col": "gender",
+     "row_codes": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "col_codes": [
+      1,
+      2
+     ],
+     "observed": [
+      [
+       8,
+       4
+      ],
+      [
+       17,
+       18
+      ],
+      [
+       17,
+       11
+      ],
+      [
+       16,
+       10
+      ],
+      [
+       7,
+       7
+      ]
+     ],
+     "n": 115,
+     "missing": 5,
+     "expected": [
+      [
+       6.7826087,
+       5.2173913
+      ],
+      [
+       19.782609,
+       15.217391
+      ],
+      [
+       15.826087,
+       12.173913
+      ],
+      [
+       14.695652,
+       11.304348
+      ],
+      [
+       7.9130435,
+       6.0869565
+      ]
+     ],
+     "chi2": 2.1116385,
+     "df": 4,
+     "p": 0.7152345,
+     "min_expected": 5.2173913,
+     "pct_expected_lt5": 0.0,
+     "fisher_needed": false,
+     "fisher_p": null,
+     "cramers_v": 0.13550673,
+     "v_ci_low": 0.0,
+     "v_ci_high": 0.24381747
+    }
+   ],
+   "footnotes": [
+    "Pearson's chi-square without continuity correction. Fisher's exact test is reported when more than 20% of the expected counts are below 5 or any is below 1."
+   ]
+  }
+ ],
+ "interpretation": [
+  "Faculty and Gender are not significantly related, chi2(2, N = 120) = 0.90, p = .639, Cramer's V = 0.09 (negligible association).",
+  "Satisfaction with the course and Gender are not significantly related, chi2(4, N = 115) = 2.11, p = .715, Cramer's V = 0.14 (small association)."
+ ],
+ "methods": "The relationship of Gender with Faculty and Satisfaction with the course was tested with Pearson's chi-square test (Fisher's exact test when expected counts were small); the strength of the association is given as Cramer's V with a 95% confidence interval.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "tables": [
+   {
+    "row": "faculty",
+    "col": "gender",
+    "row_codes": [
+     1,
+     2,
+     3
+    ],
+    "col_codes": [
+     1,
+     2
+    ],
+    "observed": [
+     [
+      26,
+      18
+     ],
+     [
+      19,
+      20
+     ],
+     [
+      20,
+      17
+     ]
+    ],
+    "n": 120,
+    "missing": 0,
+    "expected": [
+     [
+      23.833333333333332,
+      20.166666666666668
+     ],
+     [
+      21.125,
+      17.875
+     ],
+     [
+      20.041666666666668,
+      16.958333333333332
+     ]
+    ],
+    "chi2": 0.8963208403767849,
+    "df": 2,
+    "p": 0.6388021990426893,
+    "min_expected": 16.958333333333332,
+    "pct_expected_lt5": 0.0,
+    "fisher_needed": false,
+    "fisher_p": null,
+    "cramers_v": 0.08642534545185925,
+    "v_ci_low": 0.0,
+    "v_ci_high": 0.23431563324034257
+   },
+   {
+    "row": "satisfaction",
+    "col": "gender",
+    "row_codes": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "col_codes": [
+     1,
+     2
+    ],
+    "observed": [
+     [
+      8,
+      4
+     ],
+     [
+      17,
+      18
+     ],
+     [
+      17,
+      11
+     ],
+     [
+      16,
+      10
+     ],
+     [
+      7,
+      7
+     ]
+    ],
+    "n": 115,
+    "missing": 5,
+    "expected": [
+     [
+      6.782608695652174,
+      5.217391304347826
+     ],
+     [
+      19.782608695652176,
+      15.217391304347826
+     ],
+     [
+      15.826086956521738,
+      12.173913043478262
+     ],
+     [
+      14.695652173913043,
+      11.304347826086957
+     ],
+     [
+      7.913043478260869,
+      6.086956521739131
+     ]
+    ],
+    "chi2": 2.1116384897154132,
+    "df": 4,
+    "p": 0.7152345006983314,
+    "min_expected": 5.217391304347826,
+    "pct_expected_lt5": 0.0,
+    "fisher_needed": false,
+    "fisher_p": null,
+    "cramers_v": 0.13550672980930611,
+    "v_ci_low": 0.0,
+    "v_ci_high": 0.24381746901100002
+   }
+  ]
+ }
+}

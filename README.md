@@ -6,8 +6,9 @@ Free statistics program for students and researchers, for the everyday analyses 
 a research paper. Every analysis can run in **R** or in **Python**: you choose the engine, and the
 two engines check each other.
 
-> Version 0.2 (development): descriptive statistics and t-tests (one sample, independent samples
-> with Welch's correction, paired samples). More analyses follow version by version (see below).
+> Version 0.2 (development): descriptive statistics, frequencies, t-tests (one sample, independent
+> samples with Welch's correction, paired samples), cross tables with the chi-square test, Fisher's
+> exact test and Cramér's V. More analyses follow version by version (see below).
 
 ## How it works
 
@@ -60,7 +61,7 @@ tested. See [VALIDATION.md](VALIDATION.md) and the table of analyses in
 | Version | Content |
 |---|---|
 | 0.1 | Structure of the program, data import, descriptive statistics |
-| 0.2 | t-tests (done); frequencies, cross tables and chi-square |
+| 0.2 | t-tests, frequencies, cross tables, chi-square and Fisher's exact test |
 | 0.3 | Correlations, one-way ANOVA and post hoc tests |
 | 0.4 | Linear regression (blocks, VIF, diagnostics, robust standard errors), charts |
 | 0.5 | Word and Excel export (APA tables), data transformations |

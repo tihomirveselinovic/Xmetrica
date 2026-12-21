@@ -59,6 +59,16 @@ A UTF-8 JSON file.
 |---|---|---|
 | `percentile_method` | `weighted` (weighted average at (n+1)p; R type 6) or `linear` (linear interpolation at 1+(n-1)p; R type 7) | `weighted` |
 
+### frequencies (version 1)
+
+| Role | Variables |
+|---|---|
+| `variables` | One or more variables (numbers or text) |
+
+| Option | Values | Default |
+|---|---|---|
+| `sort` | `value` (by value) or `count` (most frequent first) | `value` |
+
 ### ttest_one (version 1)
 
 | Role | Variables |
@@ -95,3 +105,16 @@ A UTF-8 JSON file.
 |---|---|---|
 | `alternative` | `two-sided`, `greater` (first - second > 0), `less` | `two-sided` |
 | `ci_level` | between 0.5 and 1 | `0.95` |
+
+### crosstab (version 1)
+
+| Role | Variables |
+|---|---|
+| `rows` | One or more row variables (numbers or text); one table for each |
+| `columns` | Exactly one column variable (numbers or text) |
+
+| Option | Values | Default |
+|---|---|---|
+| `percentages` | list of `row`, `column`, `total` | `["row"]` |
+| `expected` | show expected counts: `true` or `false` | `false` |
+| `ci_level` | confidence level of Cramér's V, between 0.5 and 1 | `0.95` |

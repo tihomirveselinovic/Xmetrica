@@ -7,9 +7,11 @@ Written by `python -m xmetrica.catalog` from the definitions in the program; do 
 | Analysis | Question | R | Python | Validated | Since |
 |---|---|---|---|---|---|
 | Descriptive statistics | Describe data | yes | yes | yes | 0.1 |
+| Frequencies | Describe data | yes | yes | yes | 0.2 |
 | One-sample t-test | Compare groups | yes | yes | yes | 0.2 |
 | Independent-samples t-test | Compare groups | yes | yes | yes | 0.2 |
 | Paired-samples t-test | Compare groups | yes | yes | yes | 0.2 |
+| Cross table and chi-square test | Relationship | yes | yes | yes | 0.2 |
 
 ## Descriptive statistics (`descriptives`)
 
@@ -44,6 +46,33 @@ Describes numeric variables: centre, spread and shape.
 **Missing values:** Missing values are left out variable by variable.
 
 **Specification:** roles `variables` (Variables); options `percentile_method` = 'weighted'.
+
+## Frequencies (`frequencies`)
+
+Counts how often each value (category) of a variable occurs.
+
+**Assumptions**
+
+- None: the table only counts the data.
+
+**Reported**
+
+- frequency, percent of all cases, valid percent, cumulative percent
+- user-defined missing values and empty cells listed separately
+
+**Interpretation**
+
+- The most frequent category (mode) is named in the plain-words text.
+
+**Validation**
+
+- counts and percentages from exact rational arithmetic
+- R = Python, including text values, user-defined missing values and empty variables
+- generated R and Python scripts reproduce the counts
+
+**Missing values:** Missing values are shown in the table but left out of the valid and cumulative percent.
+
+**Specification:** roles `variables` (Variables); options `sort` = 'value'.
 
 ## One-sample t-test (`ttest_one`)
 
@@ -192,3 +221,50 @@ Compares two measurements of the same cases (before and after, two conditions).
 **Missing values:** Pairs with a missing value in either measurement are left out, pair by pair.
 
 **Specification:** roles `first` (First measurement), `second` (Second measurement); options `alternative` = 'two-sided', `ci_level` = 0.95.
+
+## Cross table and chi-square test (`crosstab`)
+
+Shows how two categorical variables go together and tests whether they are related.
+
+**Hypotheses**
+
+- H0: the two variables are independent.
+- H1: they are related.
+
+**Assumptions**
+
+- Independent observations; each case counted once (design, not checked).
+- Expected counts large enough for the chi-square approximation: at most 20% below 5 and none below 1. Otherwise Fisher's exact test is reported as well.
+
+**Reported**
+
+- counts with row percentages (column and total percentages and expected counts on request)
+- Pearson's chi-square, df, p
+- Fisher's exact p when needed
+
+**Interpretation**
+
+- Significant when p < .05 (Fisher's p when it is reported).
+- V judged with Cohen's (1988) benchmarks for w (0.1 small, 0.3 medium, 0.5 large), divided by sqrt(k - 1) for larger tables.
+
+**Validation**
+
+- published values: Agresti's (2007) gender x party table (chi2 = 30.07, df = 2, p = 2.954e-07); Fisher's tea tasting (p = .4857) and a 4 x 4 job satisfaction table (p = .7827)
+- chi-square from exact rational arithmetic; Fisher's p from an exact enumeration with rational numbers
+- limits of V checked with a 30-digit noncentral chi-square (mpmath)
+- R = Python, including text categories and missing values
+- scripts using R's chisq.test / fisher.test and SciPy reproduce the numbers
+
+**References**
+
+- Agresti, A. (2007). An introduction to categorical data analysis (2nd ed.).
+- Cochran, W. G. (1954). Some methods for strengthening the common chi-square tests. Biometrics, 10, 417-451.
+- Smithson, M. (2003). Confidence intervals. Sage.
+
+**Effect size:** Cramer's V with a confidence interval from the noncentral chi-square distribution.
+
+**Intervals:** Confidence level 95% by default (option ci_level).
+
+**Missing values:** Cases with a missing value in either variable are left out.
+
+**Specification:** roles `rows` (Rows), `columns` (Columns); options `percentages` = ['row'], `expected` = False, `ci_level` = 0.95.

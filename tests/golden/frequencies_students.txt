@@ -1,0 +1,43 @@
+
+Faculty (faculty)
+----------------------------------------------------------------------
+Value            Frequency  Percent  Valid percent  Cumulative percent
+----------------------------------------------------------------------
+1 (Economics)           44     36.7           36.7                36.7
+2 (Law)                 39     32.5           32.5                69.2
+3 (Engineering)         37     30.8           30.8               100.0
+Total valid            120    100.0          100.0                    
+Total                  120    100.0                                   
+----------------------------------------------------------------------
+
+Satisfaction with the course (satisfaction)
+------------------------------------------------------------------------------
+Value                    Frequency  Percent  Valid percent  Cumulative percent
+------------------------------------------------------------------------------
+1 (Very dissatisfied)           12     10.0           10.4                10.4
+2 (Dissatisfied)                35     29.2           30.4                40.9
+3 (Neutral)                     28     23.3           24.3                65.2
+4 (Satisfied)                   26     21.7           22.6                87.8
+5 (Very satisfied)              14     11.7           12.2               100.0
+Total valid                    115     95.8          100.0                    
+Missing: 99 (No answer)          5      4.2                                   
+Total                          120    100.0                                   
+------------------------------------------------------------------------------
+
+Gender (gender)
+------------------------------------------------------------------
+Value        Frequency  Percent  Valid percent  Cumulative percent
+------------------------------------------------------------------
+1 (Female)          65     54.2           54.2                54.2
+2 (Male)            55     45.8           45.8               100.0
+Total valid        120    100.0          100.0                    
+Total              120    100.0                                   
+------------------------------------------------------------------
+
+In plain words:
+  - Faculty: 120 valid answers in 3 categories; the most frequent is 1 (Economics) (44, 36.7% of valid answers).
+  - Satisfaction with the course: 115 valid answers in 5 categories; the most frequent is 2 (Dissatisfied) (35, 30.4% of valid answers); 5 missing.
+  - Gender: 120 valid answers in 2 categories; the most frequent is 1 (Female) (65, 54.2% of valid answers).
+
+Methods text:
+  Frequencies and percentages were computed for Faculty, Satisfaction with the course and Gender.

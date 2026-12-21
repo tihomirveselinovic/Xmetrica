@@ -1,0 +1,304 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "frequencies",
+ "title": "Frequencies",
+ "tables": [
+  {
+   "id": "freq_faculty",
+   "title": "Faculty (faculty)",
+   "columns": [
+    {
+     "key": "value",
+     "label": "Value",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "Frequency",
+     "format": "int"
+    },
+    {
+     "key": "pct",
+     "label": "Percent",
+     "format": "f1"
+    },
+    {
+     "key": "valid_pct",
+     "label": "Valid percent",
+     "format": "f1"
+    },
+    {
+     "key": "cum_pct",
+     "label": "Cumulative percent",
+     "format": "f1"
+    }
+   ],
+   "rows": [
+    {
+     "value": "1 (Economics)",
+     "code": 1,
+     "n": 44,
+     "pct": 36.666667,
+     "valid_pct": 36.666667,
+     "cum_pct": 36.666667
+    },
+    {
+     "value": "2 (Law)",
+     "code": 2,
+     "n": 39,
+     "pct": 32.5,
+     "valid_pct": 32.5,
+     "cum_pct": 69.166667
+    },
+    {
+     "value": "3 (Engineering)",
+     "code": 3,
+     "n": 37,
+     "pct": 30.833333,
+     "valid_pct": 30.833333,
+     "cum_pct": 100.0
+    },
+    {
+     "value": "Total valid",
+     "n": 120,
+     "pct": 100.0,
+     "valid_pct": 100.0
+    },
+    {
+     "value": "Total",
+     "n": 120,
+     "pct": 100.0
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "freq_satisfaction",
+   "title": "Satisfaction with the course (satisfaction)",
+   "columns": [
+    {
+     "key": "value",
+     "label": "Value",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "Frequency",
+     "format": "int"
+    },
+    {
+     "key": "pct",
+     "label": "Percent",
+     "format": "f1"
+    },
+    {
+     "key": "valid_pct",
+     "label": "Valid percent",
+     "format": "f1"
+    },
+    {
+     "key": "cum_pct",
+     "label": "Cumulative percent",
+     "format": "f1"
+    }
+   ],
+   "rows": [
+    {
+     "value": "1 (Very dissatisfied)",
+     "code": 1,
+     "n": 12,
+     "pct": 10.0,
+     "valid_pct": 10.434783,
+     "cum_pct": 10.434783
+    },
+    {
+     "value": "2 (Dissatisfied)",
+     "code": 2,
+     "n": 35,
+     "pct": 29.166667,
+     "valid_pct": 30.434783,
+     "cum_pct": 40.869565
+    },
+    {
+     "value": "3 (Neutral)",
+     "code": 3,
+     "n": 28,
+     "pct": 23.333333,
+     "valid_pct": 24.347826,
+     "cum_pct": 65.217391
+    },
+    {
+     "value": "4 (Satisfied)",
+     "code": 4,
+     "n": 26,
+     "pct": 21.666667,
+     "valid_pct": 22.608696,
+     "cum_pct": 87.826087
+    },
+    {
+     "value": "5 (Very satisfied)",
+     "code": 5,
+     "n": 14,
+     "pct": 11.666667,
+     "valid_pct": 12.173913,
+     "cum_pct": 100.0
+    },
+    {
+     "value": "Total valid",
+     "n": 115,
+     "pct": 95.833333,
+     "valid_pct": 100.0
+    },
+    {
+     "value": "Missing: 99 (No answer)",
+     "n": 5,
+     "pct": 4.1666667
+    },
+    {
+     "value": "Total",
+     "n": 120,
+     "pct": 100.0
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "freq_gender",
+   "title": "Gender (gender)",
+   "columns": [
+    {
+     "key": "value",
+     "label": "Value",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "Frequency",
+     "format": "int"
+    },
+    {
+     "key": "pct",
+     "label": "Percent",
+     "format": "f1"
+    },
+    {
+     "key": "valid_pct",
+     "label": "Valid percent",
+     "format": "f1"
+    },
+    {
+     "key": "cum_pct",
+     "label": "Cumulative percent",
+     "format": "f1"
+    }
+   ],
+   "rows": [
+    {
+     "value": "1 (Female)",
+     "code": 1,
+     "n": 65,
+     "pct": 54.166667,
+     "valid_pct": 54.166667,
+     "cum_pct": 54.166667
+    },
+    {
+     "value": "2 (Male)",
+     "code": 2,
+     "n": 55,
+     "pct": 45.833333,
+     "valid_pct": 45.833333,
+     "cum_pct": 100.0
+    },
+    {
+     "value": "Total valid",
+     "n": 120,
+     "pct": 100.0,
+     "valid_pct": 100.0
+    },
+    {
+     "value": "Total",
+     "n": 120,
+     "pct": 100.0
+    }
+   ],
+   "footnotes": []
+  }
+ ],
+ "interpretation": [
+  "Faculty: 120 valid answers in 3 categories; the most frequent is 1 (Economics) (44, 36.7% of valid answers).",
+  "Satisfaction with the course: 115 valid answers in 5 categories; the most frequent is 2 (Dissatisfied) (35, 30.4% of valid answers); 5 missing.",
+  "Gender: 120 valid answers in 2 categories; the most frequent is 1 (Female) (65, 54.2% of valid answers)."
+ ],
+ "methods": "Frequencies and percentages were computed for Faculty, Satisfaction with the course and Gender.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "variables": [
+   {
+    "name": "faculty",
+    "n_total": 120,
+    "system_missing": 0,
+    "counts": [
+     {
+      "code": 1,
+      "n": 44
+     },
+     {
+      "code": 2,
+      "n": 39
+     },
+     {
+      "code": 3,
+      "n": 37
+     }
+    ]
+   },
+   {
+    "name": "satisfaction",
+    "n_total": 120,
+    "system_missing": 0,
+    "counts": [
+     {
+      "code": 1,
+      "n": 12
+     },
+     {
+      "code": 2,
+      "n": 35
+     },
+     {
+      "code": 3,
+      "n": 28
+     },
+     {
+      "code": 4,
+      "n": 26
+     },
+     {
+      "code": 5,
+      "n": 14
+     },
+     {
+      "code": 6,
+      "n": 5
+     }
+    ]
+   },
+   {
+    "name": "gender",
+    "n_total": 120,
+    "system_missing": 0,
+    "counts": [
+     {
+      "code": 1,
+      "n": 65
+     },
+     {
+      "code": 2,
+      "n": 55
+     }
+    ]
+   }
+  ]
+ }
+}

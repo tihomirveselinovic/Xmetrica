@@ -53,3 +53,23 @@ computations.
 Effect sizes: Cohen's d (one sample: (M - test value) / SD; independent: pooled SD; paired: d_z =
 mean difference / SD of differences) and Hedges' g = d * J, J = Gamma(df/2) / (sqrt(df/2) Gamma((df-1)/2)).
 Confidence intervals of d invert the noncentral t distribution (Steiger & Fouladi, 1997).
+
+## Frequencies, cross tables and chi-square (0.2)
+
+| Check | Result |
+|---|---|
+| Agresti (2007), Table 2.5, gender x party identification: X² = 30.07, df = 2, p = 2.954e-07 | both engines agree with every published digit |
+| Fisher's tea tasting (Agresti 2007, Table 2.8): two-sided p = 0.4857; R's `fisher.test` 4 x 4 "Job satisfaction" example: p = 0.7827 | agreement to 1e-9 and 1e-8 |
+| Pearson's X² and Cramér's V in exact rational arithmetic | agreement to 1e-12 |
+| Fisher's exact test against complete enumeration of all tables with the same margins, probabilities as exact fractions (2 x 2 to 3 x 3 and 2 x 4 tables) | agreement to 1e-9 |
+| Confidence limits of Cramér's V: the noncentral chi-square distribution at those limits computed with 40 digits (mpmath, Poisson series) must give 0.975 and 0.025 | agreement to 1e-7 |
+| R = Python: text categories, user-defined missing codes, empty cells and categories, a table with one row (no test), all percentage options | agreement to 1e-12 (1e-6 allowed for the limits of V) |
+| Scripts with R's `table / chisq.test / fisher.test` and pandas / SciPy's `chi2_contingency` reproduce the engine numbers and counts | agreement to 1e-9 |
+
+Pearson's chi-square is computed without a continuity correction. Fisher's exact test (two-sided:
+the sum of the probabilities of all tables not more likely than the observed one, with the relative
+tolerance 1e-7 that R uses) is reported when more than 20% of the expected counts are below 5 or any is
+below 1, for tables of any size. The Python engine uses the network algorithm (Mehta & Patel, 1983);
+the R engine uses R's `fisher.test`. When a table is too large for an exact computation, the test is
+not reported and the result says so. Cramér's V = sqrt(X² / (N (k - 1))), k = the smaller number of rows
+or columns; its confidence interval inverts the noncentral chi-square distribution (Smithson, 2003).
