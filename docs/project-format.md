@@ -143,3 +143,17 @@ A UTF-8 JSON file.
 |---|---|---|
 | `groups` | the groups compared, in this order, e.g. `[1, 2, 3]` or `["a", "c"]`; `null` = all groups | `null` |
 | `ci_level` | between 0.5 and 1 (effect sizes and post hoc intervals) | `0.95` |
+
+### regression_linear (version 1)
+
+| Role | Variables |
+|---|---|
+| `outcome` | Exactly one numeric (scale) variable |
+| `predictors` | One or more variables; nominal and text variables become dummy variables |
+
+| Option | Values | Default |
+|---|---|---|
+| `blocks` | list of lists of predictors, entered one block after the other (each predictor exactly once); `null` = one block | `null` |
+| `reference` | reference category of categorical predictors, e.g. `{"faculty": 2}`; others: the first category | `{}` |
+| `robust` | HC3 robust standard errors: `true` or `false` | `false` |
+| `ci_level` | between 0.5 and 1 | `0.95` |

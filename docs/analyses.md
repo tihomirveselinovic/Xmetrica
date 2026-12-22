@@ -14,6 +14,7 @@ Written by `python -m xmetrica.catalog` from the definitions in the program; do 
 | One-way ANOVA | Compare groups | yes | yes | yes | 0.3 |
 | Cross table and chi-square test | Relationship | yes | yes | yes | 0.2 |
 | Correlations | Relationship | yes | yes | yes | 0.3 |
+| Linear regression | Predict an outcome | yes | yes | yes | 0.4 |
 
 ## Descriptive statistics (`descriptives`)
 
@@ -371,3 +372,59 @@ Measures how strongly two numeric or ordinal variables go together, for every pa
 **Missing values:** Pairwise by default: each correlation uses the cases with both values. Option listwise: only cases with all chosen variables.
 
 **Specification:** roles `variables` (Variables); options `methods` = ['pearson'], `adjust` = 'holm', `missing` = 'pairwise', `ci_level` = 0.95.
+
+## Linear regression (`regression_linear`)
+
+Explains a numeric outcome with one or more predictors, entered at once or in blocks (hierarchical regression: what does a block add to the earlier ones?).
+
+**Hypotheses**
+
+- Model: H0: the predictors together explain nothing (R^2 = 0).
+- Block: H0: the block adds nothing to the earlier blocks (change in R^2 = 0).
+- Coefficient: H0: B = 0, holding the other predictors constant.
+
+**Assumptions**
+
+- Independent observations (design; Durbin-Watson shown when the order of cases matters).
+- A linear relationship (residual plot).
+- Residuals with constant variance; Breusch-Pagan test. If it is violated, HC3 robust standard errors (option robust) give valid tests.
+- Approximately normal residuals; Shapiro-Wilk test (less important with large samples).
+- No strong multicollinearity (VIF); no single case that dominates (Cook's distance).
+
+**Reported**
+
+- R, R^2, adjusted R^2, standard error of the estimate, F of each model
+- change in R^2 and its F test for each block
+- B, SE, beta, t, p, confidence interval and VIF of each coefficient
+- optional: HC3 robust standard errors, t, p and intervals
+- diagnostics: Shapiro-Wilk of the residuals, Breusch-Pagan, Durbin-Watson, Cook's distance, standardized residuals, leverage
+
+**Interpretation**
+
+- Significant when p < .05 (with the HC3 p-values when robust is chosen).
+- A dummy coefficient is the difference from the reference category, holding the other predictors constant.
+- beta is the change in standard deviations of the outcome for one standard deviation of the predictor (for dummies, of the 0/1 variable).
+
+**Validation**
+
+- Longley's (1967) data against the certified NIST StRD values (at least 8 digits)
+- Dobson's (1983) plant growth data with dummy variables: the published ANOVA and mean differences
+- exact rational arithmetic for B, R^2 and F
+- R (base R, lm.fit) = Python (statsmodels) on edge cases (dummies, blocks, missing values, HC3)
+- scripts using R's lm / anova and statsmodels' formula interface reproduce the numbers
+
+**References**
+
+- Cohen, J., Cohen, P., West, S. G., & Aiken, L. S. (2003). Applied multiple regression/correlation analysis for the behavioral sciences (3rd ed.).
+- MacKinnon, J. G., & White, H. (1985). Journal of Econometrics, 29, 305-325.
+- Long, J. S., & Ervin, L. H. (2000). The American Statistician, 54, 217-224.
+- Koenker, R. (1981). Journal of Econometrics, 17, 107-112.
+- Cook, R. D. (1977). Technometrics, 19, 15-18.
+
+**Effect size:** R^2 and adjusted R^2 for the model, change in R^2 for blocks, standardized coefficients (beta) for predictors.
+
+**Intervals:** Confidence level 95% by default (option ci_level).
+
+**Missing values:** Listwise: only cases with the outcome and all predictors of all blocks, so that the blocks are compared on the same cases.
+
+**Specification:** roles `outcome` (Outcome (dependent variable)), `predictors` (Predictors); options `blocks` = None, `reference` = {}, `robust` = False, `ci_level` = 0.95.

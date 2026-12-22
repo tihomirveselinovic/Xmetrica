@@ -6,10 +6,12 @@ Free statistics program for students and researchers, for the everyday analyses 
 a research paper. Every analysis can run in **R** or in **Python**: you choose the engine, and the
 two engines check each other.
 
-> Version 0.3 (development): descriptive statistics, frequencies, t-tests (one sample, independent
-> samples with Welch's correction, paired samples), one-way ANOVA (Welch's F, Games-Howell and Tukey
-> post hoc tests), cross tables with the chi-square test, Fisher's exact test and Cramér's V, and
-> Pearson and Spearman correlations. More analyses follow version by version (see below).
+> Version 0.4 (development): descriptive statistics, frequencies, t-tests, one-way ANOVA with
+> post hoc tests, cross tables with the chi-square test, Fisher's exact test and Cramér's V, Pearson
+> and Spearman correlations, and linear regression with blocks of predictors, dummy variables and
+> robust standard errors. Results come with charts (histograms with box plots, bar charts, scatter
+> plots, means with confidence intervals, regression diagnostics), saved as 300 dpi PNG images.
+> More analyses follow version by version (see below).
 
 ## How it works
 
@@ -64,7 +66,7 @@ tested. See [VALIDATION.md](VALIDATION.md) and the table of analyses in
 | 0.1 | Structure of the program, data import, descriptive statistics |
 | 0.2 | t-tests, frequencies, cross tables, chi-square and Fisher's exact test (done) |
 | 0.3 | Correlations, one-way ANOVA and post hoc tests (done) |
-| 0.4 | Linear regression (blocks, VIF, diagnostics, robust standard errors), charts |
+| 0.4 | Linear regression (blocks, VIF, diagnostics, robust standard errors), charts (done) |
 | 0.5 | Word and Excel export (APA tables), data transformations |
 | 0.6 | Logistic regression |
 | 0.7 | Non-parametric tests |

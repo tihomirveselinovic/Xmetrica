@@ -14,6 +14,7 @@ $PyVersion = "3.12.8"
 $RVersion  = "4.5.1"
 # Versions are pinned together; a newer numpy than PyInstaller knows breaks the packaged program.
 $PipPackages = @("numpy==2.1.3", "PySide6==6.8.1", "pandas==2.2.3", "openpyxl==3.1.5", "pyreadstat==1.2.8", "scipy==1.14.1",
+                 "statsmodels==0.14.4", "patsy==1.0.1",
                  "pyinstaller==6.11.1", "pyinstaller-hooks-contrib==2024.10")
 
 $Root = Split-Path -Parent $PSScriptRoot

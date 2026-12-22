@@ -105,3 +105,19 @@ Post hoc p-values use the studentized range distribution. Where its upper tail i
 engines integrate it directly (the usual 1 - cdf loses its digits there), so that very small p-values
 keep their relative accuracy. R's `ptukey` is accurate to about eight digits and R's `qtukey` to about
 four, so the R engine finds the quantiles for the post hoc intervals by root finding on `ptukey`.
+
+## Linear regression (0.4)
+
+| Check | Result |
+|---|---|
+| NIST StRD Longley (1967) data, certified coefficients, standard errors, R², residual SD and F | at least 8 correct digits in both engines (R: about 13, Python: about 11) |
+| Dobson's (1983) plant growth data as a regression on dummy variables: the published ANOVA F(2, 27) = 4.846 and mean differences (-0.371, +0.494; 0.865 with another reference category) | agreement to 1e-12 |
+| B, R², F and the F of the change between two blocks in exact rational arithmetic | agreement to 1e-11 |
+| HC3 standard errors, Breusch-Pagan (Koenker), Durbin-Watson and Cook's distance recomputed from their formulas | agreement to 1e-10 |
+| R (base R, `lm.fit` and Xmetrica's own HC3 and diagnostics) = Python (statsmodels): three blocks, text and numeric categories with chosen reference categories, user-defined missing codes, missing values, HC3, 90% level | agreement to 1e-12 (1e-9 for VIF, 1e-6 for the Shapiro-Wilk p of the residuals) |
+| Scripts with R's `lm` / `anova` / `confint` and statsmodels' formula interface reproduce the coefficients, intervals, HC3 results, R² and F | agreement to 1e-9 |
+
+The two engines are independent implementations: the R engine uses base R only, the Python engine
+uses statsmodels. All blocks are estimated on the same cases (listwise deletion over the outcome and
+all predictors). Categorical predictors are dummy coded with a chosen reference category (by default
+the first). The Breusch-Pagan test is Koenker's studentized version (R's `lmtest::bptest` default).
