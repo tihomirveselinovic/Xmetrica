@@ -11,7 +11,7 @@ from PySide6.QtCore import QSettings, Qt, QUrl
 from PySide6.QtGui import (QAction, QActionGroup, QDesktopServices, QGuiApplication, QIcon, QKeySequence,
                            QTextDocument)
 from PySide6.QtWidgets import (QButtonGroup, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
-                               QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox,
+                               QLabel, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
                                QPushButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTableView, QTextBrowser,
                                QTextEdit, QVBoxLayout, QWidget)
 
@@ -22,9 +22,11 @@ from ..core import PlanItem, Session
 from ..data import FILE_FILTER, DataError
 from ..paths import examples_dir, resource_path
 from ..project import EXTENSION, DataFileMissing, ProjectError
+from ..transform import TransformError, describe as describe_step
 from .compare import KINDS, CompareDialog, ComparePanel
-from .chartimg import save_png, svg_to_image
+from .chartimg import png_bytes, save_png, svg_to_image
 from .predict import PredictDialog, PredictPanel
+from .transform_dialogs import DIALOGS as TRANSFORM_DIALOGS, TITLES as TRANSFORM_TITLES
 from .relate import RelateDialog, RelatePanel
 from .widgets import DataModel, VariablePicker, VariablesTable, start_worker, stop_all_workers
 
@@ -226,8 +228,76 @@ class MainWindow(QMainWindow):
         self.var_table = VariablesTable()
         self.var_table.changed.connect(self._variable_changed)
         lay.addWidget(self.var_table, 1)
+        lab = QLabel("Transformations (applied in this order; the data file itself is not changed)")
+        lab.setObjectName("section")
+        lay.addWidget(lab)
+        self.steps_list = QListWidget()
+        self.steps_list.setMaximumHeight(110)
+        self.steps_list.itemDoubleClicked.connect(lambda _: self.edit_step())
+        lay.addWidget(self.steps_list)
+        row = QHBoxLayout()
+        add = QPushButton("Add a transformation")
+        menu = QMenu(add)
+        for kind, text in TRANSFORM_TITLES.items():
+            menu.addAction(text, lambda k=kind: self.add_transform(k))
+        add.setMenu(menu)
+        self.remove_step_button = QPushButton("Remove")
+        self.remove_step_button.clicked.connect(self.remove_step)
+        row.addWidget(add)
+        row.addWidget(self.remove_step_button)
+        row.addStretch()
+        lay.addLayout(row)
         footer.addLayout(nav(back=lambda: self.go(0), nxt=lambda: self.go(2), next_text="Next: your question"))
         return w
+
+    # ------------------------------------------------------------------ transformations
+    def add_transform(self, kind: str):
+        if self.session.dataset is None:
+            QMessageBox.information(self, APP_NAME, "Open a data file first.")
+            return
+        dlg = TRANSFORM_DIALOGS[kind](self, self.session.dataset)
+        if not dlg.exec() or dlg.result_step is None:
+            return
+        try:
+            self.session.add_step(dlg.result_step)
+        except TransformError as e:
+            QMessageBox.warning(self, APP_NAME, str(e))
+            return
+        self._steps_changed(f"Added: {describe_step(dlg.result_step)}")
+
+    def edit_step(self):
+        """Show a step in full (steps are changed by removing and adding them again)."""
+        row = self.steps_list.currentRow()
+        if not 0 <= row < len(self.session.steps):
+            return
+        st = self.session.steps[row]
+        QMessageBox.information(self, APP_NAME, f"{describe_step(st)}\n\nTo change it, remove it and add it again "
+                                "(later transformations that use it must be removed first).")
+
+    def remove_step(self):
+        row = self.steps_list.currentRow()
+        if not 0 <= row < len(self.session.steps):
+            return
+        try:
+            self.session.remove_step(row)
+        except TransformError as e:
+            QMessageBox.warning(self, APP_NAME, f"This transformation is needed by a later one:\n{e}")
+            return
+        self._steps_changed("Transformation removed.")
+
+    def _steps_changed(self, message: str):
+        self._data_loaded()
+        self._set_modified()
+        if any(i.result for i in self.session.plan):
+            message += " Re-run the plan to update the results."
+        self.statusBar().showMessage(message, 8000)
+
+    def _refresh_steps(self):
+        self.steps_list.clear()
+        for i, st in enumerate(self.session.steps, 1):
+            self.steps_list.addItem(f"{i}. {describe_step(st)}")
+        has = bool(self.session.steps)
+        self.remove_step_button.setEnabled(has)
 
     def _variable_changed(self, var):
         self.session.update_variable(var)
@@ -681,6 +751,9 @@ class MainWindow(QMainWindow):
         self._act(m, "Export report...", self.export_report, "Ctrl+E")
         m.addSeparator()
         self._act(m, "Exit", self.close, QKeySequence.Quit)
+        t = mb.addMenu("&Transform")
+        for kind, text in TRANSFORM_TITLES.items():
+            self._act(t, text, lambda _=False, k=kind: self.add_transform(k))
         a = mb.addMenu("&Analyze")
         self._act(a, "Descriptive statistics...", self.free_descriptives)
         self._act(a, "Frequencies...", self.free_frequencies)
@@ -848,9 +921,11 @@ class MainWindow(QMainWindow):
         self.data_view.horizontalHeader().setResizeContentsPrecision(200)
         self.data_view.resizeColumnsToContents()
         self.var_table.set_dataset(ds)
+        self._refresh_steps()
         if ds is not None:
+            sel = f" (selected from {self.session.base.n_cases})" if ds.source.get("filters") and self.session.base else ""
             self.data_info.setText(f"{os.path.basename(ds.source.get('file', ''))}  -  "
-                                   f"{ds.n_cases} cases, {len(ds.variables)} variables")
+                                   f"{ds.n_cases} cases{sel}, {len(ds.variables)} variables")
         self.q_vars.clear()
         self.compare_panel.set_dataset(ds)
         self.relate_panel.set_dataset(ds)
@@ -940,14 +1015,37 @@ class MainWindow(QMainWindow):
         if not any(i.result for i in self.session.plan):
             QMessageBox.information(self, APP_NAME, "There are no results yet.")
             return
-        path, flt = QFileDialog.getSaveFileName(self, "Export report", os.path.join(self._last_dir(), "report.html"),
-                                                "Web page (*.html);;Text (*.txt)")
+        filters = {"Word document, APA 7 (*.docx)": ".docx", "Excel workbook (*.xlsx)": ".xlsx",
+                   "Web page (*.html)": ".html", "Text (*.txt)": ".txt"}
+        path, flt = QFileDialog.getSaveFileName(self, "Export report", os.path.join(self._last_dir(), "report.docx"),
+                                                ";;".join(filters))
         if not path:
             return
-        text = self.session.report_text() if path.lower().endswith(".txt") else self.session.report_html()
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(text)
-        self.statusBar().showMessage(f"Report written to {path}", 5000)
+        ext = os.path.splitext(path)[1].lower()
+        if ext not in filters.values():
+            ext = filters.get(flt, ".docx")
+            path += ext
+        QGuiApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            if ext == ".docx":
+                n = self.session.report_docx(path, png=png_bytes, with_charts=self.show_charts_action.isChecked())
+                what = f"{n['tables']} tables, {n['figures']} figures"
+            elif ext == ".xlsx":
+                n = self.session.report_xlsx(path)
+                what = f"{n['sheets']} sheets, {n['tables']} tables"
+            else:
+                text = self.session.report_text() if ext == ".txt" else self.session.report_html(
+                    with_charts=self.show_charts_action.isChecked())
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+                what = ""
+        except (OSError, PermissionError) as e:
+            QMessageBox.warning(self, APP_NAME, f"Could not write {path}: {e}\n\nIs the file open in another program?")
+            return
+        finally:
+            QGuiApplication.restoreOverrideCursor()
+        self.settings.setValue("last_dir", os.path.dirname(path))
+        self.statusBar().showMessage(f"Report written to {path}" + (f" ({what})" if what else ""), 8000)
 
     def set_show_charts(self, on: bool):
         self.settings.setValue("show_charts", on)

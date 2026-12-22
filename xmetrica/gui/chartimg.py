@@ -23,6 +23,20 @@ def svg_to_image(svg: str, width: float, height: float, ratio: float = 1.0) -> Q
     return img
 
 
+def png_bytes(chart, dpi: int = DPI) -> bytes:
+    """A chart (charts.Chart) as PNG bytes at the given resolution, for reports."""
+    from PySide6.QtCore import QBuffer, QIODevice
+    scale = dpi / 96
+    img = svg_to_image(chart.svg, chart.width * scale, chart.height * scale)
+    dpm = int(round(dpi / 0.0254))
+    img.setDotsPerMeterX(dpm)
+    img.setDotsPerMeterY(dpm)
+    buf = QBuffer()
+    buf.open(QIODevice.WriteOnly)
+    img.save(buf, "PNG")
+    return bytes(buf.data())
+
+
 def save_png(svg: str, width_px: int, height_px: int, path: str, dpi: int = DPI) -> bool:
     """The chart at its size in inches (pixels / 96) and the given resolution."""
     scale = dpi / 96
