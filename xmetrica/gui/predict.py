@@ -23,6 +23,7 @@ class PredictPanel(QWidget):
         super().__init__(parent)
         self.ds: Dataset | None = None
         self.reg = analyses.get("regression_linear")
+        self.logit = analyses.get("regression_logistic")
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         top = QFormLayout()
@@ -30,6 +31,10 @@ class PredictPanel(QWidget):
         self.outcome = QComboBox()
         self.outcome.currentIndexChanged.connect(self._outcome_changed)
         top.addRow("Outcome:", self.outcome)
+        self.event = QComboBox()
+        self.event.currentIndexChanged.connect(self.changed)
+        self.event_label = QLabel("Event (coded 1):")
+        top.addRow(self.event_label, self.event)
         lay.addLayout(top)
         self.blocks_box = QVBoxLayout()
         lay.addLayout(self.blocks_box)
@@ -69,13 +74,13 @@ class PredictPanel(QWidget):
         self.outcome.addItem("choose...", None)
         for v in (self.ds.variables if self.ds else []):
             if v.type == "numeric" and v.measure == "scale":
-                self.outcome.addItem(v.display_name(), v.name)
+                self.outcome.addItem(f"{v.display_name()}   [numeric: linear regression]", v.name)
+            elif len(self.ds.categories(v.name)[1]) == 2:
+                self.outcome.addItem(f"{v.display_name()}   [two categories: logistic regression]", v.name)
         i = self.outcome.findData(old)
         self.outcome.setCurrentIndex(max(0, i))
         self.outcome.blockSignals(False)
-        while self.lists:
-            self._remove_block(force=True)
-        self._add_block()
+        self._outcome_changed()
 
     def _candidates(self):
         y = self.outcome.currentData()
@@ -127,7 +132,26 @@ class PredictPanel(QWidget):
         self.remove_block.setEnabled(many)
         self.add_block.setEnabled(len(self.lists) < MAX_BLOCKS)
 
+    def is_logistic(self) -> bool:
+        y = self.outcome.currentData()
+        if not y or self.ds is None:
+            return False
+        v = self.ds.variable(y)
+        return not (v.type == "numeric" and v.measure == "scale")
+
     def _outcome_changed(self):
+        logistic = self.is_logistic()
+        self.event.blockSignals(True)
+        self.event.clear()
+        if logistic:
+            y = self.outcome.currentData()
+            for val in self.ds.categories(y)[1]:
+                self.event.addItem(self.ds.value_label(y, val) or str(val), val)
+            self.event.setCurrentIndex(self.event.count() - 1)
+        self.event.blockSignals(False)
+        self.event.setVisible(logistic)
+        self.event_label.setVisible(logistic)
+        self.robust.setVisible(not logistic)
         while self.lists:
             self._remove_block(force=True)
         self._add_block()
@@ -187,22 +211,33 @@ class PredictPanel(QWidget):
         if not blocks:
             return None
         preds = [n for b in blocks for n in b]
-        opts = {"robust": self.robust.isChecked()}
+        logistic = self.is_logistic()
+        opts = {"event": self.event.currentData()} if logistic else {"robust": self.robust.isChecked()}
         if len(blocks) > 1:
             opts["blocks"] = blocks
         refs = {n: cb.currentData() for n, cb in self.refs.items() if cb.currentIndex() > 0}
         if refs:
             opts["reference"] = refs
-        return self.reg.new_spec({"outcome": [self.outcome.currentData()], "predictors": preds}, opts)
+        a = self.logit if logistic else self.reg
+        return a.new_spec({"outcome": [self.outcome.currentData()], "predictors": preds}, opts)
 
     def summary(self) -> tuple[str, str]:
-        title = "Suggested: linear regression"
+        logistic = self.is_logistic()
+        title = "Suggested: logistic regression" if logistic else "Suggested: linear regression"
         if not self.outcome.currentData():
-            return title, "Choose the outcome (a numeric variable) and tick the predictors."
+            return ("Suggested: regression", "Choose the outcome - a numeric variable (linear regression) or one "
+                    "with two categories (logistic regression) - and tick the predictors.")
         blocks = [b for b in self.blocks() if b]
         if not blocks:
             return title, "Tick one or more predictors. Categories (e.g. faculty) become dummy variables."
         n = sum(len(b) for b in blocks)
+        if logistic:
+            txt = (f"{n} predictor(s)" + (f" in {len(blocks)} blocks (chi-square change of each block)"
+                                           if len(blocks) > 1 else "")
+                   + ": odds ratios with confidence intervals, likelihood-ratio tests, Nagelkerke R2, the "
+                     "Hosmer-Lemeshow test and a classification table; step 4 checks events per predictor and "
+                     "separation.")
+            return title, txt
         txt = (f"{n} predictor(s)" + (f" in {len(blocks)} blocks (hierarchical regression: R2 change of each block)"
                                        if len(blocks) > 1 else "")
                + ": R2, F, B, beta, confidence intervals and VIF; step 4 checks the residuals (normality, constant "

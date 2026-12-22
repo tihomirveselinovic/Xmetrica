@@ -762,3 +762,120 @@ def _regression(frame, options, roles):
 
 
 ANALYSES.update({"regression_linear": _regression})
+
+
+# ---------------------------------------------------------------- binary logistic regression (statsmodels)
+SEPARATION_P = 1e-8      # fitted probabilities closer than this to 0 or 1 count as separation
+
+
+def _quantile7(x, probs):
+    """Quantiles as R's quantile(type = 7)."""
+    xs = np.sort(np.asarray(x, float))
+    n = len(xs)
+    out = []
+    for p in probs:
+        h = (n - 1) * p
+        lo = int(np.floor(h))
+        hi = min(lo + 1, n - 1)
+        out.append(xs[lo] + (h - lo) * (xs[hi] - xs[lo]))
+    return np.array(out)
+
+
+def _hosmer_lemeshow(y, p, g=10):
+    """Groups cut at the deciles of the fitted probabilities (as ResourceSelection::hoslem.test):
+    intervals closed on the right, the lowest included; df = number of groups - 2."""
+    breaks = np.unique(_quantile7(p, np.linspace(0, 1, g + 1)))
+    if len(breaks) < 3:
+        return None, None, None, 0
+    idx = np.searchsorted(breaks, p, side="left")      # (b[k-1], b[k]] -> k
+    idx[idx == 0] = 1
+    stat, groups = 0.0, 0
+    for k in range(1, len(breaks)):
+        m = idx == k
+        if not m.any():
+            continue
+        groups += 1
+        o1, e1 = y[m].sum(), p[m].sum()
+        o0, e0 = m.sum() - o1, m.sum() - e1
+        stat += (o1 - e1) ** 2 / e1 + (o0 - e0) ** 2 / e0
+    from scipy import stats
+    df = groups - 2
+    return stat, df, (stats.chi2.sf(stat, df) if df > 0 else None), groups
+
+
+def _logistic(frame, options, roles):
+    import statsmodels.api as sm
+    from scipy import stats
+    level = float(options.get("ci_level", 0.95))
+    cutoff = float(options.get("cutoff", 0.5))
+    ycol = roles["outcome"][0]
+    blocks = [list(b) for b in roles["blocks"]]
+    allx = [c for b in blocks for c in b]
+    data = frame[[ycol] + allx].dropna()
+    n = len(data)
+    y = data[ycol].to_numpy(float)
+    events = int(y.sum())
+    out = {"n": n, "excluded": int(len(frame) - n), "events": events, "blocks": []}
+    if n < len(allx) + 2:
+        raise ValueError(f"only {n} complete cases for {len(allx)} predictors; at least {len(allx) + 2} are needed")
+    if events == 0 or events == n:
+        raise ValueError("all analysed cases are in the same outcome category")
+    p0 = events / n
+    null_dev = -2 * (events * np.log(p0) + (n - events) * np.log(1 - p0))
+    out["null_deviance"] = null_dev
+    q = stats.norm.ppf(0.5 + level / 2)
+    prev_dev, prev_k = null_dev, 0
+    cols = []
+    fit = X = None
+    for b in blocks:
+        cols = cols + b
+        X = sm.add_constant(data[cols].to_numpy(float), has_constant="add")
+        if np.linalg.matrix_rank(X) < X.shape[1]:
+            raise ValueError("the predictors are perfectly collinear (one is a combination of the others)")
+        k = len(cols)
+        with np.errstate(all="ignore"):
+            import warnings
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                try:
+                    fit = sm.GLM(y, X, family=sm.families.Binomial()).fit(maxiter=100, tol=1e-12)
+                    pfit = np.asarray(fit.fittedvalues, float)
+                    converged = bool(fit.converged)
+                except Exception:            # perfect separation stops statsmodels
+                    fit, pfit, converged = None, None, False
+        sep = (not converged) or pfit is None or bool(np.any(pfit < SEPARATION_P) or np.any(pfit > 1 - SEPARATION_P))
+        blk = {"k": k, "separation": sep}
+        if not sep:
+            dev = float(fit.deviance)
+            chi = null_dev - dev
+            ch = prev_dev - dev
+            cs = 1 - np.exp((dev - null_dev) / n)
+            blk.update({"deviance": dev, "chi2": chi, "df": k, "p": stats.chi2.sf(chi, k),
+                        "chi2_change": ch, "df_change": k - prev_k, "p_change": stats.chi2.sf(ch, k - prev_k),
+                        "cox_snell_r2": cs, "nagelkerke_r2": cs / (1 - np.exp(-null_dev / n)),
+                        "mcfadden_r2": 1 - dev / null_dev})
+            coefs = []
+            for j, name in enumerate(["(Intercept)"] + cols):
+                bj, se = float(fit.params[j]), float(fit.bse[j])
+                coefs.append({"term": name, "b": bj, "se": se, "z": bj / se, "p": 2 * stats.norm.sf(abs(bj / se)),
+                              "or": np.exp(bj), "or_ci_low": np.exp(bj - q * se), "or_ci_high": np.exp(bj + q * se)})
+            blk["coefficients"] = [{kk: (v if kk == "term" else clean(v)) for kk, v in c.items()} for c in coefs]
+            prev_dev, prev_k = dev, k
+        out["blocks"].append({kk: (v if kk in ("coefficients", "separation") else clean(v)) for kk, v in blk.items()})
+        if sep:
+            break
+    last = out["blocks"][-1]
+    if not last["separation"]:
+        p = np.asarray(fit.fittedvalues, float)
+        hl, hdf, hp, groups = _hosmer_lemeshow(y, p)
+        pred = (p >= cutoff).astype(int)
+        tab = {"obs0_pred0": int(((y == 0) & (pred == 0)).sum()), "obs0_pred1": int(((y == 0) & (pred == 1)).sum()),
+               "obs1_pred0": int(((y == 1) & (pred == 0)).sum()), "obs1_pred1": int(((y == 1) & (pred == 1)).sum())}
+        out["hosmer_lemeshow"] = {"chi2": clean(hl), "df": hdf, "p": clean(hp), "groups": groups}
+        out["classification"] = {**tab, "cutoff": cutoff}
+    out["null_deviance"] = clean(null_dev)
+    return out
+
+
+ANALYSES.update({"regression_logistic": _logistic})
+NEEDS_STATSMODELS.add("regression_logistic")
