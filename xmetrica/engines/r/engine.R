@@ -491,6 +491,76 @@ analysis_regression_linear <- function(data, options, roles) {
   out
 }
 
+# ---------------------------------------------------------------- binary logistic regression (base R)
+hosmer_lemeshow <- function(y, p, g = 10) {
+  # groups cut at the deciles of the fitted probabilities, as ResourceSelection::hoslem.test
+  br <- unique(quantile(p, probs = seq(0, 1, 1 / g), type = 7, names = FALSE))
+  if (length(br) < 3) return(list(chi2 = NA, df = NA, p = NA, groups = 0))
+  grp <- cut(p, breaks = br, include.lowest = TRUE)
+  o1 <- tapply(y, grp, sum); e1 <- tapply(p, grp, sum); nn <- tapply(y, grp, length)
+  keep <- !is.na(nn)
+  o1 <- o1[keep]; e1 <- e1[keep]; nn <- nn[keep]
+  stat <- sum((o1 - e1)^2 / e1 + ((nn - o1) - (nn - e1))^2 / (nn - e1))
+  df <- length(nn) - 2
+  list(chi2 = stat, df = df, p = if (df > 0) pchisq(stat, df, lower.tail = FALSE) else NA, groups = length(nn))
+}
+
+analysis_regression_logistic <- function(data, options, roles) {
+  level <- opt_level(options)
+  cutoff <- if (is.null(options$cutoff)) 0.5 else options$cutoff
+  ycol <- unlist(roles$outcome)[1]
+  blocks <- lapply(roles$blocks, unlist)
+  allx <- unlist(blocks)
+  d <- data[stats::complete.cases(data[, c(ycol, allx), drop = FALSE]), c(ycol, allx), drop = FALSE]
+  n <- nrow(d); y <- d[[ycol]]; events <- sum(y)
+  if (n < length(allx) + 2) stop(sprintf("only %d complete cases for %d predictors; at least %d are needed",
+                                         n, length(allx), length(allx) + 2))
+  if (events == 0 || events == n) stop("all analysed cases are in the same outcome category")
+  p0 <- events / n
+  null_dev <- -2 * (events * log(p0) + (n - events) * log(1 - p0))
+  q <- qnorm(0.5 + level / 2)
+  out <- list(n = n, excluded = nrow(data) - n, events = events, null_deviance = null_dev, blocks = list())
+  prev_dev <- null_dev; prev_k <- 0; cols <- character(0)
+  for (b in blocks) {
+    cols <- c(cols, b)
+    X <- cbind(1, as.matrix(d[, cols, drop = FALSE]))
+    if (qr(X)$rank < ncol(X)) stop("the predictors are perfectly collinear (one is a combination of the others)")
+    k <- length(cols)
+    fit <- suppressWarnings(stats::glm.fit(X, y, family = stats::binomial(),
+                                           control = stats::glm.control(epsilon = 1e-14, maxit = 100)))
+    pf <- fit$fitted.values
+    sep <- !fit$converged || any(pf < 1e-8) || any(pf > 1 - 1e-8)
+    blk <- list(k = k, separation = sep)
+    if (!sep) {
+      dev <- fit$deviance; chi <- null_dev - dev; ch <- prev_dev - dev
+      cs <- 1 - exp((dev - null_dev) / n)
+      V <- chol2inv(qr.R(fit$qr))[order(fit$qr$pivot), order(fit$qr$pivot)]
+      se <- sqrt(diag(V)); bb <- fit$coefficients
+      terms <- c("(Intercept)", cols)
+      blk <- c(blk, list(deviance = dev, chi2 = chi, df = k, p = pchisq(chi, k, lower.tail = FALSE),
+                         chi2_change = ch, df_change = k - prev_k, p_change = pchisq(ch, k - prev_k, lower.tail = FALSE),
+                         cox_snell_r2 = cs, nagelkerke_r2 = cs / (1 - exp(-null_dev / n)),
+                         mcfadden_r2 = 1 - dev / null_dev,
+                         coefficients = lapply(seq_along(terms), function(j) list(
+                           term = terms[j], b = unname(bb[j]), se = se[j], z = unname(bb[j]) / se[j],
+                           p = 2 * pnorm(-abs(unname(bb[j]) / se[j])), or = exp(unname(bb[j])),
+                           or_ci_low = exp(unname(bb[j]) - q * se[j]), or_ci_high = exp(unname(bb[j]) + q * se[j])))))
+      prev_dev <- dev; prev_k <- k
+    }
+    out$blocks[[length(out$blocks) + 1]] <- blk
+    if (sep) break
+  }
+  if (!out$blocks[[length(out$blocks)]]$separation) {
+    hl <- hosmer_lemeshow(y, pf)
+    pred <- as.integer(pf >= cutoff)
+    out$hosmer_lemeshow <- hl
+    out$classification <- list(obs0_pred0 = sum(y == 0 & pred == 0), obs0_pred1 = sum(y == 0 & pred == 1),
+                               obs1_pred0 = sum(y == 1 & pred == 0), obs1_pred1 = sum(y == 1 & pred == 1),
+                               cutoff = cutoff)
+  }
+  out
+}
+
 # ---------------------------------------------------------------- run
 result <- tryCatch({
   # the data file is written by Xmetrica: numbers only, missing values as NA
