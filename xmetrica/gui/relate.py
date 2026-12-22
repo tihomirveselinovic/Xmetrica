@@ -1,4 +1,5 @@
-"""Relationship between categorical variables: the guided panel (step 3) and the Analyze dialog.
+"""Relationships: correlations of numeric or ordinal variables and cross tables of categories.
+The guided panel (step 3, "Relationship") and the dialogs of the Analyze menu.
 
 Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
@@ -6,23 +7,28 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
-                               QListWidget, QListWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
+                               QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QRadioButton, QStackedWidget,
+                               QVBoxLayout, QWidget)
 
 from .. import analyses
 from ..data import Dataset
 
 CATEGORICAL = ("nominal", "ordinal")
+KINDS = [("correlation", "Numeric or ordinal variables", "correlation, e.g. study hours and exam score"),
+         ("crosstab", "Categories", "cross table, e.g. faculty and gender")]
 
 
-def category_list(ds: Dataset | None, measures=CATEGORICAL) -> QListWidget:
-    """Checkable list of all variables (numbers and text); categorical ones first."""
+def category_list(ds: Dataset | None, measures=CATEGORICAL, numeric_only=False) -> QListWidget:
+    """Checkable list of variables; the ones that fit come first, the others greyed."""
     lw = QListWidget()
     lw.setMinimumHeight(90)
     lw.setMaximumHeight(200)
     if ds is None:
         return lw
     for v in sorted(ds.variables, key=lambda v: v.measure not in measures):
+        if numeric_only and v.type != "numeric":
+            continue
         it = QListWidgetItem(f"{v.display_name()}   [{v.measure}]")
         it.setData(Qt.UserRole, v.name)
         it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
@@ -37,16 +43,78 @@ def checked(lw: QListWidget) -> list[str]:
     return [lw.item(i).data(Qt.UserRole) for i in range(lw.count()) if lw.item(i).checkState() == Qt.Checked]
 
 
+def _refill(target: QListWidget, fresh: QListWidget):
+    target.blockSignals(True)
+    target.clear()
+    while fresh.count():
+        target.addItem(fresh.takeItem(0))
+    target.blockSignals(False)
+
+
 class RelatePanel(QWidget):
     changed = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, kinds=None):
         super().__init__(parent)
         self.ds: Dataset | None = None
+        self.kind = None
+        kinds = kinds or [k for k, _, _ in KINDS]
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        f = QFormLayout()
-        f.setContentsMargins(0, 0, 0, 0)
+        self.kind_group = QButtonGroup(self)
+        self.kind_buttons = {}
+        for kid, title, hint in KINDS:
+            if kid not in kinds:
+                continue
+            rb = QRadioButton(f"{title}  -  {hint}")
+            self.kind_group.addButton(rb)
+            self.kind_buttons[kid] = rb
+            rb.toggled.connect(lambda on, k=kid: on and self._set_kind(k))
+            rb.setVisible(len(kinds) > 1)
+            lay.addWidget(rb)
+        self.stack = QStackedWidget()
+        lay.addWidget(self.stack)
+        self.pages = {}
+        # ---- correlation
+        w = QWidget()
+        f = QFormLayout(w)
+        f.setContentsMargins(0, 6, 0, 0)
+        self.cor_vars = category_list(None, ("scale", "ordinal"), numeric_only=True)
+        self.cor_vars.itemChanged.connect(self._cor_vars_changed)
+        f.addRow("Variables:", self.cor_vars)
+        mrow = QHBoxLayout()
+        self.methods = {}
+        for key, text in (("pearson", "Pearson's r"), ("spearman", "Spearman's rho")):
+            cb = QCheckBox(text)
+            cb.setChecked(key == "pearson")
+            cb.toggled.connect(self._method_touched)
+            self.methods[key] = cb
+            mrow.addWidget(cb)
+        mrow.addStretch()
+        f.addRow("Coefficient:", mrow)
+        self._methods_touched = False
+        orow = QHBoxLayout()
+        self.adjust = QComboBox()
+        self.adjust.addItem("Holm", "holm")
+        self.adjust.addItem("Bonferroni", "bonferroni")
+        self.adjust.addItem("none", "none")
+        self.adjust.currentIndexChanged.connect(self.changed)
+        orow.addWidget(QLabel("Adjust p for several tests:"))
+        orow.addWidget(self.adjust)
+        self.missing = QComboBox()
+        self.missing.addItem("pairwise", "pairwise")
+        self.missing.addItem("listwise", "listwise")
+        self.missing.currentIndexChanged.connect(self.changed)
+        orow.addWidget(QLabel("Missing values:"))
+        orow.addWidget(self.missing)
+        orow.addStretch()
+        f.addRow("Options:", orow)
+        self.stack.addWidget(w)
+        self.pages["correlation"] = w
+        # ---- cross table
+        w = QWidget()
+        f = QFormLayout(w)
+        f.setContentsMargins(0, 6, 0, 0)
         self.rows = category_list(None)
         self.rows.itemChanged.connect(lambda _: self.changed.emit())
         f.addRow("Rows:", self.rows)
@@ -66,8 +134,33 @@ class RelatePanel(QWidget):
         opts.addWidget(self.expected)
         opts.addStretch()
         f.addRow("Show:", opts)
-        lay.addLayout(f)
+        self.stack.addWidget(w)
+        self.pages["crosstab"] = w
+        self.kind_buttons[kinds[0]].setChecked(True)
         self._fill()
+
+    # ---- state
+    def _set_kind(self, k):
+        self.kind = k
+        self.stack.setCurrentWidget(self.pages[k])
+        self.changed.emit()
+
+    def _method_touched(self):
+        if not self._filling:
+            self._methods_touched = True
+        self.changed.emit()
+
+    def _cor_vars_changed(self, _item=None):
+        """Spearman is suggested as soon as an ordinal variable is chosen (until the user sets the methods)."""
+        if not self._methods_touched and self.ds is not None:
+            ordinal = any(self.ds.variable(n).measure == "ordinal" for n in checked(self.cor_vars))
+            self._filling = True
+            self.methods["spearman"].setChecked(ordinal)
+            self.methods["pearson"].setChecked(not ordinal)
+            self._filling = False
+        self.changed.emit()
+
+    _filling = False
 
     def set_dataset(self, ds: Dataset | None):
         if ds is self.ds and self.col.count():
@@ -76,12 +169,8 @@ class RelatePanel(QWidget):
         self._fill()
 
     def _fill(self):
-        self.rows.blockSignals(True)
-        self.rows.clear()
-        fresh = category_list(self.ds)
-        while fresh.count():
-            self.rows.addItem(fresh.takeItem(0))
-        self.rows.blockSignals(False)
+        _refill(self.cor_vars, category_list(self.ds, ("scale", "ordinal"), numeric_only=True))
+        _refill(self.rows, category_list(self.ds))
         self.col.blockSignals(True)
         self.col.clear()
         self.col.addItem("choose...", None)
@@ -90,9 +179,18 @@ class RelatePanel(QWidget):
         self.col.blockSignals(False)
         self.changed.emit()
 
+    # ---- result
     def spec(self) -> dict | None:
         if self.ds is None:
             return None
+        if self.kind == "correlation":
+            names = checked(self.cor_vars)
+            methods = [k for k, cb in self.methods.items() if cb.isChecked()]
+            if len(names) < 2 or not methods:
+                return None
+            return analyses.get("correlation").new_spec(
+                {"variables": names},
+                {"methods": methods, "adjust": self.adjust.currentData(), "missing": self.missing.currentData()})
         rows, col = checked(self.rows), self.col.currentData()
         rows = [r for r in rows if r != col]
         if not rows or not col:
@@ -103,22 +201,32 @@ class RelatePanel(QWidget):
              "expected": self.expected.isChecked()})
 
     def summary(self) -> tuple[str, str]:
+        if self.kind == "correlation":
+            n = len(checked(self.cor_vars))
+            if n < 2:
+                return ("Suggested: correlations",
+                        "Tick two or more numeric or ordinal variables; every pair is correlated.")
+            m = n * (n - 1) // 2
+            meth = " and ".join(cb.text() for cb in self.methods.values() if cb.isChecked()) or "no coefficient"
+            return ("Suggested: correlations",
+                    f"{m} correlation(s) with {meth}: N, confidence interval, p and the p adjusted for "
+                    "several tests, a correlation matrix and a sentence for each pair.")
         if self.spec() is None:
             return ("Suggested: cross table and chi-square test",
                     "Tick the row variable(s) and choose the column variable - both should be categories "
-                    "(nominal or ordinal). Correlations of numeric variables come in 0.3.")
+                    "(nominal or ordinal).")
         return ("Suggested: cross table and chi-square test",
                 "Counts and percentages, Pearson's chi-square (Fisher's exact test when expected counts are "
                 "small) and Cramer's V with its confidence interval. Step 4 checks the expected counts.")
 
 
 class RelateDialog(QDialog):
-    def __init__(self, parent, ds: Dataset):
+    def __init__(self, parent, ds: Dataset, kind: str = "crosstab"):
         super().__init__(parent)
-        self.setWindowTitle("Cross table and chi-square test")
+        self.setWindowTitle(dict(correlation="Correlations", crosstab="Cross table and chi-square test")[kind])
         self.resize(640, 480)
         lay = QVBoxLayout(self)
-        self.panel = RelatePanel()
+        self.panel = RelatePanel(kinds=[kind])
         self.panel.set_dataset(ds)
         lay.addWidget(self.panel, 1)
         self.hint = QLabel(self.panel.summary()[1])

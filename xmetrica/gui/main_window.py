@@ -27,8 +27,7 @@ from .widgets import DataModel, VariablePicker, VariablesTable, start_worker, st
 
 log = get_logger()
 STEPS = ["Data", "Variables", "Question", "Check assumptions", "Results", "Report"]
-COMING = {"compare": "ANOVA - coming in 0.3; Mann-Whitney, Wilcoxon - 0.7",
-          "relate": "correlations - coming in 0.3",
+COMING = {"compare": "Mann-Whitney, Wilcoxon, Kruskal-Wallis - coming in 0.7",
           "predict": "linear and logistic regression - coming in 0.4-0.6"}
 
 
@@ -662,6 +661,7 @@ class MainWindow(QMainWindow):
         self._act(a, "Descriptive statistics...", self.free_descriptives)
         self._act(a, "Frequencies...", self.free_frequencies)
         self._act(a, "Cross table and chi-square...", self.free_crosstab)
+        self._act(a, "Correlations...", self.free_correlation)
         cm = a.addMenu("Compare means")
         for kid, title, _hint in KINDS:
             self._act(cm, analyses.get(kid).title + "...", lambda _=False, k=kid: self.free_compare(k))
@@ -763,7 +763,16 @@ class MainWindow(QMainWindow):
         if ds is None:
             QMessageBox.information(self, APP_NAME, "Open a data file first.")
             return
-        dlg = RelateDialog(self, ds)
+        dlg = RelateDialog(self, ds, "crosstab")
+        if dlg.exec():
+            self.run_spec(dlg.panel.spec())
+
+    def free_correlation(self):
+        ds = self.session.dataset
+        if ds is None:
+            QMessageBox.information(self, APP_NAME, "Open a data file first.")
+            return
+        dlg = RelateDialog(self, ds, "correlation")
         if dlg.exec():
             self.run_spec(dlg.panel.spec())
 

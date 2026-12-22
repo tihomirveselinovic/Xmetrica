@@ -80,6 +80,7 @@ def run_gui_selftest() -> tuple[bool, str]:
         w.go(2)
         w.q_cards["relate"].click()
         r = w.relate_panel
+        r.kind_buttons["crosstab"].setChecked(True)
         for i in range(r.rows.count()):
             if r.rows.item(i).data(Qt.UserRole) == "faculty":
                 r.rows.item(i).setCheckState(Qt.Checked)
@@ -101,6 +102,52 @@ def run_gui_selftest() -> tuple[bool, str]:
         c_ok = c_item.result is not None and "Chi-square tests" in w.result_view.toPlainText()
         lines.append(f"guided cross table: {'ok' if c_ok else 'FAILED ' + str(c_item.error)}")
         ok &= c_ok
+        # relationship: correlations through the guided steps
+        w.go(2)
+        w.q_cards["relate"].click()
+        r.kind_buttons["correlation"].setChecked(True)
+        for i in range(r.cor_vars.count()):
+            if r.cor_vars.item(i).data(Qt.UserRole) in ("study_hours", "exam_score"):
+                r.cor_vars.item(i).setCheckState(Qt.Checked)
+        w.go(3)
+        QApplication.processEvents()
+        w.run_button.click()
+        t0 = time.time()
+        while time.time() - t0 < 60:
+            QApplication.processEvents()
+            time.sleep(0.02)
+            if len(w.session.plan) == 5 and (w.session.plan[-1].result or w.session.plan[-1].error):
+                break
+        QApplication.processEvents()
+        k_item = w.session.plan[-1]
+        k_ok = k_item.result is not None and "correlation matrix" in w.result_view.toPlainText()
+        lines.append(f"guided correlations: {'ok' if k_ok else 'FAILED ' + str(k_item.error)}")
+        ok &= k_ok
+        # compare groups: one-way ANOVA through the guided steps
+        w.go(2)
+        w.q_cards["compare"].click()
+        p.kind_buttons["anova_oneway"].setChecked(True)
+        for i in range(p.an_outcomes.count()):
+            if p.an_outcomes.item(i).data(Qt.UserRole) == "exam_score":
+                p.an_outcomes.item(i).setCheckState(Qt.Checked)
+        p.an_group.setCurrentIndex(p.an_group.findData("faculty"))
+        w.go(3)
+        t0 = time.time()
+        while time.time() - t0 < 120 and not w.run_button.isEnabled():
+            QApplication.processEvents()
+            time.sleep(0.02)
+        w.run_button.click()
+        t0 = time.time()
+        while time.time() - t0 < 120:
+            QApplication.processEvents()
+            time.sleep(0.02)
+            if len(w.session.plan) == 6 and (w.session.plan[-1].result or w.session.plan[-1].error):
+                break
+        QApplication.processEvents()
+        a_item = w.session.plan[-1]
+        a_ok = a_item.result is not None and "Games-Howell" in w.result_view.toPlainText()
+        lines.append(f"guided one-way ANOVA: {'ok' if a_ok else 'FAILED ' + str(a_item.error)}")
+        ok &= a_ok
         w.go(5)
         ok &= "were computed" in w.methods_view.toPlainText()
         with tempfile.TemporaryDirectory() as tmp:
@@ -108,7 +155,7 @@ def run_gui_selftest() -> tuple[bool, str]:
             w._save(path)
             w.modified = False
             w.open_project(path)
-            ok &= len(w.session.plan) == 4 and all(i.result is not None for i in w.session.plan)
+            ok &= len(w.session.plan) == 6 and all(i.result is not None for i in w.session.plan)
             lines.append(f"project saved and reopened: {len(w.session.plan)} analyses")
             w.modified = False
     finally:
