@@ -15,7 +15,9 @@ a = Analysis(
         (os.path.join(root, "examples"), "examples"),
         (os.path.join(root, "LICENSE"), "."),
     ],
-    hiddenimports=collect_submodules("pyreadstat") + ["openpyxl", "scipy.stats"],
+    hiddenimports=collect_submodules("pyreadstat") + ["openpyxl", "scipy.stats", "statsmodels.api",
+                                                      "statsmodels.stats.diagnostic", "statsmodels.stats.stattools",
+                                                      "statsmodels.stats.outliers_influence"],
     excludes=["tkinter", "matplotlib", "IPython", "pytest", "PIL", "lxml"],
     noarchive=False,
 )

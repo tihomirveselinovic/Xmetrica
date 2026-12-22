@@ -117,6 +117,13 @@ class AnalysisDef:
         """Roles as the engine sees them (column names in frame())."""
         return spec["roles"]
 
+    script_needs_data = False      # True: script_body(language, spec, ds)
+
+    def roles_for_frame(self, spec: dict, frame) -> dict:
+        """Engine roles for a frame made by frame(); a frame whose columns depend on the data (dummy
+        variables) carries its roles in frame.attrs["engine_roles"]."""
+        return frame.attrs.get("engine_roles") or self.engine_roles(spec)
+
     def check_spec(self, spec: dict, ds: Dataset) -> None:
         errors = self.validate(spec, ds)
         if errors:

@@ -148,6 +148,49 @@ def run_gui_selftest() -> tuple[bool, str]:
         a_ok = a_item.result is not None and "Games-Howell" in w.result_view.toPlainText()
         lines.append(f"guided one-way ANOVA: {'ok' if a_ok else 'FAILED ' + str(a_item.error)}")
         ok &= a_ok
+        # predict: linear regression with two blocks through the guided steps
+        w.go(2)
+        w.q_cards["predict"].click()
+        pp = w.predict_panel
+        pp.outcome.setCurrentIndex(pp.outcome.findData("exam_score"))
+        def tick(lw, names):
+            for i in range(lw.count()):
+                if lw.item(i).data(Qt.UserRole) in names:
+                    lw.item(i).setCheckState(Qt.Checked)
+        tick(pp.lists[0], ("study_hours",))
+        pp.add_block.click()
+        tick(pp.lists[1], ("faculty", "gender"))
+        reg_spec = w.current_spec()
+        w.go(3)
+        t0 = time.time()
+        while time.time() - t0 < 120 and not w.run_button.isEnabled():
+            QApplication.processEvents()
+            time.sleep(0.02)
+        w.run_button.click()
+        t0 = time.time()
+        while time.time() - t0 < 120:
+            QApplication.processEvents()
+            time.sleep(0.02)
+            if len(w.session.plan) == 7 and (w.session.plan[-1].result or w.session.plan[-1].error):
+                break
+        QApplication.processEvents()
+        r_item = w.session.plan[-1]
+        r_ok = (r_item.result is not None and "R2 change" in w.result_view.toPlainText()
+                and reg_spec["options"]["blocks"] == [["study_hours"], ["faculty", "gender"]])
+        lines.append(f"guided linear regression: {'ok' if r_ok else 'FAILED ' + str(r_item.error)}")
+        ok &= r_ok
+        # charts: shown with the regression result and saved as a 300 dpi PNG
+        from .chartimg import save_png
+        png = os.path.join(tempfile.gettempdir(), "xmetrica_selftest_chart.png")
+        c_ok = len(w.shown_charts) >= 3 and save_png(w.shown_charts[0].svg, w.shown_charts[0].width,
+                                                     w.shown_charts[0].height, png)
+        if c_ok:
+            from PySide6.QtGui import QImage
+            img = QImage(png)
+            c_ok = img.width() == round(w.shown_charts[0].width * 300 / 96)
+            os.remove(png)
+        lines.append(f"charts: {'ok (' + str(len(w.shown_charts)) + ' with the regression, PNG at 300 dpi)' if c_ok else 'FAILED'}")
+        ok &= c_ok
         w.go(5)
         ok &= "were computed" in w.methods_view.toPlainText()
         with tempfile.TemporaryDirectory() as tmp:
@@ -155,7 +198,7 @@ def run_gui_selftest() -> tuple[bool, str]:
             w._save(path)
             w.modified = False
             w.open_project(path)
-            ok &= len(w.session.plan) == 6 and all(i.result is not None for i in w.session.plan)
+            ok &= len(w.session.plan) == 7 and all(i.result is not None for i in w.session.plan)
             lines.append(f"project saved and reopened: {len(w.session.plan)} analyses")
             w.modified = False
     finally:

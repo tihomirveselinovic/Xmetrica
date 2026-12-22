@@ -109,7 +109,9 @@ table.apa tr.last td { border-bottom: 1px solid #333; }
 """
 
 
-def render_html(result: dict, *, full_page: bool = True) -> str:
+def render_html(result: dict, *, full_page: bool = True, charts: list | None = None) -> str:
+    """charts: [{"src", "title", "width", "height", "save"}] shown after the tables; src is an image URL
+    (a resource name in the window, a data: URL in a report); save: an optional link to save it."""
     e = html.escape
     parts = [f"<h2>{e(result['title'])}</h2>"]
     eng = result.get("engine", {})
@@ -127,6 +129,10 @@ def render_html(result: dict, *, full_page: bool = True) -> str:
                      + "".join(rows) + "</table>")
         for f in tab.get("footnotes", []):
             parts.append(f"<div class='note'><i>Note.</i> {e(f)}</div>")
+    for c in charts or []:
+        link = f" <a href='{e(c['save'])}'>Save as PNG</a>" if c.get("save") else ""
+        parts.append(f"<p class='chart'><img src='{e(c['src'])}' width='{c['width']}' height='{c['height']}' "
+                     f"alt='{e(c['title'])}'><br><span class='note'>{e(c['title'])}.{link}</span></p>")
     for w in result.get("warnings", []):
         parts.append(f"<p class='warn'>Warning: {e(w)}</p>")
     for n in result.get("notes", []):

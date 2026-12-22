@@ -49,7 +49,7 @@ def make_script(language: str, spec: dict, ds: Dataset) -> str:
         for n, codes in missing.items():
             out.append(f"data[[{_r_str(n)}]][data[[{_r_str(n)}]] %in% c({', '.join(_r_value(c) for c in codes)})] <- NA"
                        "  # missing-value codes")
-        out += ["", a.script_body("r", spec)]
+        out += ["", a.script_body("r", spec, ds) if a.script_needs_data else a.script_body("r", spec)]
         return "\n".join(out)
     if language == "python":
         out = ['"""' + "\n".join(head_lines), "Run it with:  python this_file.py", '"""',
@@ -68,7 +68,7 @@ def make_script(language: str, spec: dict, ds: Dataset) -> str:
             out += ["import pyreadstat", f"data, meta = pyreadstat.read_dta({file!r})"]
         for n, codes in missing.items():
             out.append(f"data[{n!r}] = data[{n!r}].where(~data[{n!r}].isin({list(codes)!r}))  # missing-value codes")
-        out += ["", "", a.script_body("python", spec)]
+        out += ["", "", a.script_body("python", spec, ds) if a.script_needs_data else a.script_body("python", spec)]
         return "\n".join(out)
     raise ValueError(f"Unknown script language: {language}")
 
