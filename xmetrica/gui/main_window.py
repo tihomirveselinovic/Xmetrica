@@ -7,14 +7,15 @@ from __future__ import annotations
 
 import os
 
-from PySide6.QtCore import QSettings, Qt
-from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon, QKeySequence
+from PySide6.QtCore import QSettings, Qt, QUrl
+from PySide6.QtGui import (QAction, QActionGroup, QDesktopServices, QGuiApplication, QIcon, QKeySequence,
+                           QTextDocument)
 from PySide6.QtWidgets import (QButtonGroup, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
                                QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox,
                                QPushButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTableView, QTextBrowser,
                                QTextEdit, QVBoxLayout, QWidget)
 
-from .. import APP_NAME, __version__, analyses, engines, results
+from .. import APP_NAME, __version__, analyses, charts, engines, results
 from ..analyses import QUESTIONS
 from ..applog import get_logger
 from ..core import PlanItem, Session
@@ -22,13 +23,15 @@ from ..data import FILE_FILTER, DataError
 from ..paths import examples_dir, resource_path
 from ..project import EXTENSION, DataFileMissing, ProjectError
 from .compare import KINDS, CompareDialog, ComparePanel
+from .chartimg import save_png, svg_to_image
+from .predict import PredictDialog, PredictPanel
 from .relate import RelateDialog, RelatePanel
 from .widgets import DataModel, VariablePicker, VariablesTable, start_worker, stop_all_workers
 
 log = get_logger()
 STEPS = ["Data", "Variables", "Question", "Check assumptions", "Results", "Report"]
 COMING = {"compare": "Mann-Whitney, Wilcoxon, Kruskal-Wallis - coming in 0.7",
-          "predict": "linear and logistic regression - coming in 0.4-0.6"}
+          "predict": "logistic regression - coming in 0.6"}
 
 
 def page(title: str, lead: str = "") -> tuple[QWidget, QVBoxLayout, QVBoxLayout]:
@@ -275,6 +278,9 @@ class MainWindow(QMainWindow):
         self.relate_panel = RelatePanel()
         self.relate_panel.changed.connect(self._update_suggestion)
         dl.addWidget(self.relate_panel)
+        self.predict_panel = PredictPanel()
+        self.predict_panel.changed.connect(self._update_suggestion)
+        dl.addWidget(self.predict_panel)
         self.suggest = QFrame()
         self.suggest.setObjectName("suggest")
         sl = QVBoxLayout(self.suggest)
@@ -312,14 +318,15 @@ class MainWindow(QMainWindow):
         self.percentile_row.setVisible(qid == "describe")
         self.compare_panel.setVisible(qid == "compare")
         self.relate_panel.setVisible(qid == "relate")
+        self.predict_panel.setVisible(qid == "predict")
         self._refresh_question()
 
     def _refresh_question(self):
         ds = self.session.dataset
         if ds is None or self.question is None:
             return
-        if self.question in ("compare", "relate"):
-            (self.compare_panel if self.question == "compare" else self.relate_panel).set_dataset(ds)
+        if self.question in ("compare", "relate", "predict"):
+            self._panel().set_dataset(ds)
             self._update_suggestion()
             return
         checked = set(self._question_vars()) if self.q_vars.count() else None
@@ -339,6 +346,9 @@ class MainWindow(QMainWindow):
         return [self.q_vars.item(i).data(Qt.UserRole) for i in range(self.q_vars.count())
                 if self.q_vars.item(i).checkState() == Qt.Checked]
 
+    def _panel(self):
+        return {"compare": self.compare_panel, "relate": self.relate_panel, "predict": self.predict_panel}[self.question]
+
     def _describe_split(self) -> tuple[list[str], list[str]]:
         """Ticked variables: (numbers to describe with means, categories to count)."""
         ds = self.session.dataset
@@ -349,8 +359,8 @@ class MainWindow(QMainWindow):
         return nums, cats
 
     def _update_suggestion(self):
-        if self.question in ("compare", "relate"):
-            title, text = (self.compare_panel if self.question == "compare" else self.relate_panel).summary()
+        if self.question in ("compare", "relate", "predict"):
+            title, text = self._panel().summary()
             self.suggest_title.setText(title)
             self.suggest_text.setText(text)
             return
@@ -371,8 +381,8 @@ class MainWindow(QMainWindow):
         if self.question == "compare":
             s = self.compare_panel.spec()
             return [s] if s else []
-        if self.question == "relate":
-            s = self.relate_panel.spec()
+        if self.question in ("relate", "predict"):
+            s = self._panel().spec()
             return [s] if s else []
         if self.question != "describe" or self.session.dataset is None:
             return []
@@ -460,7 +470,9 @@ class MainWindow(QMainWindow):
     def _page_results(self):
         w, lay, footer = page("Results")
         self.result_view = QTextBrowser()
-        self.result_view.setOpenExternalLinks(True)
+        self.result_view.setOpenLinks(False)
+        self.result_view.anchorClicked.connect(self._result_link)
+        self.shown_charts = []
         self.result_view.setMinimumHeight(200)
         lay.addWidget(self.result_view, 1)
         row = QHBoxLayout()
@@ -481,7 +493,19 @@ class MainWindow(QMainWindow):
     def show_item(self, item: PlanItem):
         self.shown_item = item
         if item.result:
-            self.result_view.setHtml(results.render_html(item.result))
+            imgs = []
+            self.shown_charts = []
+            if self.show_charts_action.isChecked():
+                self.shown_charts = charts.charts_for(item.result, item.spec, self.session.dataset)
+                doc = self.result_view.document()
+                ratio = max(1.0, self.devicePixelRatioF())
+                for i, c in enumerate(self.shown_charts):
+                    url = f"chart{id(item)}_{i}.png"
+                    doc.addResource(QTextDocument.ImageResource, QUrl(url), svg_to_image(c.svg, c.width * ratio,
+                                                                                        c.height * ratio, ratio))
+                    imgs.append({"src": url, "title": c.title, "width": c.width, "height": c.height,
+                                 "save": f"xmetrica:savechart/{i}"})
+            self.result_view.setHtml(results.render_html(item.result, charts=imgs))
         else:
             self.result_view.setHtml(f"<p>Not run yet.</p><p>{item.error or ''}</p>")
 
@@ -662,6 +686,7 @@ class MainWindow(QMainWindow):
         self._act(a, "Frequencies...", self.free_frequencies)
         self._act(a, "Cross table and chi-square...", self.free_crosstab)
         self._act(a, "Correlations...", self.free_correlation)
+        self._act(a, "Linear regression...", self.free_regression)
         cm = a.addMenu("Compare means")
         for kid, title, _hint in KINDS:
             self._act(cm, analyses.get(kid).title + "...", lambda _=False, k=kid: self.free_compare(k))
@@ -684,6 +709,10 @@ class MainWindow(QMainWindow):
         self.verify_action.setChecked(self.session.verify)
         self.verify_action.setToolTip("Each analysis is computed twice and the numbers are compared. Takes a little longer.")
         self.verify_action.toggled.connect(self.set_verify)
+        self.show_charts_action = s.addAction("Show charts with the results")
+        self.show_charts_action.setCheckable(True)
+        self.show_charts_action.setChecked(self.settings.value("show_charts", True, type=bool))
+        self.show_charts_action.toggled.connect(self.set_show_charts)
         s.addSeparator()
         self._act(s, "Path to R...", self.choose_rscript)
         h = mb.addMenu("&Help")
@@ -767,6 +796,15 @@ class MainWindow(QMainWindow):
         if dlg.exec():
             self.run_spec(dlg.panel.spec())
 
+    def free_regression(self):
+        ds = self.session.dataset
+        if ds is None:
+            QMessageBox.information(self, APP_NAME, "Open a data file first.")
+            return
+        dlg = PredictDialog(self, ds)
+        if dlg.exec():
+            self.run_spec(dlg.panel.spec())
+
     def free_correlation(self):
         ds = self.session.dataset
         if ds is None:
@@ -816,6 +854,7 @@ class MainWindow(QMainWindow):
         self.q_vars.clear()
         self.compare_panel.set_dataset(ds)
         self.relate_panel.set_dataset(ds)
+        self.predict_panel.set_dataset(ds)
         self._mark_steps()
 
     def new_project(self):
@@ -909,6 +948,33 @@ class MainWindow(QMainWindow):
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
         self.statusBar().showMessage(f"Report written to {path}", 5000)
+
+    def set_show_charts(self, on: bool):
+        self.settings.setValue("show_charts", on)
+        if self.shown_item is not None:
+            self.show_item(self.shown_item)
+
+    def _result_link(self, url: QUrl):
+        if url.scheme() == "xmetrica" and url.path().startswith("savechart/"):
+            self.save_chart(int(url.path().split("/")[1]))
+        elif url.scheme() in ("http", "https", "mailto"):
+            QDesktopServices.openUrl(url)
+
+    def save_chart(self, index: int):
+        if not 0 <= index < len(self.shown_charts):
+            return
+        c = self.shown_charts[index]
+        name = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in c.title)[:60] or "chart"
+        path, _ = QFileDialog.getSaveFileName(self, "Save chart", os.path.join(self._last_dir(), name + ".png"),
+                                              "PNG image (*.png)")
+        if not path:
+            return
+        if not path.lower().endswith(".png"):
+            path += ".png"
+        if save_png(c.svg, c.width, c.height, path):
+            self.statusBar().showMessage(f"Chart saved: {path} (300 dpi)", 5000)
+        else:
+            QMessageBox.warning(self, APP_NAME, f"Could not save {path}.")
 
     def save_script(self):
         item = self.shown_item or (self.session.plan[-1] if self.session.plan else None)
