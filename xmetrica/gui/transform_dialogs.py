@@ -1,0 +1,375 @@
+"""Dialogs for the data transformations: recode, reverse items, compute, scale score, select cases.
+Each dialog returns a step (see xmetrica/transform.py); the session applies it.
+
+Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
+"""
+from __future__ import annotations
+
+import re
+
+import numpy as np
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
+                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+                               QSpinBox, QTableWidget, QVBoxLayout)
+
+from .. import transform as T
+from ..data import Dataset
+
+MEASURES = [("scale", "scale"), ("ordinal", "ordinal"), ("nominal", "nominal")]
+
+
+def _measure_combo(default="scale"):
+    cb = QComboBox()
+    for key, text in MEASURES:
+        cb.addItem(text, key)
+    cb.setCurrentIndex(max(0, cb.findData(default)))
+    return cb
+
+
+def _var_list(ds: Dataset, numeric_only=True, checkable=True):
+    lw = QListWidget()
+    lw.setMinimumHeight(120)
+    for v in ds.variables:
+        if numeric_only and v.type != "numeric":
+            continue
+        it = QListWidgetItem(f"{v.display_name()}   [{v.measure}]")
+        it.setData(Qt.UserRole, v.name)
+        if checkable:
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(Qt.Unchecked)
+        lw.addItem(it)
+    return lw
+
+
+def _checked(lw):
+    return [lw.item(i).data(Qt.UserRole) for i in range(lw.count()) if lw.item(i).checkState() == Qt.Checked]
+
+
+def _number(text):
+    try:
+        f = float(text.replace(",", "."))
+        return int(f) if f.is_integer() else f
+    except ValueError:
+        return None
+
+
+def _fmt(v):
+    if v is None or (isinstance(v, float) and np.isnan(v)):
+        return "missing"
+    return f"{v:g}" if isinstance(v, (int, float)) else str(v)
+
+
+class _StepDialog(QDialog):
+    """Common frame: a form, an error/preview line and OK/Cancel. Subclasses build step()."""
+    title = ""
+
+    def __init__(self, parent, ds: Dataset, help_text: str = ""):
+        super().__init__(parent)
+        self.ds = ds
+        self.setWindowTitle(self.title)
+        self.resize(560, 520)
+        self.lay = QVBoxLayout(self)
+        if help_text:
+            h = QLabel(help_text)
+            h.setWordWrap(True)
+            h.setObjectName("small")
+            self.lay.addWidget(h)
+        self.form = QFormLayout()
+        self.lay.addLayout(self.form)
+        self.preview = QLabel("")
+        self.preview.setWordWrap(True)
+        self.preview.setObjectName("small")
+        self.bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        self.bb.button(QDialogButtonBox.Ok).setText("Add")
+        self.bb.accepted.connect(self._ok)
+        self.bb.rejected.connect(self.reject)
+        self.result_step: dict | None = None
+
+    def finish(self):
+        self.lay.addWidget(self.preview)
+        self.lay.addWidget(self.bb)
+        self.update_preview()
+
+    def step(self) -> dict:
+        raise NotImplementedError
+
+    def update_preview(self, *_):
+        try:
+            st = self.step()
+            new = T.apply_step(st, self.ds)
+            self.preview.setStyleSheet("")
+            self.preview.setText(self.describe(st, new))
+            self.bb.button(QDialogButtonBox.Ok).setEnabled(True)
+        except T.TransformError as e:
+            self.preview.setStyleSheet("color: #b45309;")
+            self.preview.setText(str(e))
+            self.bb.button(QDialogButtonBox.Ok).setEnabled(False)
+
+    def describe(self, st, new: Dataset) -> str:
+        names = T.made_by(st)
+        if not names:
+            return ""
+        parts = []
+        for n in names[:3]:
+            x = new.numeric_column(n)
+            vals = ", ".join(_fmt(v) for v in x.head(6).tolist())
+            parts.append(f"{n}: {int(x.notna().sum())} valid of {len(x)}; first cases: {vals}")
+        return "Preview - " + " | ".join(parts)
+
+    def _ok(self):
+        try:
+            st = self.step()
+            T.apply_step(st, self.ds)
+        except T.TransformError as e:
+            self.preview.setText(str(e))
+            return
+        self.result_step = st
+        self.accept()
+
+
+class RecodeDialog(_StepDialog):
+    title = "Recode values"
+
+    def __init__(self, parent, ds):
+        super().__init__(parent, ds, "Old values: a value (3 or Mostar), a range (1 to 2, lowest to 2, 4 to highest) or "
+                                     "missing. New values: a number or missing. The first rule that fits is used.")
+        self.source = QComboBox()
+        for v in ds.variables:
+            self.source.addItem(v.display_name(), v.name)
+        self.source.currentIndexChanged.connect(self._source_changed)
+        self.form.addRow("Variable:", self.source)
+        self.same = QCheckBox("Change this variable itself")
+        self.same.toggled.connect(self._same_toggled)
+        self.form.addRow("", self.same)
+        self.target = QLineEdit()
+        self.target.textChanged.connect(self.update_preview)
+        self.form.addRow("New variable:", self.target)
+        self.rules = QTableWidget(8, 2)
+        self.rules.setHorizontalHeaderLabels(["Old value(s)", "New value"])
+        self.rules.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.rules.itemChanged.connect(self.update_preview)
+        self.form.addRow("Rules:", self.rules)
+        self.other = QComboBox()
+        self.other.addItem("keep them as they are", "copy")
+        self.other.addItem("set them to missing", "missing")
+        self.other.currentIndexChanged.connect(self.update_preview)
+        self.form.addRow("Other values:", self.other)
+        self.label = QLineEdit()
+        self.label.textChanged.connect(self.update_preview)
+        self.form.addRow("Label:", self.label)
+        self.measure = _measure_combo("ordinal")
+        self.form.addRow("Measured as:", self.measure)
+        self._source_changed()
+        self.finish()
+
+    def _source_changed(self, *_):
+        name = self.source.currentData()
+        if name and not self.same.isChecked():
+            self.target.setText(f"{name}_rec")
+        if name:
+            self.measure.setCurrentIndex(max(0, self.measure.findData(self.ds.variable(name).measure)))
+        self.update_preview()
+
+    def _same_toggled(self, on):
+        self.target.setEnabled(not on)
+        self.target.setText(self.source.currentData() if on else f"{self.source.currentData()}_rec")
+
+    def _parse_old(self, text):
+        t = text.strip()
+        if not t:
+            return None
+        if t.lower() in ("missing", "sysmis", "na"):
+            return {"missing": True}
+        m = re.match(r"^\s*(lowest|lo|-?[\d.,]+)\s+(?:to|thru|-)\s+(highest|hi|-?[\d.,]+)\s*$", t, re.I)
+        if m:
+            lo = None if m.group(1).lower() in ("lowest", "lo") else _number(m.group(1))
+            hi = None if m.group(2).lower() in ("highest", "hi") else _number(m.group(2))
+            if (lo is None and m.group(1).lower() not in ("lowest", "lo")) or \
+                    (hi is None and m.group(2).lower() not in ("highest", "hi")):
+                raise T.TransformError(f"'{t}' is not a range of numbers.")
+            return {"range": [lo, hi]}
+        n = _number(t)
+        return {"value": n if n is not None else t}
+
+    def step(self):
+        rules = []
+        for r in range(self.rules.rowCount()):
+            old_item, new_item = self.rules.item(r, 0), self.rules.item(r, 1)
+            old = self._parse_old(old_item.text() if old_item else "")
+            if old is None:
+                continue
+            nt = (new_item.text().strip() if new_item else "")
+            if nt.lower() in ("missing", "sysmis", "na"):
+                new = None
+            else:
+                new = _number(nt)
+                if new is None:
+                    raise T.TransformError(f"Rule {r + 1}: the new value must be a number or 'missing'.")
+            rules.append({"old": old, "new": new})
+        st = {"type": "recode", "source": self.source.currentData(), "target": self.target.text().strip(),
+              "rules": rules, "else": self.other.currentData(), "measure": self.measure.currentData()}
+        if self.label.text().strip():
+            st["label"] = self.label.text().strip()
+        return st
+
+
+class ReverseDialog(_StepDialog):
+    title = "Reverse items"
+
+    def __init__(self, parent, ds):
+        super().__init__(parent, ds, "For negatively worded items: new value = lowest + highest - old value "
+                                     "(on a 1-5 scale 1 becomes 5, 2 becomes 4).")
+        self.items = _var_list(ds)
+        self.items.itemChanged.connect(self._items_changed)
+        self.form.addRow("Items:", self.items)
+        row = QHBoxLayout()
+        self.lo, self.hi = QDoubleSpinBox(), QDoubleSpinBox()
+        for sb, v in ((self.lo, 1), (self.hi, 5)):
+            sb.setRange(-1e6, 1e6)
+            sb.setDecimals(0)
+            sb.setValue(v)
+            sb.valueChanged.connect(self.update_preview)
+        row.addWidget(QLabel("lowest"))
+        row.addWidget(self.lo)
+        row.addWidget(QLabel("highest"))
+        row.addWidget(self.hi)
+        row.addStretch()
+        self.form.addRow("Possible values:", row)
+        self.suffix = QLineEdit("_r")
+        self.suffix.textChanged.connect(self.update_preview)
+        self.form.addRow("New names end with:", self.suffix)
+        self.replace = QCheckBox("Change the items themselves (no new variables)")
+        self.replace.toggled.connect(lambda on: (self.suffix.setEnabled(not on), self.update_preview()))
+        self.form.addRow("", self.replace)
+        self.finish()
+
+    def _items_changed(self, *_):
+        names = _checked(self.items)
+        if names:
+            vals = np.concatenate([self.ds.numeric_column(n).dropna().to_numpy() for n in names])
+            if len(vals):
+                self.lo.setValue(float(np.min(vals)))
+                self.hi.setValue(float(np.max(vals)))
+        self.update_preview()
+
+    def step(self):
+        return {"type": "reverse", "variables": _checked(self.items), "min": _number(str(self.lo.value())),
+                "max": _number(str(self.hi.value())), "suffix": "" if self.replace.isChecked() else self.suffix.text().strip()}
+
+
+class ComputeDialog(_StepDialog):
+    title = "Compute a variable"
+
+    def __init__(self, parent, ds):
+        super().__init__(parent, ds, "Write a formula with variable names, numbers, + - * / ^, comparisons "
+                                     "(== != < <= > >=, and, or, not) and the functions abs, sqrt, exp, log, log10, "
+                                     "round(x, digits), min, max, mean, sum (across values of a case), z (standard "
+                                     "scores) and missing(x). Double-click a variable to insert it. A missing value "
+                                     "gives a missing result.")
+        self.target = QLineEdit()
+        self.target.textChanged.connect(self.update_preview)
+        self.form.addRow("New variable:", self.target)
+        self.expr = QLineEdit()
+        self.expr.setPlaceholderText("e.g. (q1 + q2 + q3) / 3")
+        self.expr.textChanged.connect(self.update_preview)
+        self.form.addRow("Formula:", self.expr)
+        self.vars = _var_list(ds, numeric_only=False, checkable=False)
+        self.vars.itemDoubleClicked.connect(self._insert)
+        self.form.addRow("Variables:", self.vars)
+        self.label = QLineEdit()
+        self.form.addRow("Label:", self.label)
+        self.measure = _measure_combo("scale")
+        self.form.addRow("Measured as:", self.measure)
+        self.finish()
+
+    def _insert(self, item):
+        name = item.data(Qt.UserRole)
+        token = name if T.NAME_RE.match(name) else f'v("{name}")'
+        self.expr.insert(token)
+        self.expr.setFocus()
+
+    def step(self):
+        st = {"type": "compute", "target": self.target.text().strip(), "expression": self.expr.text().strip(),
+              "measure": self.measure.currentData()}
+        if self.label.text().strip():
+            st["label"] = self.label.text().strip()
+        return st
+
+
+class ScaleDialog(_StepDialog):
+    title = "Scale score"
+
+    def __init__(self, parent, ds):
+        super().__init__(parent, ds, "The score of each case is the mean of the items it answered, if it answered "
+                                     "at least the given number of items; the sum is that mean times the number of "
+                                     "items. Reverse negatively worded items first.")
+        self.target = QLineEdit()
+        self.target.textChanged.connect(self.update_preview)
+        self.form.addRow("New variable:", self.target)
+        self.items = _var_list(ds)
+        self.items.itemChanged.connect(self._items_changed)
+        self.form.addRow("Items:", self.items)
+        self.method = QComboBox()
+        self.method.addItem("mean of the items", "mean")
+        self.method.addItem("sum of the items", "sum")
+        self.method.currentIndexChanged.connect(self.update_preview)
+        self.form.addRow("Score:", self.method)
+        self.min_items = QSpinBox()
+        self.min_items.setRange(1, 1)
+        self.min_items.valueChanged.connect(self.update_preview)
+        self.form.addRow("At least answered:", self.min_items)
+        self.label = QLineEdit()
+        self.form.addRow("Label:", self.label)
+        self.alpha = QLabel("")
+        self.form.addRow("Reliability:", self.alpha)
+        self.finish()
+
+    def _items_changed(self, *_):
+        k = len(_checked(self.items))
+        old_max = self.min_items.maximum()
+        self.min_items.setRange(1, max(1, k))
+        if self.min_items.value() == old_max or self.min_items.value() > k:
+            self.min_items.setValue(max(1, k))
+        a, n = T.cronbach_alpha(self.ds, _checked(self.items)) if k >= 2 else (None, 0)
+        self.alpha.setText(f"Cronbach's alpha = {a:.3f} (N = {n} cases with all items)" if a is not None
+                           else "Cronbach's alpha needs at least two items with values.")
+        self.update_preview()
+
+    def step(self):
+        st = {"type": "scale", "target": self.target.text().strip(), "items": _checked(self.items),
+              "method": self.method.currentData(), "min_items": self.min_items.value(), "measure": "scale"}
+        if self.label.text().strip():
+            st["label"] = self.label.text().strip()
+        return st
+
+
+class SelectDialog(_StepDialog):
+    title = "Select cases"
+
+    def __init__(self, parent, ds):
+        super().__init__(parent, ds, "Only the cases for which the condition is true are used, from now on "
+                                     "(cases where it is missing are left out). Examples: faculty == 2,  "
+                                     "age >= 20 and gender == 1,  city != \"Mostar\". The results say which "
+                                     "cases were selected.")
+        self.expr = QLineEdit()
+        self.expr.textChanged.connect(self.update_preview)
+        self.form.addRow("Condition:", self.expr)
+        self.vars = _var_list(ds, numeric_only=False, checkable=False)
+        self.vars.itemDoubleClicked.connect(
+            lambda it: (self.expr.insert(it.data(Qt.UserRole) if T.NAME_RE.match(it.data(Qt.UserRole))
+                                         else f'v("{it.data(Qt.UserRole)}")'), self.expr.setFocus()))
+        self.form.addRow("Variables:", self.vars)
+        self.finish()
+
+    def step(self):
+        return {"type": "filter", "expression": self.expr.text().strip()}
+
+    def describe(self, st, new):
+        return f"{new.n_cases} of {self.ds.n_cases} cases are selected."
+
+
+DIALOGS = {"recode": RecodeDialog, "reverse": ReverseDialog, "compute": ComputeDialog, "scale": ScaleDialog,
+           "filter": SelectDialog}
+TITLES = {"recode": "Recode values...", "reverse": "Reverse items...", "compute": "Compute a variable...",
+          "scale": "Scale score...", "filter": "Select cases..."}

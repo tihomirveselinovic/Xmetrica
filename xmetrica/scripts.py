@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import date
 
 from . import __version__
-from . import analyses
+from . import analyses, transform
 from .data import Dataset
 
 LANGUAGES = {"r": ("R", ".R"), "python": ("Python", ".py")}
@@ -27,8 +27,16 @@ def make_script(language: str, spec: dict, ds: Dataset) -> str:
     file = src.get("file", "data.csv")
     fmt = src.get("format", "csv")
     opts = src.get("options", {})
-    missing = {n: ds.variable(n).missing_values for n in a.columns(spec)
+    steps = ds.source.get("steps") or []
+    made, needed = set(), []
+    for st in steps:
+        needed += [n for n in transform.uses(st) if n not in made]
+        made.update(transform.made_by(st))
+    needed += [n for n in a.columns(spec) if n not in made]
+    missing = {n: ds.variable(n).missing_values for n in dict.fromkeys(needed)
                if n in ds and ds.variable(n).missing_values}
+    after = {n: ds.variable(n).missing_values for n in a.columns(spec)
+             if n in made and n in ds and ds.variable(n).missing_values}
     head_lines = [f"{a.title} - script made by Xmetrica {__version__} on {date.today().isoformat()}",
                   "It gives the same numbers as Xmetrica without the program."]
     if language == "r":
@@ -49,6 +57,11 @@ def make_script(language: str, spec: dict, ds: Dataset) -> str:
         for n, codes in missing.items():
             out.append(f"data[[{_r_str(n)}]][data[[{_r_str(n)}]] %in% c({', '.join(_r_value(c) for c in codes)})] <- NA"
                        "  # missing-value codes")
+        if steps:
+            out += ["", "# ---- transformations made in Xmetrica (the data file itself is not changed)"]
+            out += transform.script_r(steps)
+            for n, codes in after.items():
+                out.append(f"data[[{_r_str(n)}]][data[[{_r_str(n)}]] %in% c({', '.join(_r_value(c) for c in codes)})] <- NA")
         out += ["", a.script_body("r", spec, ds) if a.script_needs_data else a.script_body("r", spec)]
         return "\n".join(out)
     if language == "python":
@@ -68,6 +81,11 @@ def make_script(language: str, spec: dict, ds: Dataset) -> str:
             out += ["import pyreadstat", f"data, meta = pyreadstat.read_dta({file!r})"]
         for n, codes in missing.items():
             out.append(f"data[{n!r}] = data[{n!r}].where(~data[{n!r}].isin({list(codes)!r}))  # missing-value codes")
+        if steps:
+            out += ["", "", "# ---- transformations made in Xmetrica (the data file itself is not changed)"]
+            out += transform.script_python(steps)
+            for n, codes in after.items():
+                out.append(f"data[{n!r}] = data[{n!r}].where(~data[{n!r}].isin({list(codes)!r}))")
         out += ["", "", a.script_body("python", spec, ds) if a.script_needs_data else a.script_body("python", spec)]
         return "\n".join(out)
     raise ValueError(f"Unknown script language: {language}")
