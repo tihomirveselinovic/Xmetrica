@@ -73,3 +73,35 @@ below 1, for tables of any size. The Python engine uses the network algorithm (M
 the R engine uses R's `fisher.test`. When a table is too large for an exact computation, the test is
 not reported and the result says so. Cramér's V = sqrt(X² / (N (k - 1))), k = the smaller number of rows
 or columns; its confidence interval inverts the noncentral chi-square distribution (Smithson, 2003).
+
+## Correlations (0.3)
+
+| Check | Result |
+|---|---|
+| Hollander & Wolfe (1973, p. 187), the example of R's `cor.test` help page: r = .5711816, t = 1.8411, df = 7, p = .1082, 95% CI [-.1497426, .8955795]; Spearman's rho = .6 | both engines agree with every published digit |
+| r², t² and Spearman's rho with tied values (mean ranks) in exact rational arithmetic | agreement to 1e-14 (r²), 1e-12 (t²) |
+| Fisher-z confidence intervals recomputed by hand (Pearson SE 1/sqrt(n-3); Spearman SE sqrt((1 + rho²/2)/(n-3)), Bonett & Wright, 2000), 90% level | agreement to 1e-12 |
+| Holm and Bonferroni adjustment against R's `p.adjust` | exact |
+| R = Python: ties, missing values (pairwise and listwise), a constant variable, a perfect correlation, all adjustment methods | agreement to 1e-12 (1e-9 for the interval limits) |
+| Scripts with R's `cor.test` / `p.adjust` and SciPy's `pearsonr` / `spearmanr` reproduce the engine numbers | agreement to 1e-9 |
+
+The p-value of Spearman's rho uses the t approximation (as R's `cor.test(exact = FALSE)`), also for
+small samples, so that it is defined with ties. p-values are adjusted for the number of correlations
+in the matrix with Holm's method by default (Bonferroni or none on request); unadjusted p-values are
+shown as well.
+
+## One-way ANOVA (0.3)
+
+| Check | Result |
+|---|---|
+| Dobson's (1983) plant growth data (R's `PlantGrowth`): classic F(2, 27) = 4.846, p = .01591; Welch's F = 5.181, df = (2, 17.128), p = .01739; Tukey comparisons with intervals as R's `TukeyHSD`; Games-Howell p = .475, .113, .0237 | both engines agree with every published digit |
+| Sums of squares, F, Welch's F and df, eta² and omega² in exact rational arithmetic (four unequal groups) | agreement to 1e-12 |
+| Limits of eta² and omega²: the noncentral F distribution at those limits computed with 40 digits (mpmath) must give 0.975 and 0.025 | agreement to 1e-8 |
+| Studentized range: for two means P(Q >= q) = 2 P(T >= q / sqrt(2)), checked down to p = 1e-100; for more means the direct integral equals SciPy's value | agreement to 1e-9 |
+| R = Python: text groups, chosen groups in a chosen order, a group with one case (Welch not defined, classic F and Tukey still computed), missing values, a constant outcome, 90% level, very small post hoc p-values | agreement to 1e-8 (1e-7 for post hoc p-values and intervals, 1e-6 for effect-size limits) |
+| Scripts with R's `oneway.test` / `aov` / `TukeyHSD` and SciPy's `f_oneway` / `tukey_hsd` reproduce the engine numbers | agreement to 1e-9 (F, p); 1e-7 (post hoc p) |
+
+Post hoc p-values use the studentized range distribution. Where its upper tail is below 0.001, both
+engines integrate it directly (the usual 1 - cdf loses its digits there), so that very small p-values
+keep their relative accuracy. R's `ptukey` is accurate to about eight digits and R's `qtukey` to about
+four, so the R engine finds the quantiles for the post hoc intervals by root finding on `ptukey`.

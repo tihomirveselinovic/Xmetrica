@@ -118,3 +118,28 @@ A UTF-8 JSON file.
 | `percentages` | list of `row`, `column`, `total` | `["row"]` |
 | `expected` | show expected counts: `true` or `false` | `false` |
 | `ci_level` | confidence level of Cramér's V, between 0.5 and 1 | `0.95` |
+
+### correlation (version 1)
+
+| Role | Variables |
+|---|---|
+| `variables` | Two or more numeric variables (scale or ordinal); every pair is correlated |
+
+| Option | Values | Default |
+|---|---|---|
+| `methods` | list of `pearson`, `spearman` | `["pearson"]` |
+| `adjust` | `holm`, `bonferroni` or `none` (p-values adjusted for the number of correlations) | `holm` |
+| `missing` | `pairwise` or `listwise` | `pairwise` |
+| `ci_level` | between 0.5 and 1 | `0.95` |
+
+### anova_oneway (version 1)
+
+| Role | Variables |
+|---|---|
+| `outcomes` | One or more numeric variables |
+| `group` | Exactly one grouping variable (numbers or text) |
+
+| Option | Values | Default |
+|---|---|---|
+| `groups` | the groups compared, in this order, e.g. `[1, 2, 3]` or `["a", "c"]`; `null` = all groups | `null` |
+| `ci_level` | between 0.5 and 1 (effect sizes and post hoc intervals) | `0.95` |

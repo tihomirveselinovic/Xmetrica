@@ -11,7 +11,9 @@ Written by `python -m xmetrica.catalog` from the definitions in the program; do 
 | One-sample t-test | Compare groups | yes | yes | yes | 0.2 |
 | Independent-samples t-test | Compare groups | yes | yes | yes | 0.2 |
 | Paired-samples t-test | Compare groups | yes | yes | yes | 0.2 |
+| One-way ANOVA | Compare groups | yes | yes | yes | 0.3 |
 | Cross table and chi-square test | Relationship | yes | yes | yes | 0.2 |
+| Correlations | Relationship | yes | yes | yes | 0.3 |
 
 ## Descriptive statistics (`descriptives`)
 
@@ -222,6 +224,59 @@ Compares two measurements of the same cases (before and after, two conditions).
 
 **Specification:** roles `first` (First measurement), `second` (Second measurement); options `alternative` = 'two-sided', `ci_level` = 0.95.
 
+## One-way ANOVA (`anova_oneway`)
+
+Compares the means of two or more independent groups (e.g. three faculties).
+
+**Hypotheses**
+
+- H0: all population means are equal.
+- H1: at least two means differ.
+
+**Assumptions**
+
+- Independent observations within and between groups (design, not checked).
+- Approximately normal values in each group; checked with Shapiro-Wilk per group. With 30 or more cases per group the test is robust to non-normality.
+- Equal variances only for the classic F and Tukey's test; Welch's F (the default) and the Games-Howell test do not need it. Levene's test is shown for information.
+
+**Reported**
+
+- n, M, SD, SE per group
+- Welch's F (default) and the classic F with sums of squares: F, df, p
+- Levene's test
+- post hoc: Games-Howell (default) and Tukey-Kramer: mean difference, confidence interval, adjusted p
+
+**Interpretation**
+
+- The Welch result and the Games-Howell comparisons are used in the plain-words text and the methods text.
+- Significant when p < .05.
+- omega^2 < .01 negligible, < .06 small, < .14 medium, otherwise large (Cohen, 1988).
+
+**Validation**
+
+- Dobson's (1983) plant growth data (R's PlantGrowth): published classic F, Welch's F and Tukey's comparisons; Games-Howell as published
+- exact rational arithmetic for the sums of squares, F and Welch's F and df
+- effect-size limits checked with a 40-digit noncentral F (mpmath)
+- Tukey p-values and quantiles: R's ptukey = SciPy's studentized_range
+- R = Python on edge cases (missing values, a group with one case, unequal groups, text groups, chosen groups)
+- scripts using R's oneway.test / TukeyHSD and SciPy's f_oneway / tukey_hsd reproduce the numbers
+
+**References**
+
+- Welch, B. L. (1951). Biometrika, 38, 330-336.
+- Games, P. A., & Howell, J. F. (1976). Journal of Educational Statistics, 1, 113-125.
+- Kramer, C. Y. (1956). Biometrics, 12, 307-310.
+- Steiger, J. H. (2004). Psychological Methods, 9, 164-182.
+- Delacre, M., Leys, C., Mora, Y. L., & Lakens, D. (2019). Taking parametric assumptions seriously. International Review of Social Psychology, 32(1).
+
+**Effect size:** eta squared and omega squared (less biased), with confidence intervals from the noncentral F distribution.
+
+**Intervals:** Confidence level 95% by default (option ci_level); post hoc intervals are family-wise (studentized range).
+
+**Missing values:** Cases with a missing outcome or group are left out, outcome by outcome.
+
+**Specification:** roles `outcomes` (Outcome variables), `group` (Grouping variable); options `groups` = None, `ci_level` = 0.95.
+
 ## Cross table and chi-square test (`crosstab`)
 
 Shows how two categorical variables go together and tests whether they are related.
@@ -268,3 +323,51 @@ Shows how two categorical variables go together and tests whether they are relat
 **Missing values:** Cases with a missing value in either variable are left out.
 
 **Specification:** roles `rows` (Rows), `columns` (Columns); options `percentages` = ['row'], `expected` = False, `ci_level` = 0.95.
+
+## Correlations (`correlation`)
+
+Measures how strongly two numeric or ordinal variables go together, for every pair of the chosen variables.
+
+**Hypotheses**
+
+- H0: the population correlation is 0.
+- H1: it is not 0 (two-sided).
+
+**Assumptions**
+
+- Independent observations (design, not checked).
+- Pearson: a linear relationship and no strong outliers; the p-value and interval assume approximately normal variables. Spearman needs only a monotonic relationship and suits ordinal variables. Xmetrica suggests Spearman when a variable is ordinal or clearly not normal.
+
+**Reported**
+
+- r (or rho), N, two-sided p
+- p adjusted for the number of correlations (Holm by default; Bonferroni or none on request)
+- correlation matrix with stars
+
+**Interpretation**
+
+- Significant when the adjusted p < .05.
+- |r| < .10 negligible, < .30 small, < .50 medium, otherwise large (Cohen, 1988).
+
+**Validation**
+
+- published values (Pearson: Fisher's iris data; Spearman: a textbook example)
+- exact rational arithmetic for r, rho and t
+- R = Python on edge cases (ties, missing values, constant variable, perfect correlation, listwise and pairwise)
+- Holm and Bonferroni against R's p.adjust
+- scripts using R's cor.test and SciPy's pearsonr / spearmanr reproduce the numbers
+
+**References**
+
+- Cohen, J. (1988). Statistical power analysis for the behavioral sciences (2nd ed.).
+- Fisher, R. A. (1921). Metron, 1, 3-32.
+- Bonett, D. G., & Wright, T. A. (2000). Psychometrika, 65, 23-28.
+- Holm, S. (1979). Scandinavian Journal of Statistics, 6, 65-70.
+
+**Effect size:** The correlation itself, with a confidence interval from Fisher's z (Spearman: Bonett & Wright's standard error).
+
+**Intervals:** Confidence level 95% by default (option ci_level).
+
+**Missing values:** Pairwise by default: each correlation uses the cases with both values. Option listwise: only cases with all chosen variables.
+
+**Specification:** roles `variables` (Variables); options `methods` = ['pearson'], `adjust` = 'holm', `missing` = 'pairwise', `ci_level` = 0.95.
