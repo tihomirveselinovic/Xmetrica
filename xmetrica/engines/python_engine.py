@@ -39,6 +39,7 @@ def _descriptives(frame: pd.DataFrame, options: dict, roles: dict) -> dict:
 
 
 ANALYSES = {"descriptives": _descriptives}
+NEEDS_STATSMODELS = {"regression_linear"}
 
 
 class PythonEngine(Engine):
@@ -49,12 +50,22 @@ class PythonEngine(Engine):
         return True, "Built in."
 
     def supports(self, analysis_id):
+        if analysis_id in NEEDS_STATSMODELS:
+            try:
+                import statsmodels  # noqa: F401
+            except ImportError:
+                return False
         return analysis_id in ANALYSES
 
     def info(self):
         import scipy
+        try:
+            import statsmodels
+            sm = f", statsmodels {statsmodels.__version__}"
+        except ImportError:
+            sm = ""
         return {"name": self.name,
-                "label": f"Python {platform.python_version()} (NumPy {np.__version__}, SciPy {scipy.__version__})",
+                "label": f"Python {platform.python_version()} (NumPy {np.__version__}, SciPy {scipy.__version__}{sm})",
                 "version": platform.python_version()}
 
     def run(self, analysis_id, frame, options, roles, cancel=None):
@@ -664,3 +675,90 @@ def _anova_oneway(frame, options, roles):
 
 
 ANALYSES.update({"anova_oneway": _anova_oneway})
+
+
+# ---------------------------------------------------------------- linear regression (statsmodels)
+def _ols_block(y, X, cols, level, robust):
+    """One (cumulative) model: fit, coefficients with VIF and standardized betas."""
+    import statsmodels.api as sm
+    from statsmodels.stats.outliers_influence import variance_inflation_factor
+    from scipy import stats
+    fit = sm.OLS(y, X).fit()
+    n, p = X.shape
+    q = stats.t.ppf(0.5 + level / 2, n - p)
+    sy = y.std(ddof=1)
+    coefs = []
+    hc3 = fit.HC3_se if robust else None
+    for j, name in enumerate(["(Intercept)"] + cols):
+        b, se = float(fit.params[j]), float(fit.bse[j])
+        c = {"term": name, "b": b, "se": se, "t": b / se, "p": 2 * stats.t.sf(abs(b / se), n - p),
+             "ci_low": b - q * se, "ci_high": b + q * se}
+        if j > 0:
+            c["beta"] = b * X[:, j].std(ddof=1) / sy
+            c["vif"] = float(variance_inflation_factor(X, j)) if p > 2 else 1.0
+        if robust:
+            r = float(hc3[j])
+            c.update({"se_hc3": r, "t_hc3": b / r, "p_hc3": 2 * stats.t.sf(abs(b / r), n - p),
+                      "ci_low_hc3": b - q * r, "ci_high_hc3": b + q * r})
+        coefs.append({k: (v if k == "term" else clean(v)) for k, v in c.items()})
+    return fit, coefs
+
+
+def _regression(frame, options, roles):
+    import statsmodels.api as sm
+    from statsmodels.stats.diagnostic import het_breuschpagan
+    from statsmodels.stats.stattools import durbin_watson
+    from scipy import stats
+    level = float(options.get("ci_level", 0.95))
+    robust = bool(options.get("robust", False))
+    ycol = roles["outcome"][0]
+    blocks = [list(b) for b in roles["blocks"]]
+    allx = [c for b in blocks for c in b]
+    data = frame[[ycol] + allx].dropna()
+    n = len(data)
+    y = data[ycol].to_numpy(float)
+    out = {"n": n, "excluded": int(len(frame) - n), "blocks": []}
+    if n < len(allx) + 2:
+        raise ValueError(f"only {n} complete cases for {len(allx)} predictors; at least {len(allx) + 2} are needed")
+    sst = float(((y - y.mean()) ** 2).sum())
+    if sst == 0:
+        raise ValueError("the outcome has the same value for every case")
+    prev_r2, prev_k = 0.0, 0
+    cols = []
+    for b in blocks:
+        cols = cols + b
+        X = sm.add_constant(data[cols].to_numpy(float), has_constant="add")
+        if np.linalg.matrix_rank(X) < X.shape[1]:
+            raise ValueError("the predictors are perfectly collinear (one is a combination of the others)")
+        fit, coefs = _ols_block(y, X, cols, level, robust)
+        k = len(cols)
+        df2 = n - k - 1
+        r2 = float(fit.rsquared)
+        dr2 = r2 - prev_r2
+        fch = (dr2 / (k - prev_k)) / ((1 - r2) / df2) if r2 < 1 else None
+        blk = {"k": k, "r2": r2, "adj_r2": float(fit.rsquared_adj), "f": float(fit.fvalue), "df1": k, "df2": df2,
+               "p": float(fit.f_pvalue), "se_estimate": float(np.sqrt(fit.mse_resid)),
+               "r2_change": dr2, "f_change": fch, "df1_change": k - prev_k, "df2_change": df2,
+               "p_change": None if fch is None else stats.f.sf(fch, k - prev_k, df2),
+               "coefficients": coefs}
+        out["blocks"].append({kk: (v if kk == "coefficients" else clean(v)) for kk, v in blk.items()})
+        prev_r2, prev_k = r2, k
+    # diagnostics of the final model
+    infl = fit.get_influence()
+    resid = np.asarray(fit.resid, float)
+    cooks = np.asarray(infl.cooks_distance[0], float)
+    std = np.asarray(infl.resid_studentized_internal, float)
+    lev = np.asarray(infl.hat_matrix_diag, float)
+    sw, sp = _shapiro(resid)
+    lm, lmp, _, _ = het_breuschpagan(resid, X, robust=True)
+    out["diagnostics"] = {k: clean(v) for k, v in {
+        "shapiro_w": sw, "shapiro_p": sp, "bp_lm": lm, "bp_df": X.shape[1] - 1, "bp_p": lmp,
+        "dw": durbin_watson(resid), "cooks_max": cooks.max(), "n_cooks_large": int((cooks > 4 / n).sum()),
+        "n_std_resid_large": int((np.abs(std) > 3).sum()), "leverage_max": lev.max()}.items()}
+    out["cases"] = {"fitted": [clean(v) for v in fit.fittedvalues], "resid": [clean(v) for v in resid],
+                    "std_resid": [clean(v) for v in std], "cooks": [clean(v) for v in cooks],
+                    "leverage": [clean(v) for v in lev]}
+    return out
+
+
+ANALYSES.update({"regression_linear": _regression})

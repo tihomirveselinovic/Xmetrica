@@ -421,6 +421,76 @@ analysis_anova_oneway <- function(data, options, roles) {
   list(tests = tests)
 }
 
+# ---------------------------------------------------------------- linear regression (base R)
+analysis_regression_linear <- function(data, options, roles) {
+  level <- opt_level(options)
+  robust <- isTRUE(options$robust)
+  ycol <- unlist(roles$outcome)[1]
+  blocks <- lapply(roles$blocks, unlist)
+  allx <- unlist(blocks)
+  d <- data[stats::complete.cases(data[, c(ycol, allx), drop = FALSE]), c(ycol, allx), drop = FALSE]
+  n <- nrow(d); y <- d[[ycol]]
+  if (n < length(allx) + 2) stop(sprintf("only %d complete cases for %d predictors; at least %d are needed",
+                                         n, length(allx), length(allx) + 2))
+  if (sum((y - mean(y))^2) == 0) stop("the outcome has the same value for every case")
+  out <- list(n = n, excluded = nrow(data) - n, blocks = list())
+  prev_r2 <- 0; prev_k <- 0; cols <- character(0)
+  for (b in blocks) {
+    cols <- c(cols, b)
+    X <- cbind(1, as.matrix(d[, cols, drop = FALSE]))
+    if (qr(X)$rank < ncol(X)) stop("the predictors are perfectly collinear (one is a combination of the others)")
+    fit <- stats::lm.fit(X, y)
+    k <- length(cols); df2 <- n - k - 1
+    e <- fit$residuals; sse <- sum(e^2); sst <- sum((y - mean(y))^2)
+    r2 <- 1 - sse / sst; mse <- sse / df2
+    XtXi <- chol2inv(qr.R(fit$qr))[order(fit$qr$pivot), order(fit$qr$pivot)]
+    bhat <- fit$coefficients
+    se <- sqrt(diag(XtXi) * mse)
+    q <- qt(0.5 + level / 2, df2)
+    h <- rowSums((X %*% XtXi) * X)
+    if (robust) {
+      meat <- t(X) %*% (X * (e^2 / (1 - h)^2))
+      se3 <- sqrt(diag(XtXi %*% meat %*% XtXi))
+    }
+    R <- if (k > 1) stats::cor(d[, cols, drop = FALSE]) else NULL
+    vif <- if (k > 1) diag(solve(R)) else 1
+    terms <- c("(Intercept)", cols)
+    coefs <- lapply(seq_along(terms), function(j) {
+      c0 <- list(term = terms[j], b = unname(bhat[j]), se = se[j], t = bhat[j] / se[j],
+                 p = 2 * pt(abs(bhat[j] / se[j]), df2, lower.tail = FALSE),
+                 ci_low = bhat[j] - q * se[j], ci_high = bhat[j] + q * se[j])
+      if (j > 1) c0 <- c(c0, list(beta = unname(bhat[j]) * sd(X[, j]) / sd(y), vif = unname(vif[j - 1])))
+      if (robust) c0 <- c(c0, list(se_hc3 = se3[j], t_hc3 = bhat[j] / se3[j],
+                                   p_hc3 = 2 * pt(abs(bhat[j] / se3[j]), df2, lower.tail = FALSE),
+                                   ci_low_hc3 = bhat[j] - q * se3[j], ci_high_hc3 = bhat[j] + q * se3[j]))
+      lapply(c0, unname)
+    })
+    f <- (r2 / k) / ((1 - r2) / df2)
+    dr2 <- r2 - prev_r2
+    fch <- if (r2 < 1) (dr2 / (k - prev_k)) / ((1 - r2) / df2) else NA
+    out$blocks[[length(out$blocks) + 1]] <- list(
+      k = k, r2 = r2, adj_r2 = 1 - (1 - r2) * (n - 1) / df2, f = f, df1 = k, df2 = df2,
+      p = pf(f, k, df2, lower.tail = FALSE), se_estimate = sqrt(mse), r2_change = dr2, f_change = fch,
+      df1_change = k - prev_k, df2_change = df2,
+      p_change = if (is.na(fch)) NA else pf(fch, k - prev_k, df2, lower.tail = FALSE), coefficients = coefs)
+    prev_r2 <- r2; prev_k <- k
+  }
+  # diagnostics of the final model
+  std <- e / sqrt(mse * (1 - h))
+  cooks <- std^2 * h / ((k + 1) * (1 - h))
+  sw <- shapiro_or_na(e)
+  e2 <- e^2
+  aux <- stats::lm.fit(X, e2)
+  r2a <- 1 - sum(aux$residuals^2) / sum((e2 - mean(e2))^2)
+  out$diagnostics <- list(shapiro_w = sw$w, shapiro_p = sw$p, bp_lm = n * r2a, bp_df = k,
+                          bp_p = pchisq(n * r2a, k, lower.tail = FALSE),
+                          dw = sum(diff(e)^2) / sum(e^2), cooks_max = max(cooks), n_cooks_large = sum(cooks > 4 / n),
+                          n_std_resid_large = sum(abs(std) > 3), leverage_max = max(h))
+  out$cases <- list(fitted = unname(fit$fitted.values), resid = unname(e), std_resid = unname(std),
+                    cooks = unname(cooks), leverage = unname(h))
+  out
+}
+
 # ---------------------------------------------------------------- run
 result <- tryCatch({
   # the data file is written by Xmetrica: numbers only, missing values as NA
