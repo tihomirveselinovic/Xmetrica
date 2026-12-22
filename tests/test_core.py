@@ -616,7 +616,7 @@ def test_ttest_golden(update=False):
         _check_golden(name, item.result, update)
 
 
-def _check_golden(name, result, update):
+def _check_golden(name, result, update, tolerances=None):
     got = _stable(result)
     text = results.render_text(result).split("\n", 3)[3]
     path, tpath = os.path.join(GOLDEN, name + ".json"), os.path.join(GOLDEN, name + ".txt")
@@ -630,8 +630,9 @@ def _check_golden(name, result, update):
     with open(path, encoding="utf-8") as f:
         want = json.load(f)
     from xmetrica.verify import compare
-    worst, diffs = compare(got["raw"], want["raw"], tolerances={k: 1e-9 for k in ("d_ci_low", "d_ci_high",
-                                                                                  "g_ci_low", "g_ci_high")})
+    tol = {k: 1e-9 for k in ("d_ci_low", "d_ci_high", "g_ci_low", "g_ci_high")}
+    tol.update(tolerances or {})
+    worst, diffs = compare(got["raw"], want["raw"], tolerances=tol)
     assert not diffs, (name, diffs[:5])
     got["raw"] = want["raw"] = None
     assert got == want, name
