@@ -71,7 +71,7 @@ class Session:
         frame = a.frame(spec, ds)
         raw = self._cached(a, spec, eng)
         if raw is None:
-            raw = eng.run(a.id, frame, a.options(spec), a.engine_roles(spec), cancel=cancel)
+            raw = eng.run(a.id, frame, a.options(spec), a.roles_for_frame(spec, frame), cancel=cancel)
         res = a.build_result(raw, spec, ds, eng.info())
         if note:
             res["notes"].append(note)
@@ -88,7 +88,7 @@ class Session:
             return {"status": "skipped", "text": f"Not checked with a second engine: {why}"}
         second = usable[0]
         try:
-            raw2 = second.run(a.id, frame, a.options(spec), a.engine_roles(spec), cancel=cancel)
+            raw2 = second.run(a.id, frame, a.options(spec), a.roles_for_frame(spec, frame), cancel=cancel)
         except engines.EngineCancelled:
             raise
         except engines.EngineError as e:
@@ -110,7 +110,8 @@ class Session:
         if not a.needs_engine_for_checks:
             return a.assumptions(spec, ds)
         eng, _note = engines.choose_engine(a.id, self.engine_name)
-        raw = eng.run(a.id, a.frame(spec, ds), a.options(spec), a.engine_roles(spec), cancel=cancel)
+        frame = a.frame(spec, ds)
+        raw = eng.run(a.id, frame, a.options(spec), a.roles_for_frame(spec, frame), cancel=cancel)
         self._cache[self._cache_key(spec, eng)] = raw
         return a.assumptions(spec, ds, raw)
 
@@ -163,8 +164,19 @@ class Session:
         parts = [results.render_text(i.result) for i in self.plan if i.result]
         return "\n\n".join(parts)
 
-    def report_html(self) -> str:
-        body = "<hr>".join(results.render_html(i.result, full_page=False) for i in self.plan if i.result)
+    def report_html(self, with_charts: bool = True) -> str:
+        import base64
+
+        from . import charts as ch
+
+        def item_html(i):
+            imgs = []
+            if with_charts:
+                for c in ch.charts_for(i.result, i.spec, self.dataset):
+                    src = "data:image/svg+xml;base64," + base64.b64encode(c.svg.encode("utf-8")).decode("ascii")
+                    imgs.append({"src": src, "title": c.title, "width": c.width, "height": c.height})
+            return results.render_html(i.result, full_page=False, charts=imgs)
+        body = "<hr>".join(item_html(i) for i in self.plan if i.result)
         return f"<html><head><meta charset='utf-8'><style>{results.CSS}</style></head><body>{body}</body></html>"
 
     def methods_text(self) -> str:

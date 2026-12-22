@@ -1,0 +1,433 @@
+"""Charts as SVG, drawn by Xmetrica itself (no plotting library).
+
+The charts are made from the data and the engine's numbers when a result is shown; they are not
+stored in the project file. Each chart is a Chart(id, title, svg, width, height) in pixels at 96 dpi.
+
+Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
+"""
+from __future__ import annotations
+
+import html
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+ACCENT = "#2f6fb0"
+ACCENT_LIGHT = "#a9c4e2"
+GREY = "#6b7280"
+GRID = "#e5e7eb"
+RED = "#c2410c"
+FONT = "Segoe UI, Helvetica, Arial, sans-serif"
+W, H = 520, 330
+MAX_POINTS = 5000         # scatter plots of larger data show a random sample of this size
+MAX_PAIRS = 6             # scatter plots for at most this many pairs of a correlation matrix
+
+
+@dataclass
+class Chart:
+    id: str
+    title: str
+    svg: str
+    width: int = W
+    height: int = H
+
+
+def _e(s) -> str:
+    return html.escape(str(s), quote=True)
+
+
+def nice_ticks(lo: float, hi: float, n: int = 5) -> list[float]:
+    """Round tick values covering [lo, hi]."""
+    if not np.isfinite(lo) or not np.isfinite(hi):
+        return [0.0, 1.0]
+    if hi == lo:
+        d = abs(lo) * 0.1 or 1.0
+        lo, hi = lo - d, hi + d
+    raw = (hi - lo) / max(1, n)
+    mag = 10 ** math.floor(math.log10(raw))
+    step = next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw)
+    start = math.floor(lo / step) * step
+    ticks = []
+    v = start
+    while v <= hi + step * 1e-9:
+        ticks.append(round(v, 12))
+        v += step
+    if ticks[-1] < hi:
+        ticks.append(round(v, 12))
+    return ticks
+
+
+def _fmt_tick(v: float, ticks: list[float]) -> str:
+    step = abs(ticks[1] - ticks[0]) if len(ticks) > 1 else 1
+    dec = max(0, -int(math.floor(math.log10(step)))) if step < 1 else 0
+    if step < 1 and round(step * 10 ** dec, 6) % 1:
+        dec += 1
+    s = f"{v:.{dec}f}"
+    return "0" if s in ("-0", "-0.0", "-0.00") else s
+
+
+class Plot:
+    """A rectangular plot area with linear axes."""
+
+    def __init__(self, xlo, xhi, ylo, yhi, title="", xlabel="", ylabel="", width=W, height=H,
+                 xticks=None, yticks=None, xcats=None):
+        self.w, self.h = width, height
+        self.left, self.right, self.top, self.bottom = 62, 18, 44 if title else 20, 50
+        self.xticks = xticks if xticks is not None else (nice_ticks(xlo, xhi) if xcats is None else [])
+        self.yticks = yticks if yticks is not None else nice_ticks(ylo, yhi)
+        self.x0, self.x1 = (self.xticks[0], self.xticks[-1]) if xcats is None else (xlo, xhi)
+        self.y0, self.y1 = self.yticks[0], self.yticks[-1]
+        self.xcats = xcats
+        self.parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+                      f'viewBox="0 0 {width} {height}" font-family="{FONT}" font-size="11">',
+                      f'<rect width="{width}" height="{height}" fill="white"/>']
+        if title:
+            self.parts.append(f'<text x="{width / 2}" y="20" text-anchor="middle" font-size="13" '
+                              f'font-weight="600" fill="#111827">{_e(title)}</text>')
+        self._axes(xlabel, ylabel)
+
+    # coordinates
+    def X(self, v):
+        return self.left + (v - self.x0) / ((self.x1 - self.x0) or 1) * (self.w - self.left - self.right)
+
+    def Y(self, v):
+        return self.h - self.bottom - (v - self.y0) / ((self.y1 - self.y0) or 1) * (self.h - self.top - self.bottom)
+
+    def _axes(self, xlabel, ylabel):
+        p = self.parts
+        L, R, T, B = self.left, self.w - self.right, self.top, self.h - self.bottom
+        for t in self.yticks:
+            y = self.Y(t)
+            p.append(f'<line x1="{L}" y1="{y:.1f}" x2="{R}" y2="{y:.1f}" stroke="{GRID}"/>')
+            p.append(f'<text x="{L - 6}" y="{y + 4:.1f}" text-anchor="end" fill="{GREY}">'
+                     f'{_e(_fmt_tick(t, self.yticks))}</text>')
+        for t in self.xticks:
+            x = self.X(t)
+            p.append(f'<line x1="{x:.1f}" y1="{B}" x2="{x:.1f}" y2="{B + 4}" stroke="{GREY}"/>')
+            p.append(f'<text x="{x:.1f}" y="{B + 17}" text-anchor="middle" fill="{GREY}">'
+                     f'{_e(_fmt_tick(t, self.xticks))}</text>')
+        if self.xcats:
+            for i, c in enumerate(self.xcats):
+                x = self.X(i)
+                label = c if len(c) <= 18 else c[:17] + "\u2026"
+                p.append(f'<text x="{x:.1f}" y="{B + 17}" text-anchor="middle" fill="#374151">{_e(label)}</text>')
+        p.append(f'<line x1="{L}" y1="{B}" x2="{R}" y2="{B}" stroke="{GREY}"/>')
+        p.append(f'<line x1="{L}" y1="{T}" x2="{L}" y2="{B}" stroke="{GREY}"/>')
+        if xlabel:
+            p.append(f'<text x="{(L + R) / 2:.1f}" y="{self.h - 10}" text-anchor="middle" fill="#374151">{_e(xlabel)}</text>')
+        if ylabel:
+            cy = (T + B) / 2
+            p.append(f'<text x="14" y="{cy:.1f}" text-anchor="middle" fill="#374151" '
+                     f'transform="rotate(-90 14 {cy:.1f})">{_e(ylabel)}</text>')
+
+    # marks
+    def points(self, xs, ys, r=2.6, color=ACCENT, opacity=0.6):
+        self.parts += [f'<circle cx="{self.X(x):.1f}" cy="{self.Y(y):.1f}" r="{r}" fill="{color}" '
+                       f'fill-opacity="{opacity}"/>' for x, y in zip(xs, ys)]
+
+    def line(self, x1, y1, x2, y2, color=GREY, width=1.2, dash=None):
+        d = f' stroke-dasharray="{dash}"' if dash else ""
+        self.parts.append(f'<line x1="{self.X(x1):.1f}" y1="{self.Y(y1):.1f}" x2="{self.X(x2):.1f}" '
+                          f'y2="{self.Y(y2):.1f}" stroke="{color}" stroke-width="{width}"{d}/>')
+
+    def polyline(self, xs, ys, color=ACCENT, width=1.6):
+        pts = " ".join(f"{self.X(x):.1f},{self.Y(y):.1f}" for x, y in zip(xs, ys))
+        self.parts.append(f'<polyline points="{pts}" fill="none" stroke="{color}" stroke-width="{width}"/>')
+
+    def rect(self, x0, y0, x1, y1, fill=ACCENT_LIGHT, stroke=ACCENT):
+        X0, X1 = sorted((self.X(x0), self.X(x1)))
+        Y0, Y1 = sorted((self.Y(y0), self.Y(y1)))
+        self.parts.append(f'<rect x="{X0:.1f}" y="{Y0:.1f}" width="{X1 - X0:.1f}" height="{Y1 - Y0:.1f}" '
+                          f'fill="{fill}" stroke="{stroke}" stroke-width="0.8"/>')
+
+    def text(self, x, y, s, anchor="middle", color="#374151", dy=0, size=11):
+        self.parts.append(f'<text x="{self.X(x):.1f}" y="{self.Y(y) + dy:.1f}" text-anchor="{anchor}" '
+                          f'fill="{color}" font-size="{size}">{_e(s)}</text>')
+
+    def note(self, s):
+        self.parts.append(f'<text x="{self.w - self.right}" y="{self.top - 8}" text-anchor="end" fill="{GREY}" '
+                          f'font-size="10">{_e(s)}</text>')
+
+    def svg(self) -> str:
+        return "".join(self.parts) + "</svg>"
+
+
+# ---------------------------------------------------------------- chart types
+def histogram(values, title, xlabel) -> str:
+    x = np.asarray(values, float)
+    x = x[np.isfinite(x)]
+    n = len(x)
+    if n == 0:
+        return Plot(0, 1, 0, 1, title, xlabel, "Count").svg()
+    if np.ptp(x) == 0:
+        edges = np.array([x[0] - 0.5, x[0] + 0.5])
+    else:
+        iqr = np.subtract(*np.percentile(x, [75, 25]))
+        width = 2 * iqr / n ** (1 / 3) if iqr > 0 else np.ptp(x) / max(1, math.ceil(math.log2(n) + 1))
+        k = int(min(40, max(5, math.ceil(np.ptp(x) / width))))
+        edges = np.linspace(x.min(), x.max(), k + 1)
+    counts, edges = np.histogram(x, bins=edges)
+    xt = nice_ticks(edges[0], edges[-1])
+    p = Plot(edges[0], edges[-1], 0, counts.max() * 1.25 if counts.max() else 1, title, xlabel, "Count", xticks=xt)
+    for c, a, b in zip(counts, edges[:-1], edges[1:]):
+        if c:
+            p.rect(a, 0, b, c)
+    # box plot strip above the bars: median, quartiles, whiskers at 1.5 IQR, outliers
+    q1, med, q3 = np.percentile(x, [25, 50, 75])
+    lo_w = x[x >= q1 - 1.5 * (q3 - q1)].min()
+    hi_w = x[x <= q3 + 1.5 * (q3 - q1)].max()
+    yb = counts.max() * 1.13 if counts.max() else 0.9
+    hb = counts.max() * 0.05 if counts.max() else 0.05
+    p.line(lo_w, yb, q1, yb, color=GREY)
+    p.line(q3, yb, hi_w, yb, color=GREY)
+    p.rect(q1, yb - hb, q3, yb + hb, fill="white", stroke=GREY)
+    p.line(med, yb - hb, med, yb + hb, color="#111827", width=1.8)
+    out = x[(x < lo_w) | (x > hi_w)]
+    p.points(out, [yb] * len(out), r=2.4, color=RED, opacity=0.8)
+    p.note(f"N = {n}")
+    return p.svg()
+
+
+def bars(labels, percents, title, ylabel="Percent of valid values") -> str:
+    k = len(labels)
+    p = Plot(-0.6, k - 0.4, 0, max(percents) * 1.15 if percents else 1, title, "", ylabel, xcats=list(labels))
+    for i, v in enumerate(percents):
+        p.rect(i - 0.35, 0, i + 0.35, v)
+        p.text(i, v, f"{v:.1f}%", dy=-4, size=10)
+    return p.svg()
+
+
+def scatter(x, y, title, xlabel, ylabel, line=None, seed=1) -> str:
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    ok = np.isfinite(x) & np.isfinite(y)
+    x, y = x[ok], y[ok]
+    n = len(x)
+    if n > MAX_POINTS:
+        idx = np.random.default_rng(seed).choice(n, MAX_POINTS, replace=False)
+        xs, ys = x[idx], y[idx]
+    else:
+        xs, ys = x, y
+    if n == 0:
+        return Plot(0, 1, 0, 1, title, xlabel, ylabel).svg()
+    p = Plot(x.min(), x.max(), y.min(), y.max(), title, xlabel, ylabel)
+    p.points(xs, ys, opacity=0.5 if n > 200 else 0.7)
+    if line is not None:
+        a, b = line
+        lo, hi = p.x0, p.x1
+        ylo, yhi = a + b * lo, a + b * hi
+        # clip the line to the plot area
+        if b != 0:
+            for yy in (p.y0, p.y1):
+                xx = (yy - a) / b
+                if ylo < p.y0 or ylo > p.y1:
+                    if lo <= xx <= hi and min(ylo, yhi) <= yy <= max(ylo, yhi):
+                        lo, ylo = xx, yy
+                if yhi < p.y0 or yhi > p.y1:
+                    if lo <= xx <= hi and min(ylo, yhi) <= yy <= max(ylo, yhi):
+                        hi, yhi = xx, yy
+        p.line(lo, ylo, hi, yhi, color=RED, width=1.8)
+    p.note(f"N = {n}" + (f" (a random {MAX_POINTS} shown)" if n > MAX_POINTS else ""))
+    return p.svg()
+
+
+def means_ci(labels, means, lows, highs, title, ylabel, ref=None, ref_label="") -> str:
+    k = len(labels)
+    vals = [v for v in list(lows) + list(highs) + list(means) + ([ref] if ref is not None else [])
+            if v is not None and np.isfinite(v)]
+    if not vals:
+        return Plot(0, 1, 0, 1, title, "", ylabel).svg()
+    lo, hi = min(vals), max(vals)
+    pad = (hi - lo) * 0.1 or 1
+    p = Plot(-0.6, k - 0.4, lo - pad, hi + pad, title, "", ylabel, xcats=list(labels))
+    if ref is not None:
+        p.line(-0.6, ref, k - 0.4, ref, color=GREY, dash="4 3")
+        p.text(k - 0.45, ref, ref_label, anchor="end", dy=-4, size=10, color=GREY)
+    for i, (m, a, b) in enumerate(zip(means, lows, highs)):
+        if a is not None and b is not None and np.isfinite(a) and np.isfinite(b):
+            p.line(i, a, i, b, color=ACCENT, width=1.6)
+            p.line(i - 0.08, a, i + 0.08, a, color=ACCENT, width=1.6)
+            p.line(i - 0.08, b, i + 0.08, b, color=ACCENT, width=1.6)
+        if m is not None:
+            p.points([i], [m], r=4.5, color=ACCENT, opacity=1)
+    p.note("Means with 95% confidence intervals")
+    return p.svg()
+
+
+def residuals_fitted(fitted, std_resid, title="Residuals against predicted values") -> str:
+    f, r = np.asarray(fitted, float), np.asarray(std_resid, float)
+    lim = max(3.5, float(np.nanmax(np.abs(r))) if len(r) else 3.5)
+    p = Plot(f.min(), f.max(), -lim, lim, title, "Predicted value", "Standardized residual")
+    p.line(p.x0, 0, p.x1, 0, color=GREY)
+    for v in (-3, 3):
+        p.line(p.x0, v, p.x1, v, color=RED, dash="4 3", width=1)
+    big = np.abs(r) > 3
+    p.points(f[~big], r[~big])
+    p.points(f[big], r[big], color=RED, opacity=0.9, r=3.2)
+    p.note("A pattern or a funnel shape points to a problem")
+    return p.svg()
+
+
+def qq(std_resid, title="Normal Q-Q plot of the residuals") -> str:
+    from scipy import stats
+    r = np.sort(np.asarray(std_resid, float))
+    n = len(r)
+    if n == 0:
+        return Plot(-3, 3, -3, 3, title).svg()
+    q = stats.norm.ppf((np.arange(1, n + 1) - 0.375) / (n + 0.25))     # Blom's plotting positions
+    lo, hi = min(q.min(), r.min()), max(q.max(), r.max())
+    p = Plot(lo, hi, lo, hi, title, "Expected under normality", "Standardized residual")
+    p.line(max(lo, p.x0), max(lo, p.y0), min(hi, p.x1), min(hi, p.y1), color=RED, width=1.4)
+    p.points(q, r)
+    p.note("Points near the line: normal residuals")
+    return p.svg()
+
+
+def cooks(values, n_pred, title="Cook's distance") -> str:
+    c = np.asarray(values, float)
+    n = len(c)
+    thr = 4 / n if n else 0
+    p = Plot(1, max(2, n), 0, max(float(c.max()) if n else 1, thr) * 1.15, title, "Case (order in the data)",
+             "Cook's distance")
+    for i, v in enumerate(c, 1):
+        p.line(i, 0, i, v, color=RED if v > thr else ACCENT, width=1)
+    p.line(p.x0, thr, p.x1, thr, color=RED, dash="4 3", width=1)
+    p.text(p.x1, thr, "4/N", anchor="end", dy=-4, size=10, color=RED)
+    p.note("Cases above the line influence the model strongly")
+    return p.svg()
+
+
+# ---------------------------------------------------------------- charts of a result
+def _t_ci(mean, sd, n, level=0.95):
+    from scipy import stats
+    if mean is None or sd is None or not n or n < 2:
+        return None, None
+    h = stats.t.ppf(0.5 + level / 2, n - 1) * sd / math.sqrt(n)
+    return mean - h, mean + h
+
+
+def charts_for(result: dict, spec: dict, ds) -> list[Chart]:
+    """The charts of one result. ds: the data set of the session (charts that show data need it)."""
+    from . import analyses
+    try:
+        a = analyses.get(result.get("analysis") or spec["analysis"])
+    except Exception:
+        return []
+    fn = {"descriptives": _descriptives, "frequencies": _frequencies, "correlation": _correlation,
+          "ttest_independent": _groups, "anova_oneway": _groups, "ttest_paired": _paired, "ttest_one": _one,
+          "regression_linear": _regression}.get(a.id)
+    if fn is None or ds is None:
+        return []
+    try:
+        return fn(a, result, spec, ds)
+    except Exception:          # a chart must never stop a result from being shown
+        import logging
+        logging.getLogger(__name__).exception("chart of %s failed", a.id)
+        return []
+
+
+def _label(ds, name):
+    return ds.variable(name).label or name if name in ds else name
+
+
+def _descriptives(a, result, spec, ds):
+    out = []
+    for name in spec["roles"]["variables"]:
+        out.append(Chart(f"hist_{name}", f"Distribution of {_label(ds, name)}",
+                         histogram(ds.numeric_column(name).to_numpy(), f"Distribution of {_label(ds, name)}",
+                                   _label(ds, name))))
+    return out
+
+
+def _frequencies(a, result, spec, ds):
+    out = []
+    for v in result["raw"]["variables"]:
+        name = v["name"]
+        _codes, valid, _missing = ds.categories(name)
+        counts = {c["code"]: c["n"] for c in v["counts"] if c["code"] <= len(valid)}
+        total = sum(counts.values())
+        if not total or len(valid) > 25:
+            continue
+        labels = [ds.value_label(name, val) or str(val) for val in valid]
+        pcts = [100 * counts.get(k, 0) / total for k in range(1, len(valid) + 1)]
+        title = f"Frequencies of {_label(ds, name)}"
+        out.append(Chart(f"bars_{name}", title, bars(labels, pcts, title)))
+    return out
+
+
+def _correlation(a, result, spec, ds):
+    names = spec["roles"]["variables"]
+    out = []
+    pairs = [(names[i], names[j]) for i in range(len(names)) for j in range(i + 1, len(names))][:MAX_PAIRS]
+    for x, y in pairs:
+        xv, yv = ds.numeric_column(x).to_numpy(), ds.numeric_column(y).to_numpy()
+        ok = np.isfinite(xv) & np.isfinite(yv)
+        line = None
+        if ok.sum() > 2 and np.ptp(xv[ok]) > 0:
+            b, a0 = np.polyfit(xv[ok], yv[ok], 1)
+            line = (a0, b)
+        title = f"{_label(ds, y)} and {_label(ds, x)}"
+        out.append(Chart(f"scatter_{x}_{y}", title, scatter(xv, yv, title, _label(ds, x), _label(ds, y), line)))
+    return out
+
+
+def _groups(a, result, spec, ds):
+    labels = a.level_labels(spec, ds)
+    out = []
+    for t in result["raw"]["tests"]:
+        groups = t["groups"]
+        means = [g.get("mean") for g in groups]
+        cis = [_t_ci(g.get("mean"), g.get("sd"), g.get("n")) for g in groups]
+        if a.id == "ttest_independent":
+            labs = labels
+        else:
+            labs = [labels[g["code"] - 1] for g in groups]
+        title = f"{_label(ds, t['name'])} by group"
+        out.append(Chart(f"means_{t['name']}", title,
+                         means_ci(labs, means, [c[0] for c in cis], [c[1] for c in cis], title, _label(ds, t["name"]))))
+    return out
+
+
+def _paired(a, result, spec, ds):
+    out = []
+    for t in result["raw"]["tests"]:
+        labs = [_label(ds, t["first"]), _label(ds, t["second"])]
+        means = [t.get("mean1"), t.get("mean2")]
+        cis = [_t_ci(t.get("mean1"), t.get("sd1"), t.get("n")), _t_ci(t.get("mean2"), t.get("sd2"), t.get("n"))]
+        title = f"{labs[0]} and {labs[1]}"
+        out.append(Chart(f"means_{t['first']}_{t['second']}", title,
+                         means_ci(labs, means, [c[0] for c in cis], [c[1] for c in cis], title, "Mean")))
+    return out
+
+
+def _one(a, result, spec, ds):
+    mu = float(a.options(spec).get("test_value", 0))
+    tests = result["raw"]["tests"]
+    if not tests:
+        return []
+    labs = [_label(ds, t["name"]) for t in tests]
+    means = [t.get("mean") for t in tests]
+    cis = [_t_ci(t.get("mean"), t.get("sd"), t.get("n")) for t in tests]
+    title = "Means and the test value"
+    return [Chart("means_one", title, means_ci(labs, means, [c[0] for c in cis], [c[1] for c in cis], title, "Mean",
+                                               ref=mu, ref_label=f"test value {mu:g}"))]
+
+
+def _regression(a, result, spec, ds):
+    raw = result["raw"]
+    cases = raw.get("cases")
+    if not cases:
+        return []
+    out = [Chart("resid_fitted", "Residuals against predicted values",
+                 residuals_fitted(cases["fitted"], cases["std_resid"])),
+           Chart("qq", "Normal Q-Q plot of the residuals", qq(cases["std_resid"])),
+           Chart("cooks", "Cook's distance", cooks(cases["cooks"], raw["blocks"][-1]["k"]))]
+    preds = spec["roles"]["predictors"]
+    if len(preds) == 1 and not a.is_categorical(ds, preds[0]):
+        y = spec["roles"]["outcome"][0]
+        c = raw["blocks"][-1]["coefficients"]
+        title = f"{_label(ds, y)} and {_label(ds, preds[0])}"
+        out.insert(0, Chart("scatter", title, scatter(ds.numeric_column(preds[0]).to_numpy(),
+                                                      ds.numeric_column(y).to_numpy(), title, _label(ds, preds[0]),
+                                                      _label(ds, y), (c[0]["b"], c[1]["b"]))))
+    return out
