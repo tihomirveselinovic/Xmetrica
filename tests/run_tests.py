@@ -14,13 +14,14 @@ import test_charts  # noqa: E402
 import test_core  # noqa: E402
 import test_correlation  # noqa: E402
 import test_export  # noqa: E402
+import test_logistic  # noqa: E402
 import test_regression  # noqa: E402
 import test_transform  # noqa: E402
 
 if __name__ == "__main__":
     update = "--update-golden" in sys.argv
     failures = 0
-    tests = [(n, f) for m in (test_core, test_categorical, test_correlation, test_anova, test_regression, test_charts, test_transform, test_export) for n, f in vars(m).items()
+    tests = [(n, f) for m in (test_core, test_categorical, test_correlation, test_anova, test_regression, test_charts, test_transform, test_export, test_logistic) for n, f in vars(m).items()
              if n.startswith("test_") and callable(f) and getattr(f, "__module__", "") == m.__name__]
     for name, fn in tests:
         try:

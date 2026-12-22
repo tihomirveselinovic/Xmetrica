@@ -7,6 +7,7 @@ from __future__ import annotations
 from .base import QUESTIONS, AnalysisDef, Check, Role, SpecError  # noqa: F401
 from .descriptives import Descriptives
 from .regression import LinearRegression
+from .logistic import LogisticRegression
 from .anova import OneWayAnova
 from .categorical import Crosstab, Frequencies
 from .correlation import Correlation
@@ -43,3 +44,4 @@ register(OneWayAnova())
 register(Crosstab())
 register(Correlation())
 register(LinearRegression())
+register(LogisticRegression())

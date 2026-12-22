@@ -32,8 +32,7 @@ from .widgets import DataModel, VariablePicker, VariablesTable, start_worker, st
 
 log = get_logger()
 STEPS = ["Data", "Variables", "Question", "Check assumptions", "Results", "Report"]
-COMING = {"compare": "Mann-Whitney, Wilcoxon, Kruskal-Wallis - coming in 0.7",
-          "predict": "logistic regression - coming in 0.6"}
+COMING = {"compare": "Mann-Whitney, Wilcoxon, Kruskal-Wallis - coming in 0.7"}
 
 
 def page(title: str, lead: str = "") -> tuple[QWidget, QVBoxLayout, QVBoxLayout]:
@@ -759,7 +758,7 @@ class MainWindow(QMainWindow):
         self._act(a, "Frequencies...", self.free_frequencies)
         self._act(a, "Cross table and chi-square...", self.free_crosstab)
         self._act(a, "Correlations...", self.free_correlation)
-        self._act(a, "Linear regression...", self.free_regression)
+        self._act(a, "Linear or logistic regression...", self.free_regression)
         cm = a.addMenu("Compare means")
         for kid, title, _hint in KINDS:
             self._act(cm, analyses.get(kid).title + "...", lambda _=False, k=kid: self.free_compare(k))
