@@ -131,3 +131,19 @@ the first). The Breusch-Pagan test is Koenker's studentized version (R's `lmtest
 | Cronbach's alpha in exact rational arithmetic | agreement to 1e-14 |
 | The R and Python scripts repeat six chained transformations (recode, reverse, compute with z, log, round and logic, scale score, select cases) on the example data and get the same value for every case | agreement to 1e-9 |
 | A project with transformations, saved and opened again, gives the same results | identical |
+
+## Logistic regression (0.6)
+
+| Check | Result |
+|---|---|
+| Challenger O-ring data (Dalal, Fowlkes & Hoadley, 1989): published coefficients 15.043 and -0.2322 (SE 7.379, 0.1082), deviance 20.315, null deviance 28.267 | both engines agree with every published digit |
+| The likelihood equations solved by Newton's method with 40 digits (mpmath), two predictors | agreement to 1e-9 (B), 1e-8 (SE) |
+| Likelihood-ratio chi-square, Cox & Snell, Nagelkerke and McFadden R² from the deviances; Hosmer-Lemeshow (deciles of the fitted probabilities, as `ResourceSelection::hoslem.test`) and the classification table recomputed from their definitions | agreement to 1e-12 (1e-8 for Hosmer-Lemeshow) |
+| R (base R, `glm.fit`) = Python (statsmodels): two blocks, a text outcome with a chosen event category, text predictors with a chosen reference category, missing values, 90% level | agreement to 1e-7 |
+| Complete separation by a numeric predictor and by a category: detected by both engines, the predictor is named, no coefficients | as expected |
+| Scripts with R's `glm` and statsmodels' formula interface reproduce B, SE, p, odds ratios with intervals, the model chi-square and Nagelkerke's R² | agreement to 1e-7 |
+
+Both engines iterate until the deviance changes by less than 1e-12 (relative), so the standard errors
+are those at the converged estimates. R's `glm` with its default tolerance stops one iteration earlier;
+on the Challenger data its standard error of the intercept is 7.3786301 instead of 7.3786364. The
+scripts therefore set the tolerance as well.

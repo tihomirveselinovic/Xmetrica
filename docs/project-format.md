@@ -158,6 +158,21 @@ A UTF-8 JSON file.
 | `robust` | HC3 robust standard errors: `true` or `false` | `false` |
 | `ci_level` | between 0.5 and 1 | `0.95` |
 
+### regression_logistic (version 1)
+
+| Role | Variables |
+|---|---|
+| `outcome` | Exactly one variable with two categories (numbers or text) |
+| `predictors` | One or more variables; nominal and text variables become dummy variables |
+
+| Option | Values | Default |
+|---|---|---|
+| `event` | the outcome category coded 1, whose odds are modelled | the second category |
+| `blocks` | as in `regression_linear` | `null` |
+| `reference` | as in `regression_linear` | `{}` |
+| `cutoff` | predicted probability from which a case is classified as the event | `0.5` |
+| `ci_level` | between 0.5 and 1 | `0.95` |
+
 ## Transformations (`data.steps`)
 
 Since 0.5 the `data` object can hold `steps`: transformations applied in order each time the data

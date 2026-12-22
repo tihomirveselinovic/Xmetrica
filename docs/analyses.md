@@ -15,6 +15,7 @@ Written by `python -m xmetrica.catalog` from the definitions in the program; do 
 | Cross table and chi-square test | Relationship | yes | yes | yes | 0.2 |
 | Correlations | Relationship | yes | yes | yes | 0.3 |
 | Linear regression | Predict an outcome | yes | yes | yes | 0.4 |
+| Logistic regression | Predict an outcome | yes | yes | yes | 0.6 |
 
 ## Descriptive statistics (`descriptives`)
 
@@ -428,3 +429,55 @@ Explains a numeric outcome with one or more predictors, entered at once or in bl
 **Missing values:** Listwise: only cases with the outcome and all predictors of all blocks, so that the blocks are compared on the same cases.
 
 **Specification:** roles `outcome` (Outcome (dependent variable)), `predictors` (Predictors); options `blocks` = None, `reference` = {}, `robust` = False, `ci_level` = 0.95.
+
+## Logistic regression (`regression_logistic`)
+
+Explains an outcome with two categories (e.g. passed / failed) with one or more predictors, entered at once or in blocks; gives the odds ratio of each predictor.
+
+**Hypotheses**
+
+- Model: H0: the predictors together do not change the odds of the event.
+- Block: H0: the block adds nothing to the earlier blocks.
+- Coefficient: H0: B = 0 (OR = 1), holding the other predictors constant.
+
+**Assumptions**
+
+- Independent observations (design, not checked).
+- A linear relationship between numeric predictors and the log odds (not checked).
+- No strong multicollinearity; no complete separation (detected: then no coefficients are reported).
+- Enough events: about 10 or more cases in the smaller outcome category per predictor.
+
+**Reported**
+
+- B, SE, Wald z, p, odds ratio with confidence interval
+- likelihood-ratio chi-square of the model and of each block
+- -2 log likelihood, Cox & Snell, Nagelkerke and McFadden R2
+- Hosmer-Lemeshow test, classification table (cutoff 0.5)
+
+**Interpretation**
+
+- OR > 1: higher odds of the event; OR < 1: lower odds (holding the other predictors constant). For a dummy variable: compared with the reference category.
+- Significant when p < .05. A non-significant Hosmer-Lemeshow test means no evidence of poor fit.
+
+**Validation**
+
+- the Challenger O-ring data (Dalal, Fowlkes & Hoadley, 1989): published coefficients
+- the maximum likelihood equations solved with 40 digits (mpmath)
+- R (base R, glm.fit) = Python (statsmodels) on edge cases (blocks, dummies, text outcome, missing values, separation)
+- Hosmer-Lemeshow and the classification table recomputed from their definitions
+- scripts using R's glm and statsmodels' formula interface reproduce the numbers
+
+**References**
+
+- Hosmer, D. W., Lemeshow, S., & Sturdivant, R. X. (2013). Applied logistic regression (3rd ed.).
+- Nagelkerke, N. J. D. (1991). Biometrika, 78, 691-692.
+- Dalal, S. R., Fowlkes, E. B., & Hoadley, B. (1989). Journal of the American Statistical Association, 84, 945-957.
+- Albert, A., & Anderson, J. A. (1984). Biometrika, 71, 1-10.
+
+**Effect size:** Odds ratios (OR) for predictors; pseudo R2 for the model.
+
+**Intervals:** Wald intervals for the odds ratios, 95% by default (option ci_level).
+
+**Missing values:** Listwise over the outcome and all predictors of all blocks.
+
+**Specification:** roles `outcome` (Outcome (two categories)), `predictors` (Predictors); options `blocks` = None, `reference` = {}, `event` = None, `cutoff` = 0.5, `ci_level` = 0.95.
