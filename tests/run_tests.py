@@ -8,13 +8,15 @@ import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import test_anova  # noqa: E402
 import test_categorical  # noqa: E402
 import test_core  # noqa: E402
+import test_correlation  # noqa: E402
 
 if __name__ == "__main__":
     update = "--update-golden" in sys.argv
     failures = 0
-    tests = [(n, f) for m in (test_core, test_categorical) for n, f in vars(m).items()
+    tests = [(n, f) for m in (test_core, test_categorical, test_correlation, test_anova) for n, f in vars(m).items()
              if n.startswith("test_") and callable(f) and getattr(f, "__module__", "") == m.__name__]
     for name, fn in tests:
         try:

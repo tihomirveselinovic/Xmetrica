@@ -6,7 +6,9 @@ from __future__ import annotations
 
 from .base import QUESTIONS, AnalysisDef, Check, Role, SpecError  # noqa: F401
 from .descriptives import Descriptives
+from .anova import OneWayAnova
 from .categorical import Crosstab, Frequencies
+from .correlation import Correlation
 from .ttests import IndependentTTest, OneSampleTTest, PairedTTest
 
 _REGISTRY: dict[str, AnalysisDef] = {}
@@ -36,4 +38,6 @@ register(Frequencies())
 register(OneSampleTTest())
 register(IndependentTTest())
 register(PairedTTest())
+register(OneWayAnova())
 register(Crosstab())
+register(Correlation())

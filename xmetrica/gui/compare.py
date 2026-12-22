@@ -15,6 +15,7 @@ from .. import analyses
 from ..data import Dataset
 
 KINDS = [("ttest_independent", "Two groups of cases", "e.g. women and men, two faculties"),
+         ("anova_oneway", "Three or more groups of cases", "e.g. three faculties"),
          ("ttest_paired", "The same cases measured twice", "e.g. before and after, two conditions"),
          ("ttest_one", "One group against a fixed value", "e.g. the scale midpoint, a norm")]
 
@@ -135,8 +136,8 @@ class ComparePanel(QWidget):
             w = self.stack.widget(0)
             self.stack.removeWidget(w)
             w.deleteLater()
-        self.pages = {"ttest_independent": self._page_independent(), "ttest_paired": self._page_paired(),
-                      "ttest_one": self._page_one()}
+        self.pages = {"ttest_independent": self._page_independent(), "anova_oneway": self._page_anova(),
+                      "ttest_paired": self._page_paired(), "ttest_one": self._page_one()}
         for p in self.pages.values():
             self.stack.addWidget(p)
         if self.kind:
@@ -144,6 +145,10 @@ class ComparePanel(QWidget):
 
     def _kind(self, kid):
         self.kind = kid
+        one_sided = kid != "anova_oneway"
+        self.alternative.setEnabled(one_sided)
+        if not one_sided:
+            self.alternative.setCurrentIndex(0)
         if kid in self.pages:
             self.stack.setCurrentWidget(self.pages[kid])
         self.changed.emit()
@@ -184,6 +189,35 @@ class ComparePanel(QWidget):
                 self.ind_b.setCurrentIndex(1)
         for cb in (self.ind_a, self.ind_b):
             cb.blockSignals(False)
+        self.changed.emit()
+
+    def _page_anova(self):
+        w = QWidget()
+        f = QFormLayout(w)
+        self.an_outcomes = checklist(self.ds)
+        self.an_outcomes.itemChanged.connect(lambda _: self.changed.emit())
+        f.addRow("Outcomes:", self.an_outcomes)
+        self.an_group = var_combo(self.ds, ("nominal", "ordinal"), numeric_only=False, empty="choose...")
+        self.an_group.currentIndexChanged.connect(self._an_group_changed)
+        f.addRow("Groups from:", self.an_group)
+        self.an_levels = QListWidget()
+        self.an_levels.setMaximumHeight(130)
+        self.an_levels.itemChanged.connect(lambda _: self.changed.emit())
+        f.addRow("Groups compared:", self.an_levels)
+        return w
+
+    def _an_group_changed(self):
+        name = self.an_group.currentData()
+        self.an_levels.blockSignals(True)
+        self.an_levels.clear()
+        if name and self.ds is not None:
+            for v, lab in group_values(self.ds, name):
+                it = QListWidgetItem(lab)
+                it.setData(Qt.UserRole, v)
+                it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+                it.setCheckState(Qt.Checked)
+                self.an_levels.addItem(it)
+        self.an_levels.blockSignals(False)
         self.changed.emit()
 
     def _page_paired(self):
@@ -255,6 +289,15 @@ class ComparePanel(QWidget):
             if not outs or not g or a is None or b is None or _eq(a, b):
                 return None
             return analyses.get(self.kind).new_spec({"outcomes": outs, "group": [g]}, {**o, "groups": [a, b]})
+        if self.kind == "anova_oneway":
+            outs, g = checked(self.an_outcomes), self.an_group.currentData()
+            levels = [self.an_levels.item(i).data(Qt.UserRole) for i in range(self.an_levels.count())
+                      if self.an_levels.item(i).checkState() == Qt.Checked]
+            if not outs or not g or len(levels) < 2:
+                return None
+            groups = None if len(levels) == self.an_levels.count() else levels
+            return analyses.get(self.kind).new_spec({"outcomes": outs, "group": [g]},
+                                                    {"ci_level": o["ci_level"], "groups": groups})
         if self.kind == "ttest_paired":
             pairs = [self.pairs.item(i).data(Qt.UserRole) for i in range(self.pairs.count())]
             if not pairs:
@@ -267,15 +310,19 @@ class ComparePanel(QWidget):
 
     def summary(self) -> tuple[str, str]:
         if self.kind is None:
-            return "Choose what you compare", "Two groups, the same cases twice, or one group against a value."
+            return ("Choose what you compare",
+                    "Two groups, three or more groups, the same cases twice, or one group against a value.")
         title = analyses.get(self.kind).title
         if self.spec() is None:
             need = {"ttest_independent": "Tick the outcomes, choose the grouping variable and two different groups.",
+                    "anova_oneway": "Tick the outcomes, choose the grouping variable and at least two groups.",
                     "ttest_paired": "Add at least one pair of variables (first and second measurement).",
                     "ttest_one": "Tick at least one variable and set the test value."}[self.kind]
             return f"Suggested: {title}", need
         extra = {"ttest_independent": "Welch's t-test (does not assume equal variances), with Student's t, "
                                       "Levene's test, Cohen's d and Hedges' g.",
+                 "anova_oneway": "Welch's F (does not assume equal variances) with the classic F, Levene's test, "
+                                 "eta squared and omega squared, and Games-Howell and Tukey post hoc comparisons.",
                  "ttest_paired": "Paired t-test on the differences, with Cohen's d_z and Hedges' g_z.",
                  "ttest_one": "t-test of the mean against the test value, with Cohen's d and Hedges' g."}[self.kind]
         return f"Suggested: {title}", extra + " Step 4 checks normality first."

@@ -339,7 +339,7 @@ class IndependentTTest(_TTestBase):
             for kind, label in (("welch", "Welch (default)"), ("student", "Student (equal variances)")):
                 r = t.get(kind) or {}
                 tests.append({"variable": name if kind == "welch" else "", "test": label, **r})
-            eff.append({"variable": name, **t})
+            eff.append({"variable": name, **{k: v for k, v in t.items() if k not in ("groups", "welch", "student")}})
         res["tables"].append(table("descriptives", f"Groups of {gname}",
                                    [("variable", "Variable", "text"), ("group", "Group", "text"), ("n", "N", "int"),
                                     ("mean", "M", "f2"), ("sd", "SD", "f2"), ("se", "SE", "f2")], desc))
