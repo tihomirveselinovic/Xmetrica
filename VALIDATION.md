@@ -121,3 +121,13 @@ The two engines are independent implementations: the R engine uses base R only, 
 uses statsmodels. All blocks are estimated on the same cases (listwise deletion over the outcome and
 all predictors). Categorical predictors are dummy coded with a chosen reference category (by default
 the first). The Breusch-Pagan test is Koenker's studentized version (R's `lmtest::bptest` default).
+
+## Data transformations (0.5)
+
+| Check | Result |
+|---|---|
+| Every operator and function of the expressions, missing values, R's three-valued logic, text comparisons; expressions that try anything else (imports, attributes, unknown functions) are refused | exact |
+| Recode (values, ranges, missing, first rule wins, into the same or a new variable), reverse, scale scores (mean, prorated sum, minimum number of items), select cases | exact |
+| Cronbach's alpha in exact rational arithmetic | agreement to 1e-14 |
+| The R and Python scripts repeat six chained transformations (recode, reverse, compute with z, log, round and logic, scale score, select cases) on the example data and get the same value for every case | agreement to 1e-9 |
+| A project with transformations, saved and opened again, gives the same results | identical |

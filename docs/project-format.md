@@ -157,3 +157,26 @@ A UTF-8 JSON file.
 | `reference` | reference category of categorical predictors, e.g. `{"faculty": 2}`; others: the first category | `{}` |
 | `robust` | HC3 robust standard errors: `true` or `false` | `false` |
 | `ci_level` | between 0.5 and 1 | `0.95` |
+
+## Transformations (`data.steps`)
+
+Since 0.5 the `data` object can hold `steps`: transformations applied in order each time the data
+are read. The data file itself is never changed, and the R and Python scripts repeat the steps.
+Variables made by the steps are described in `data.variables` like the others.
+
+| Step | Fields | Meaning |
+|---|---|---|
+| `recode` | `source`, `target`, `rules`, `else` (`copy` or `missing`) | each rule `{"old": {"value": v} \| {"range": [lo, hi]} \| {"missing": true}, "new": number or null}`; the first rule that fits is used; `lo` or `hi` may be `null` (lowest / highest); `target` = `source` changes the variable itself |
+| `reverse` | `variables`, `min`, `max`, `suffix` | new value = `min` + `max` - old value; the new variables are named old name + `suffix` (`""`: the variables themselves) |
+| `compute` | `target`, `expression` | a new variable from a formula (see below) |
+| `scale` | `target`, `items`, `method` (`mean` or `sum`), `min_items` | the mean of the answered items if at least `min_items` are answered; `sum` = that mean times the number of items |
+| `filter` | `expression` | only the cases for which the condition is true are used from here on (missing: left out) |
+
+`recode`, `compute` and `scale` may also have `label` and `measure` for the new variable.
+
+Expressions use numbers, `"text"`, variable names (or `v("name with spaces")`), `+ - * /`, `^`
+(power), `== != < <= > >=`, `and`, `or`, `not`, parentheses and the functions `abs`, `sqrt`, `exp`,
+`log` (natural), `log10`, `round(x, digits)` (half away from zero), `min`, `max`, `mean`, `sum`
+(across their arguments, case by case), `z` (standard scores) and `missing(x)` (1 or 0). A missing
+operand gives a missing result; `and` and `or` follow R's three-valued logic (FALSE and missing =
+FALSE, TRUE or missing = TRUE). Nothing else is evaluated, so a project cannot run code.
