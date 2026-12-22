@@ -1,0 +1,922 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "anova_oneway",
+ "title": "One-way ANOVA",
+ "tables": [
+  {
+   "id": "descriptives",
+   "title": "Groups of Faculty",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "group",
+     "label": "Group",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "N",
+     "format": "int"
+    },
+    {
+     "key": "mean",
+     "label": "M",
+     "format": "f2"
+    },
+    {
+     "key": "sd",
+     "label": "SD",
+     "format": "f2"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "group": "Economics",
+     "code": 1,
+     "n": 44,
+     "mean": 63.409091,
+     "sd": 13.606288,
+     "se": 2.0512251,
+     "shapiro_w": 0.98633858,
+     "shapiro_p": 0.87453034
+    },
+    {
+     "variable": "",
+     "group": "Law",
+     "code": 2,
+     "n": 37,
+     "mean": 64.540541,
+     "sd": 13.282391,
+     "se": 2.1836117,
+     "shapiro_w": 0.95065842,
+     "shapiro_p": 0.10133452
+    },
+    {
+     "variable": "",
+     "group": "Engineering",
+     "code": 3,
+     "n": 36,
+     "mean": 65.944444,
+     "sd": 12.648985,
+     "se": 2.1081642,
+     "shapiro_w": 0.96688563,
+     "shapiro_p": 0.34668587
+    },
+    {
+     "variable": "Study hours per week",
+     "group": "Economics",
+     "code": 1,
+     "n": 42,
+     "mean": 8.2714286,
+     "sd": 4.4972775,
+     "se": 0.69394499,
+     "shapiro_w": 0.90177617,
+     "shapiro_p": 0.0016276935
+    },
+    {
+     "variable": "",
+     "group": "Law",
+     "code": 2,
+     "n": 39,
+     "mean": 9.0153846,
+     "sd": 5.5525024,
+     "se": 0.88911197,
+     "shapiro_w": 0.84391976,
+     "shapiro_p": 7.7624924e-05
+    },
+    {
+     "variable": "",
+     "group": "Engineering",
+     "code": 3,
+     "n": 35,
+     "mean": 7.7285714,
+     "sd": 3.4337059,
+     "se": 0.58040223,
+     "shapiro_w": 0.96572259,
+     "shapiro_p": 0.33688727
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "test",
+   "title": "Tests of equal means",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "test",
+     "label": "Test",
+     "format": "text"
+    },
+    {
+     "key": "f",
+     "label": "F",
+     "format": "f2"
+    },
+    {
+     "key": "df1",
+     "label": "df1",
+     "format": "df"
+    },
+    {
+     "key": "df2",
+     "label": "df2",
+     "format": "df"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "test": "Welch (default)",
+     "f": 0.36894822,
+     "df1": 2,
+     "df2": 75.070328,
+     "p": 0.69270799
+    },
+    {
+     "variable": "",
+     "test": "Classic (equal variances)",
+     "f": 0.36434781,
+     "df1": 2,
+     "df2": 114,
+     "p": 0.69545548
+    },
+    {
+     "variable": "Study hours per week",
+     "test": "Welch (default)",
+     "f": 0.74514462,
+     "df1": 2,
+     "df2": 73.973564,
+     "p": 0.47819437
+    },
+    {
+     "variable": "",
+     "test": "Classic (equal variances)",
+     "f": 0.7301107,
+     "df1": 2,
+     "df2": 113,
+     "p": 0.48411462
+    }
+   ],
+   "footnotes": [
+    "Welch's F does not assume equal variances and is used for the interpretation."
+   ]
+  },
+  {
+   "id": "anova",
+   "title": "Analysis of variance (classic)",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "source",
+     "label": "Source",
+     "format": "text"
+    },
+    {
+     "key": "ss",
+     "label": "SS",
+     "format": "f2"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "ms",
+     "label": "MS",
+     "format": "f2"
+    },
+    {
+     "key": "f",
+     "label": "F",
+     "format": "f2"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "source": "Between groups",
+     "ss": 127.27701,
+     "df": 2,
+     "ms": 63.638506,
+     "f": 0.36434781,
+     "p": 0.69545548
+    },
+    {
+     "variable": "",
+     "source": "Within groups",
+     "ss": 19911.714,
+     "df": 114,
+     "ms": 174.66416
+    },
+    {
+     "variable": "",
+     "source": "Total",
+     "ss": 20038.991,
+     "df": 116
+    },
+    {
+     "variable": "Study hours per week",
+     "source": "Between groups",
+     "ss": 31.035105,
+     "df": 2,
+     "ms": 15.517553,
+     "f": 0.7301107,
+     "p": 0.48411462
+    },
+    {
+     "variable": "",
+     "source": "Within groups",
+     "ss": 2401.6679,
+     "df": 113,
+     "ms": 21.253698
+    },
+    {
+     "variable": "",
+     "source": "Total",
+     "ss": 2432.703,
+     "df": 115
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "levene",
+   "title": "Levene's test of equal variances",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "levene_f",
+     "label": "F",
+     "format": "f2"
+    },
+    {
+     "key": "levene_df1",
+     "label": "df1",
+     "format": "int"
+    },
+    {
+     "key": "levene_df2",
+     "label": "df2",
+     "format": "int"
+    },
+    {
+     "key": "levene_p",
+     "label": "p",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "eta2": 0.0063514679,
+     "eta2_ci_low": 0.0,
+     "eta2_ci_high": 0.049712035,
+     "omega2": -0.010985213,
+     "omega2_ci_low": 0.0,
+     "omega2_ci_high": 0.032767173,
+     "levene_f": 0.070388035,
+     "levene_df1": 2,
+     "levene_df2": 114,
+     "levene_p": 0.93207256,
+     "omega2_shown": 0.0
+    },
+    {
+     "variable": "Study hours per week",
+     "eta2": 0.012757457,
+     "eta2_ci_low": 0.0,
+     "eta2_ci_high": 0.069152845,
+     "omega2": -0.0046750179,
+     "omega2_ci_low": 0.0,
+     "omega2_ci_high": 0.052247282,
+     "levene_f": 1.3712684,
+     "levene_df1": 2,
+     "levene_df2": 113,
+     "levene_p": 0.25797506,
+     "omega2_shown": 0.0
+    }
+   ],
+   "footnotes": [
+    "Deviations from the group means. Shown for information: Welch's F does not assume equal variances."
+   ]
+  },
+  {
+   "id": "effect",
+   "title": "Effect size",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "eta2",
+     "label": "eta2",
+     "format": "f3"
+    },
+    {
+     "key": "eta2_ci_low",
+     "label": "95% CI lower",
+     "format": "f3"
+    },
+    {
+     "key": "eta2_ci_high",
+     "label": "95% CI upper",
+     "format": "f3"
+    },
+    {
+     "key": "omega2_shown",
+     "label": "omega2",
+     "format": "f3"
+    },
+    {
+     "key": "omega2_ci_low",
+     "label": "95% CI lower",
+     "format": "f3"
+    },
+    {
+     "key": "omega2_ci_high",
+     "label": "95% CI upper",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "eta2": 0.0063514679,
+     "eta2_ci_low": 0.0,
+     "eta2_ci_high": 0.049712035,
+     "omega2": -0.010985213,
+     "omega2_ci_low": 0.0,
+     "omega2_ci_high": 0.032767173,
+     "levene_f": 0.070388035,
+     "levene_df1": 2,
+     "levene_df2": 114,
+     "levene_p": 0.93207256,
+     "omega2_shown": 0.0
+    },
+    {
+     "variable": "Study hours per week",
+     "eta2": 0.012757457,
+     "eta2_ci_low": 0.0,
+     "eta2_ci_high": 0.069152845,
+     "omega2": -0.0046750179,
+     "omega2_ci_low": 0.0,
+     "omega2_ci_high": 0.052247282,
+     "levene_f": 1.3712684,
+     "levene_df1": 2,
+     "levene_df2": 113,
+     "levene_p": 0.25797506,
+     "omega2_shown": 0.0
+    }
+   ],
+   "footnotes": [
+    "omega2 is less biased than eta2; negative estimates are shown as 0. Intervals from the noncentral F distribution of the classic F."
+   ]
+  },
+  {
+   "id": "games_howell",
+   "title": "Post hoc comparisons: Games-Howell (default)",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "pair",
+     "label": "Comparison",
+     "format": "text"
+    },
+    {
+     "key": "diff",
+     "label": "M diff.",
+     "format": "f2"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f2"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    },
+    {
+     "key": "p_adj",
+     "label": "p",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "pair": "Law - Economics",
+     "g1": 1,
+     "g2": 2,
+     "diff": 1.1314496,
+     "se": 2.1184528,
+     "df": 77.223663,
+     "q": 0.53409244,
+     "p_adj": 0.92447391,
+     "ci_low": -6.0280381,
+     "ci_high": 8.2909373
+    },
+    {
+     "variable": "",
+     "pair": "Engineering - Economics",
+     "g1": 1,
+     "g2": 3,
+     "diff": 2.5353535,
+     "se": 2.0798895,
+     "df": 76.691395,
+     "q": 1.2189847,
+     "p_adj": 0.66577456,
+     "ci_low": -4.4947613,
+     "ci_high": 9.5654684
+    },
+    {
+     "variable": "",
+     "pair": "Engineering - Law",
+     "g1": 2,
+     "g2": 3,
+     "diff": 1.4039039,
+     "se": 2.1462195,
+     "df": 70.968506,
+     "q": 0.65412876,
+     "p_adj": 0.88896039,
+     "ci_low": -5.8619551,
+     "ci_high": 8.6697629
+    },
+    {
+     "variable": "Study hours per week",
+     "pair": "Law - Economics",
+     "g1": 1,
+     "g2": 2,
+     "diff": 0.74395604,
+     "se": 0.79752108,
+     "df": 73.216466,
+     "q": 0.93283559,
+     "p_adj": 0.78751456,
+     "ci_low": -1.9542228,
+     "ci_high": 3.4421349
+    },
+    {
+     "variable": "",
+     "pair": "Engineering - Economics",
+     "g1": 1,
+     "g2": 3,
+     "diff": -0.54285714,
+     "se": 0.63969774,
+     "df": 74.47666,
+     "q": 0.84861507,
+     "p_adj": 0.82050192,
+     "ci_low": -2.7063307,
+     "ci_high": 1.6206164
+    },
+    {
+     "variable": "",
+     "pair": "Engineering - Law",
+     "g1": 2,
+     "g2": 3,
+     "diff": -1.2868132,
+     "se": 0.75079519,
+     "df": 64.247331,
+     "q": 1.7139337,
+     "p_adj": 0.45053221,
+     "ci_low": -3.8342522,
+     "ci_high": 1.2606258
+    }
+   ],
+   "footnotes": [
+    "Does not assume equal variances. p-values and intervals are adjusted for all comparisons (studentized range)."
+   ]
+  },
+  {
+   "id": "tukey",
+   "title": "Post hoc comparisons: Tukey-Kramer (equal variances)",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "pair",
+     "label": "Comparison",
+     "format": "text"
+    },
+    {
+     "key": "diff",
+     "label": "M diff.",
+     "format": "f2"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f2"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    },
+    {
+     "key": "p_adj",
+     "label": "p",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "pair": "Law - Economics",
+     "g1": 1,
+     "g2": 2,
+     "diff": 1.1314496,
+     "se": 2.0845015,
+     "q": 0.54279147,
+     "p_adj": 0.92207053,
+     "ci_low": -5.8690452,
+     "ci_high": 8.1319444
+    },
+    {
+     "variable": "",
+     "pair": "Engineering - Economics",
+     "g1": 1,
+     "g2": 3,
+     "diff": 2.5353535,
+     "se": 2.1001693,
+     "q": 1.2072139,
+     "p_adj": 0.67050797,
+     "ci_low": -4.5177593,
+     "ci_high": 9.5884664
+    },
+    {
+     "variable": "",
+     "pair": "Engineering - Law",
+     "g1": 2,
+     "g2": 3,
+     "diff": 1.4039039,
+     "se": 2.1877426,
+     "q": 0.64171348,
+     "p_adj": 0.89283387,
+     "ci_low": -5.943311,
+     "ci_high": 8.7511188
+    },
+    {
+     "variable": "Study hours per week",
+     "pair": "Law - Economics",
+     "g1": 1,
+     "g2": 2,
+     "diff": 0.74395604,
+     "se": 0.72491622,
+     "q": 1.0262649,
+     "p_adj": 0.74881114,
+     "ci_low": -1.690854,
+     "ci_high": 3.1787661
+    },
+    {
+     "variable": "",
+     "pair": "Engineering - Economics",
+     "g1": 1,
+     "g2": 3,
+     "diff": -0.54285714,
+     "se": 0.74608611,
+     "q": 0.72760656,
+     "p_adj": 0.86444349,
+     "ci_low": -3.0487715,
+     "ci_high": 1.9630572
+    },
+    {
+     "variable": "",
+     "pair": "Engineering - Law",
+     "g1": 2,
+     "g2": 3,
+     "diff": -1.2868132,
+     "se": 0.75901751,
+     "q": 1.6953669,
+     "p_adj": 0.45635177,
+     "ci_low": -3.8361608,
+     "ci_high": 1.2625345
+    }
+   ],
+   "footnotes": [
+    "p-values and intervals are adjusted for all comparisons (studentized range)."
+   ]
+  }
+ ],
+ "interpretation": [
+  "Exam score (0-100): the groups of Faculty do not differ significantly, Welch's F(2, 75.07) = 0.37, p = .693, omega2 = 0.00 (negligible effect).",
+  "Study hours per week: the groups of Faculty do not differ significantly, Welch's F(2, 73.97) = 0.75, p = .478, omega2 = 0.00 (negligible effect)."
+ ],
+ "methods": "Welch's one-way analyses of variance (which do not assume equal variances) compared Exam score (0-100) and Study hours per week between the groups of Faculty (Economics, Law and Engineering), followed by Games-Howell post hoc tests. Effect sizes are eta squared and omega squared with 95% confidence intervals; normality was checked with the Shapiro-Wilk test in each group and the equality of variances with Levene's test.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "tests": [
+   {
+    "name": "exam_score",
+    "groups": [
+     {
+      "code": 1,
+      "n": 44,
+      "mean": 63.40909090909091,
+      "sd": 13.60628818686792,
+      "se": 2.051225122967544,
+      "shapiro_w": 0.986338576401603,
+      "shapiro_p": 0.8745303366137114
+     },
+     {
+      "code": 2,
+      "n": 37,
+      "mean": 64.54054054054055,
+      "sd": 13.282391423306343,
+      "se": 2.1836116989849264,
+      "shapiro_w": 0.9506584173765729,
+      "shapiro_p": 0.10133451867827831
+     },
+     {
+      "code": 3,
+      "n": 36,
+      "mean": 65.94444444444444,
+      "sd": 12.648985152842318,
+      "se": 2.108164192140386,
+      "shapiro_w": 0.9668856345704252,
+      "shapiro_p": 0.3466858716135398
+     }
+    ],
+    "k": 3,
+    "n": 117,
+    "missing": 3,
+    "classic": {
+     "ss_between": 127.27701127701138,
+     "ss_within": 19911.714441714445,
+     "ss_total": 20038.991452991457,
+     "df1": 2,
+     "df2": 114,
+     "ms_between": 63.63850563850569,
+     "ms_within": 174.66416176942496,
+     "f": 0.36434781465081084,
+     "p": 0.695455477049403
+    },
+    "eta2": 0.006351467915717447,
+    "eta2_ci_low": 0.0,
+    "eta2_ci_high": 0.04971203463398848,
+    "omega2": -0.010985212991344678,
+    "omega2_ci_low": 0.0,
+    "omega2_ci_high": 0.03276717339479412,
+    "welch": {
+     "f": 0.3689482180553697,
+     "df1": 2,
+     "df2": 75.07032797763893,
+     "p": 0.6927079874012605
+    },
+    "levene_f": 0.07038803475645794,
+    "levene_df1": 2,
+    "levene_df2": 114,
+    "levene_p": 0.9320725628507234,
+    "tukey": [
+     {
+      "g1": 1,
+      "g2": 2,
+      "diff": 1.131449631449641,
+      "se": 2.084501506476965,
+      "q": 0.5427914673767322,
+      "p_adj": 0.9220705340849402,
+      "ci_low": -5.869045150513365,
+      "ci_high": 8.131944413412647
+     },
+     {
+      "g1": 1,
+      "g2": 3,
+      "diff": 2.5353535353535364,
+      "se": 2.1001693159822996,
+      "q": 1.2072138736907936,
+      "p_adj": 0.6705079681380857,
+      "ci_low": -4.5177593034187735,
+      "ci_high": 9.588466374125847
+     },
+     {
+      "g1": 2,
+      "g2": 3,
+      "diff": 1.4039039039038954,
+      "se": 2.187742591367662,
+      "q": 0.6417134764589687,
+      "p_adj": 0.892833870515055,
+      "ci_low": -5.943311028567916,
+      "ci_high": 8.751118836375706
+     }
+    ],
+    "games_howell": [
+     {
+      "g1": 1,
+      "g2": 2,
+      "diff": 1.131449631449641,
+      "se": 2.1184528029952725,
+      "df": 77.22366278173789,
+      "q": 0.5340924423002904,
+      "p_adj": 0.9244739050567483,
+      "ci_low": -6.028038065442399,
+      "ci_high": 8.29093732834168
+     },
+     {
+      "g1": 1,
+      "g2": 3,
+      "diff": 2.5353535353535364,
+      "se": 2.0798895122236836,
+      "df": 76.69139474144778,
+      "q": 1.2189847203195423,
+      "p_adj": 0.6657745626459506,
+      "ci_low": -4.494761315056194,
+      "ci_high": 9.565468385763268
+     },
+     {
+      "g1": 2,
+      "g2": 3,
+      "diff": 1.4039039039038954,
+      "se": 2.1462195033321687,
+      "df": 70.96850636719866,
+      "q": 0.6541287606995594,
+      "p_adj": 0.8889603903030816,
+      "ci_low": -5.861955114178857,
+      "ci_high": 8.669762921986647
+     }
+    ]
+   },
+   {
+    "name": "study_hours",
+    "groups": [
+     {
+      "code": 1,
+      "n": 42,
+      "mean": 8.271428571428572,
+      "sd": 4.497277534962773,
+      "se": 0.6939449893540148,
+      "shapiro_w": 0.9017761691311134,
+      "shapiro_p": 0.0016276935294129039
+     },
+     {
+      "code": 2,
+      "n": 39,
+      "mean": 9.015384615384615,
+      "sd": 5.55250244491704,
+      "se": 0.889111965502798,
+      "shapiro_w": 0.8439197570627363,
+      "shapiro_p": 7.762492421429132e-05
+     },
+     {
+      "code": 3,
+      "n": 35,
+      "mean": 7.728571428571429,
+      "sd": 3.4337058893349877,
+      "se": 0.580402228371566,
+      "shapiro_w": 0.9657225921087654,
+      "shapiro_p": 0.3368872749276366
+     }
+    ],
+    "k": 3,
+    "n": 116,
+    "missing": 4,
+    "classic": {
+     "ss_between": 31.035105153467207,
+     "ss_within": 2401.6679120879116,
+     "ss_total": 2432.703017241379,
+     "df1": 2,
+     "df2": 113,
+     "ms_between": 15.517552576733603,
+     "ms_within": 21.253698337061167,
+     "f": 0.7301107002951505,
+     "p": 0.4841146160289798
+    },
+    "eta2": 0.012757457418152176,
+    "eta2_ci_low": 0.0,
+    "eta2_ci_high": 0.0691528445919323,
+    "omega2": -0.00467501787942128,
+    "omega2_ci_low": 0.0,
+    "omega2_ci_high": 0.052247282247911,
+    "welch": {
+     "f": 0.7451446189512881,
+     "df1": 2,
+     "df2": 73.97356427095669,
+     "p": 0.47819436907137325
+    },
+    "levene_f": 1.3712684357658216,
+    "levene_df1": 2,
+    "levene_df2": 113,
+    "levene_p": 0.2579750591885565,
+    "tukey": [
+     {
+      "g1": 1,
+      "g2": 2,
+      "diff": 0.7439560439560431,
+      "se": 0.7249162229609376,
+      "q": 1.0262648570856048,
+      "p_adj": 0.7488111415742944,
+      "ci_low": -1.690854038509348,
+      "ci_high": 3.178766126421434
+     },
+     {
+      "g1": 1,
+      "g2": 3,
+      "diff": -0.5428571428571436,
+      "se": 0.7460861078028218,
+      "q": 0.7276065553020747,
+      "p_adj": 0.8644434948422643,
+      "ci_low": -3.0487715094108605,
+      "ci_high": 1.9630572236965733
+     },
+     {
+      "g1": 2,
+      "g2": 3,
+      "diff": -1.2868131868131867,
+      "se": 0.7590175057082816,
+      "q": 1.6953669409935275,
+      "p_adj": 0.45635177079470035,
+      "ci_low": -3.8361608453850935,
+      "ci_high": 1.2625344717587201
+     }
+    ],
+    "games_howell": [
+     {
+      "g1": 1,
+      "g2": 2,
+      "diff": 0.7439560439560431,
+      "se": 0.7975210766649972,
+      "df": 73.21646614772064,
+      "q": 0.9328355898342554,
+      "p_adj": 0.7875145562730061,
+      "ci_low": -1.954222829985139,
+      "ci_high": 3.442134917897225
+     },
+     {
+      "g1": 1,
+      "g2": 3,
+      "diff": -0.5428571428571436,
+      "se": 0.6396977391503831,
+      "df": 74.4766599443866,
+      "q": 0.8486150718277374,
+      "p_adj": 0.8205019205304307,
+      "ci_low": -2.7063306676844516,
+      "ci_high": 1.6206163819701644
+     },
+     {
+      "g1": 2,
+      "g2": 3,
+      "diff": -1.2868131868131867,
+      "se": 0.7507951897484854,
+      "df": 64.24733095908566,
+      "q": 1.71393371239401,
+      "p_adj": 0.45053220683737594,
+      "ci_low": -3.8342521766607955,
+      "ci_high": 1.2606258030344222
+     }
+    ]
+   }
+  ]
+ }
+}

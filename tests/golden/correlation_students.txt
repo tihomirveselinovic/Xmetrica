@@ -1,0 +1,67 @@
+
+Pearson's r: correlation matrix
+-----------------------------------------------------
+Variable                            1       2       3
+-----------------------------------------------------
+1. Age (years)                                       
+2. Study hours per week          -.14                
+3. Exam score (0-100)            -.03  .69***        
+4. Satisfaction with the course  -.09  .49***  .85***
+-----------------------------------------------------
+Note. * p < .05, ** p < .01, *** p < .001 (Holm-adjusted).
+Note. Pairwise deletion: N = 111 to 117.
+
+Pearson's r: details
+------------------------------------------------------------------------------------------------------------
+Pair                                                   N     r  95% CI lower  95% CI upper       p  p (Holm)
+------------------------------------------------------------------------------------------------------------
+Age (years) - Study hours per week                   116  -.14          -.32           .04    .129      .388
+Age (years) - Exam score (0-100)                     117  -.03          -.21           .16    .771      .771
+Age (years) - Satisfaction with the course           115  -.09          -.27           .09    .327      .654
+Study hours per week - Exam score (0-100)            113   .69           .58           .78  < .001    < .001
+Study hours per week - Satisfaction with the course  111   .49           .33           .62  < .001    < .001
+Exam score (0-100) - Satisfaction with the course    112   .85           .79           .89  < .001    < .001
+------------------------------------------------------------------------------------------------------------
+Note. Two-sided tests. Confidence intervals from Fisher's z.
+
+Spearman's rho: correlation matrix
+-----------------------------------------------------
+Variable                            1       2       3
+-----------------------------------------------------
+1. Age (years)                                       
+2. Study hours per week          -.09                
+3. Exam score (0-100)             .00  .61***        
+4. Satisfaction with the course  -.08  .45***  .89***
+-----------------------------------------------------
+Note. * p < .05, ** p < .01, *** p < .001 (Holm-adjusted).
+Note. Pairwise deletion: N = 111 to 117.
+
+Spearman's rho: details
+------------------------------------------------------------------------------------------------------------
+Pair                                                   N   rho  95% CI lower  95% CI upper       p  p (Holm)
+------------------------------------------------------------------------------------------------------------
+Age (years) - Study hours per week                   116  -.09          -.27           .09    .319      .957
+Age (years) - Exam score (0-100)                     117   .00          -.18           .18    .972      .972
+Age (years) - Satisfaction with the course           115  -.08          -.26           .10    .395      .957
+Study hours per week - Exam score (0-100)            113   .61           .47           .72  < .001    < .001
+Study hours per week - Satisfaction with the course  111   .45           .28           .60  < .001    < .001
+Exam score (0-100) - Satisfaction with the course    112   .89           .83           .93  < .001    < .001
+------------------------------------------------------------------------------------------------------------
+Note. Two-sided tests. Confidence intervals from Fisher's z with Bonett & Wright's standard error.
+
+In plain words:
+  - Age (years) and Study hours per week: no significant correlation, r(114) = -.14, 95% CI [-.32, .04], p = .388 (Holm-adjusted).
+  - Age (years) and Exam score (0-100): no significant correlation, r(115) = -.03, 95% CI [-.21, .16], p = .771 (Holm-adjusted).
+  - Age (years) and Satisfaction with the course: no significant correlation, r(113) = -.09, 95% CI [-.27, .09], p = .654 (Holm-adjusted).
+  - Study hours per week and Exam score (0-100): a significant large positive correlation, r(111) = .69, 95% CI [.58, .78], p < .001 (Holm-adjusted).
+  - Study hours per week and Satisfaction with the course: a significant medium positive correlation, r(109) = .49, 95% CI [.33, .62], p < .001 (Holm-adjusted).
+  - Exam score (0-100) and Satisfaction with the course: a significant large positive correlation, r(110) = .85, 95% CI [.79, .89], p < .001 (Holm-adjusted).
+  - Age (years) and Study hours per week: no significant correlation, rho(114) = -.09, 95% CI [-.27, .09], p = .957 (Holm-adjusted).
+  - Age (years) and Exam score (0-100): no significant correlation, rho(115) = .00, 95% CI [-.18, .18], p = .972 (Holm-adjusted).
+  - Age (years) and Satisfaction with the course: no significant correlation, rho(113) = -.08, 95% CI [-.26, .10], p = .957 (Holm-adjusted).
+  - Study hours per week and Exam score (0-100): a significant large positive correlation, rho(111) = .61, 95% CI [.47, .72], p < .001 (Holm-adjusted).
+  - Study hours per week and Satisfaction with the course: a significant medium positive correlation, rho(109) = .45, 95% CI [.28, .60], p < .001 (Holm-adjusted).
+  - Exam score (0-100) and Satisfaction with the course: a significant large positive correlation, rho(110) = .89, 95% CI [.83, .93], p < .001 (Holm-adjusted).
+
+Methods text:
+  Relationships between Age (years), Study hours per week, Exam score (0-100) and Satisfaction with the course were measured with Pearson's r and Spearman's rho (pairwise deletion of missing values), with 95% confidence intervals from Fisher's z; p-values were adjusted for 6 tests with the Holm method.

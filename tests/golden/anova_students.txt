@@ -1,0 +1,86 @@
+
+Groups of Faculty
+---------------------------------------------------------
+Variable                    Group   N      M     SD    SE
+---------------------------------------------------------
+Exam score (0-100)      Economics  44  63.41  13.61  2.05
+                              Law  37  64.54  13.28  2.18
+                      Engineering  36  65.94  12.65  2.11
+Study hours per week    Economics  42   8.27   4.50  0.69
+                              Law  39   9.02   5.55  0.89
+                      Engineering  35   7.73   3.43  0.58
+---------------------------------------------------------
+
+Tests of equal means
+-----------------------------------------------------------------------
+Variable                                   Test     F  df1    df2     p
+-----------------------------------------------------------------------
+Exam score (0-100)              Welch (default)  0.37    2  75.07  .693
+                      Classic (equal variances)  0.36    2    114  .695
+Study hours per week            Welch (default)  0.75    2  73.97  .478
+                      Classic (equal variances)  0.73    2    113  .484
+-----------------------------------------------------------------------
+Note. Welch's F does not assume equal variances and is used for the interpretation.
+
+Analysis of variance (classic)
+-----------------------------------------------------------------------
+Variable                      Source        SS   df      MS     F     p
+-----------------------------------------------------------------------
+Exam score (0-100)    Between groups    127.28    2   63.64  0.36  .695
+                       Within groups  19911.71  114  174.66            
+                               Total  20038.99  116                    
+Study hours per week  Between groups     31.04    2   15.52  0.73  .484
+                       Within groups   2401.67  113   21.25            
+                               Total   2432.70  115                    
+-----------------------------------------------------------------------
+
+Levene's test of equal variances
+------------------------------------------
+Variable                 F  df1  df2     p
+------------------------------------------
+Exam score (0-100)    0.07    2  114  .932
+Study hours per week  1.37    2  113  .258
+------------------------------------------
+Note. Deviations from the group means. Shown for information: Welch's F does not assume equal variances.
+
+Effect size
+-------------------------------------------------------------------------------------------
+Variable               eta2  95% CI lower  95% CI upper  omega2  95% CI lower  95% CI upper
+-------------------------------------------------------------------------------------------
+Exam score (0-100)    0.006         0.000         0.050   0.000         0.000         0.033
+Study hours per week  0.013         0.000         0.069   0.000         0.000         0.052
+-------------------------------------------------------------------------------------------
+Note. omega2 is less biased than eta2; negative estimates are shown as 0. Intervals from the noncentral F distribution of the classic F.
+
+Post hoc comparisons: Games-Howell (default)
+----------------------------------------------------------------------------------------------
+Variable                           Comparison  M diff.    SE  95% CI lower  95% CI upper     p
+----------------------------------------------------------------------------------------------
+Exam score (0-100)            Law - Economics     1.13  2.12         -6.03          8.29  .924
+                      Engineering - Economics     2.54  2.08         -4.49          9.57  .666
+                            Engineering - Law     1.40  2.15         -5.86          8.67  .889
+Study hours per week          Law - Economics     0.74  0.80         -1.95          3.44  .788
+                      Engineering - Economics    -0.54  0.64         -2.71          1.62  .821
+                            Engineering - Law    -1.29  0.75         -3.83          1.26  .451
+----------------------------------------------------------------------------------------------
+Note. Does not assume equal variances. p-values and intervals are adjusted for all comparisons (studentized range).
+
+Post hoc comparisons: Tukey-Kramer (equal variances)
+----------------------------------------------------------------------------------------------
+Variable                           Comparison  M diff.    SE  95% CI lower  95% CI upper     p
+----------------------------------------------------------------------------------------------
+Exam score (0-100)            Law - Economics     1.13  2.08         -5.87          8.13  .922
+                      Engineering - Economics     2.54  2.10         -4.52          9.59  .671
+                            Engineering - Law     1.40  2.19         -5.94          8.75  .893
+Study hours per week          Law - Economics     0.74  0.72         -1.69          3.18  .749
+                      Engineering - Economics    -0.54  0.75         -3.05          1.96  .864
+                            Engineering - Law    -1.29  0.76         -3.84          1.26  .456
+----------------------------------------------------------------------------------------------
+Note. p-values and intervals are adjusted for all comparisons (studentized range).
+
+In plain words:
+  - Exam score (0-100): the groups of Faculty do not differ significantly, Welch's F(2, 75.07) = 0.37, p = .693, omega2 = 0.00 (negligible effect).
+  - Study hours per week: the groups of Faculty do not differ significantly, Welch's F(2, 73.97) = 0.75, p = .478, omega2 = 0.00 (negligible effect).
+
+Methods text:
+  Welch's one-way analyses of variance (which do not assume equal variances) compared Exam score (0-100) and Study hours per week between the groups of Faculty (Economics, Law and Engineering), followed by Games-Howell post hoc tests. Effect sizes are eta squared and omega squared with 95% confidence intervals; normality was checked with the Shapiro-Wilk test in each group and the equality of variances with Levene's test.

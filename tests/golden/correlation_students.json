@@ -1,0 +1,545 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "correlation",
+ "title": "Correlations",
+ "tables": [
+  {
+   "id": "matrix_pearson",
+   "title": "Pearson's r: correlation matrix",
+   "columns": [
+    {
+     "key": "var",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "c0",
+     "label": "1",
+     "format": "text"
+    },
+    {
+     "key": "c1",
+     "label": "2",
+     "format": "text"
+    },
+    {
+     "key": "c2",
+     "label": "3",
+     "format": "text"
+    }
+   ],
+   "rows": [
+    {
+     "var": "1. Age (years)"
+    },
+    {
+     "var": "2. Study hours per week",
+     "c0": "-.14"
+    },
+    {
+     "var": "3. Exam score (0-100)",
+     "c0": "-.03",
+     "c1": ".69***"
+    },
+    {
+     "var": "4. Satisfaction with the course",
+     "c0": "-.09",
+     "c1": ".49***",
+     "c2": ".85***"
+    }
+   ],
+   "footnotes": [
+    "* p < .05, ** p < .01, *** p < .001 (Holm-adjusted).",
+    "Pairwise deletion: N = 111 to 117."
+   ]
+  },
+  {
+   "id": "pairs_pearson",
+   "title": "Pearson's r: details",
+   "columns": [
+    {
+     "key": "pair",
+     "label": "Pair",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "N",
+     "format": "int"
+    },
+    {
+     "key": "r",
+     "label": "r",
+     "format": "r"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "r"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "r"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "p_adj",
+     "label": "p (Holm)",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "pair": "Age (years) - Study hours per week",
+     "method": "pearson",
+     "x": "age",
+     "y": "study_hours",
+     "n": 116,
+     "r": -0.14168688,
+     "df": 114,
+     "t": -1.5282193,
+     "p": 0.12922807,
+     "ci_low": -0.31584462,
+     "ci_high": 0.041707102,
+     "p_adj": 0.38768421
+    },
+    {
+     "pair": "Age (years) - Exam score (0-100)",
+     "method": "pearson",
+     "x": "age",
+     "y": "exam_score",
+     "n": 117,
+     "r": -0.027145904,
+     "df": 115,
+     "t": -0.29121471,
+     "p": 0.77141171,
+     "ci_low": -0.20765558,
+     "ci_high": 0.15515164,
+     "p_adj": 0.77141171
+    },
+    {
+     "pair": "Age (years) - Satisfaction with the course",
+     "method": "pearson",
+     "x": "age",
+     "y": "satisfaction",
+     "n": 115,
+     "r": -0.092252017,
+     "df": 113,
+     "t": -0.9848521,
+     "p": 0.32680076,
+     "ci_low": -0.27078825,
+     "ci_high": 0.092419638,
+     "p_adj": 0.65360151
+    },
+    {
+     "pair": "Study hours per week - Exam score (0-100)",
+     "method": "pearson",
+     "x": "study_hours",
+     "y": "exam_score",
+     "n": 113,
+     "r": 0.69337929,
+     "df": 111,
+     "t": 10.138051,
+     "p": 1.7199457e-17,
+     "ci_low": 0.58337237,
+     "ci_high": 0.77840492,
+     "p_adj": 8.5997285e-17
+    },
+    {
+     "pair": "Study hours per week - Satisfaction with the course",
+     "method": "pearson",
+     "x": "study_hours",
+     "y": "satisfaction",
+     "n": 111,
+     "r": 0.48638979,
+     "df": 109,
+     "t": 5.8118517,
+     "p": 6.225597e-08,
+     "ci_low": 0.32990604,
+     "ci_high": 0.61685855,
+     "p_adj": 2.4902388e-07
+    },
+    {
+     "pair": "Exam score (0-100) - Satisfaction with the course",
+     "method": "pearson",
+     "x": "exam_score",
+     "y": "satisfaction",
+     "n": 112,
+     "r": 0.84871122,
+     "df": 110,
+     "t": 16.831328,
+     "p": 3.2898251e-32,
+     "ci_low": 0.78711249,
+     "ci_high": 0.89354812,
+     "p_adj": 1.973895e-31
+    }
+   ],
+   "footnotes": [
+    "Two-sided tests. Confidence intervals from Fisher's z."
+   ]
+  },
+  {
+   "id": "matrix_spearman",
+   "title": "Spearman's rho: correlation matrix",
+   "columns": [
+    {
+     "key": "var",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "c0",
+     "label": "1",
+     "format": "text"
+    },
+    {
+     "key": "c1",
+     "label": "2",
+     "format": "text"
+    },
+    {
+     "key": "c2",
+     "label": "3",
+     "format": "text"
+    }
+   ],
+   "rows": [
+    {
+     "var": "1. Age (years)"
+    },
+    {
+     "var": "2. Study hours per week",
+     "c0": "-.09"
+    },
+    {
+     "var": "3. Exam score (0-100)",
+     "c0": ".00",
+     "c1": ".61***"
+    },
+    {
+     "var": "4. Satisfaction with the course",
+     "c0": "-.08",
+     "c1": ".45***",
+     "c2": ".89***"
+    }
+   ],
+   "footnotes": [
+    "* p < .05, ** p < .01, *** p < .001 (Holm-adjusted).",
+    "Pairwise deletion: N = 111 to 117."
+   ]
+  },
+  {
+   "id": "pairs_spearman",
+   "title": "Spearman's rho: details",
+   "columns": [
+    {
+     "key": "pair",
+     "label": "Pair",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "N",
+     "format": "int"
+    },
+    {
+     "key": "r",
+     "label": "rho",
+     "format": "r"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "r"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "r"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "p_adj",
+     "label": "p (Holm)",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "pair": "Age (years) - Study hours per week",
+     "method": "spearman",
+     "x": "age",
+     "y": "study_hours",
+     "n": 116,
+     "r": -0.093339474,
+     "df": 114,
+     "t": -1.0009627,
+     "p": 0.31896475,
+     "ci_low": -0.27141528,
+     "ci_high": 0.090915347,
+     "p_adj": 0.95689425
+    },
+    {
+     "pair": "Age (years) - Exam score (0-100)",
+     "method": "spearman",
+     "x": "age",
+     "y": "exam_score",
+     "n": 117,
+     "r": 0.0032671632,
+     "df": 115,
+     "t": 0.035036609,
+     "p": 0.97211129,
+     "ci_low": -0.17837208,
+     "ci_high": 0.18469107,
+     "p_adj": 0.97211129
+    },
+    {
+     "pair": "Age (years) - Satisfaction with the course",
+     "method": "spearman",
+     "x": "age",
+     "y": "satisfaction",
+     "n": 115,
+     "r": -0.079989273,
+     "df": 113,
+     "t": -0.85303098,
+     "p": 0.39544664,
+     "ci_low": -0.25957787,
+     "ci_high": 0.10494681,
+     "p_adj": 0.95689425
+    },
+    {
+     "pair": "Study hours per week - Exam score (0-100)",
+     "method": "spearman",
+     "x": "study_hours",
+     "y": "exam_score",
+     "n": 113,
+     "r": 0.61126083,
+     "df": 111,
+     "t": 8.1372185,
+     "p": 6.4504581e-13,
+     "ci_low": 0.467876,
+     "ci_high": 0.72329278,
+     "p_adj": 3.225229e-12
+    },
+    {
+     "pair": "Study hours per week - Satisfaction with the course",
+     "method": "spearman",
+     "x": "study_hours",
+     "y": "satisfaction",
+     "n": 111,
+     "r": 0.45258348,
+     "df": 109,
+     "t": 5.29886,
+     "p": 6.1303125e-07,
+     "ci_low": 0.28206536,
+     "ci_high": 0.59538323,
+     "p_adj": 2.452125e-06
+    },
+    {
+     "pair": "Exam score (0-100) - Satisfaction with the course",
+     "method": "spearman",
+     "x": "exam_score",
+     "y": "satisfaction",
+     "n": 112,
+     "r": 0.88658946,
+     "df": 110,
+     "t": 20.102659,
+     "p": 1.2579963e-38,
+     "ci_low": 0.82876652,
+     "ci_high": 0.92568,
+     "p_adj": 7.5479778e-38
+    }
+   ],
+   "footnotes": [
+    "Two-sided tests. Confidence intervals from Fisher's z with Bonett & Wright's standard error."
+   ]
+  }
+ ],
+ "interpretation": [
+  "Age (years) and Study hours per week: no significant correlation, r(114) = -.14, 95% CI [-.32, .04], p = .388 (Holm-adjusted).",
+  "Age (years) and Exam score (0-100): no significant correlation, r(115) = -.03, 95% CI [-.21, .16], p = .771 (Holm-adjusted).",
+  "Age (years) and Satisfaction with the course: no significant correlation, r(113) = -.09, 95% CI [-.27, .09], p = .654 (Holm-adjusted).",
+  "Study hours per week and Exam score (0-100): a significant large positive correlation, r(111) = .69, 95% CI [.58, .78], p < .001 (Holm-adjusted).",
+  "Study hours per week and Satisfaction with the course: a significant medium positive correlation, r(109) = .49, 95% CI [.33, .62], p < .001 (Holm-adjusted).",
+  "Exam score (0-100) and Satisfaction with the course: a significant large positive correlation, r(110) = .85, 95% CI [.79, .89], p < .001 (Holm-adjusted).",
+  "Age (years) and Study hours per week: no significant correlation, rho(114) = -.09, 95% CI [-.27, .09], p = .957 (Holm-adjusted).",
+  "Age (years) and Exam score (0-100): no significant correlation, rho(115) = .00, 95% CI [-.18, .18], p = .972 (Holm-adjusted).",
+  "Age (years) and Satisfaction with the course: no significant correlation, rho(113) = -.08, 95% CI [-.26, .10], p = .957 (Holm-adjusted).",
+  "Study hours per week and Exam score (0-100): a significant large positive correlation, rho(111) = .61, 95% CI [.47, .72], p < .001 (Holm-adjusted).",
+  "Study hours per week and Satisfaction with the course: a significant medium positive correlation, rho(109) = .45, 95% CI [.28, .60], p < .001 (Holm-adjusted).",
+  "Exam score (0-100) and Satisfaction with the course: a significant large positive correlation, rho(110) = .89, 95% CI [.83, .93], p < .001 (Holm-adjusted)."
+ ],
+ "methods": "Relationships between Age (years), Study hours per week, Exam score (0-100) and Satisfaction with the course were measured with Pearson's r and Spearman's rho (pairwise deletion of missing values), with 95% confidence intervals from Fisher's z; p-values were adjusted for 6 tests with the Holm method.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "pairs": [
+   {
+    "method": "pearson",
+    "x": "age",
+    "y": "study_hours",
+    "n": 116,
+    "r": -0.14168687572138533,
+    "df": 114,
+    "t": -1.5282192596764126,
+    "p": 0.12922807142942158,
+    "ci_low": -0.31584462381693734,
+    "ci_high": 0.04170710215459462,
+    "p_adj": 0.3876842142882647
+   },
+   {
+    "method": "pearson",
+    "x": "age",
+    "y": "exam_score",
+    "n": 117,
+    "r": -0.02714590419748439,
+    "df": 115,
+    "t": -0.29121470901464386,
+    "p": 0.7714117078521141,
+    "ci_low": -0.20765557572982007,
+    "ci_high": 0.15515163653658134,
+    "p_adj": 0.7714117078521141
+   },
+   {
+    "method": "pearson",
+    "x": "age",
+    "y": "satisfaction",
+    "n": 115,
+    "r": -0.09225201673122858,
+    "df": 113,
+    "t": -0.984852103516564,
+    "p": 0.32680075514210616,
+    "ci_low": -0.2707882513446748,
+    "ci_high": 0.09241963832910263,
+    "p_adj": 0.6536015102842123
+   },
+   {
+    "method": "pearson",
+    "x": "study_hours",
+    "y": "exam_score",
+    "n": 113,
+    "r": 0.6933792912365778,
+    "df": 111,
+    "t": 10.13805148242088,
+    "p": 1.7199456904810487e-17,
+    "ci_low": 0.5833723713041515,
+    "ci_high": 0.7784049150743121,
+    "p_adj": 8.599728452405243e-17
+   },
+   {
+    "method": "pearson",
+    "x": "study_hours",
+    "y": "satisfaction",
+    "n": 111,
+    "r": 0.48638979443036756,
+    "df": 109,
+    "t": 5.811851688598754,
+    "p": 6.22559699848586e-08,
+    "ci_low": 0.32990604169253995,
+    "ci_high": 0.6168585460145907,
+    "p_adj": 2.490238799394344e-07
+   },
+   {
+    "method": "pearson",
+    "x": "exam_score",
+    "y": "satisfaction",
+    "n": 112,
+    "r": 0.8487112182863874,
+    "df": 110,
+    "t": 16.83132803156334,
+    "p": 3.289825071278598e-32,
+    "ci_low": 0.7871124903542387,
+    "ci_high": 0.8935481160444589,
+    "p_adj": 1.973895042767159e-31
+   },
+   {
+    "method": "spearman",
+    "x": "age",
+    "y": "study_hours",
+    "n": 116,
+    "r": -0.09333947410869185,
+    "df": 114,
+    "t": -1.0009627302121975,
+    "p": 0.31896475080196224,
+    "ci_low": -0.27141527857403197,
+    "ci_high": 0.09091534728539086,
+    "p_adj": 0.9568942524058868
+   },
+   {
+    "method": "spearman",
+    "x": "age",
+    "y": "exam_score",
+    "n": 117,
+    "r": 0.0032671632043518735,
+    "df": 115,
+    "t": 0.035036609066793144,
+    "p": 0.9721112914760711,
+    "ci_low": -0.1783720754901877,
+    "ci_high": 0.18469106936689791,
+    "p_adj": 0.9721112914760711
+   },
+   {
+    "method": "spearman",
+    "x": "age",
+    "y": "satisfaction",
+    "n": 115,
+    "r": -0.07998927328280324,
+    "df": 113,
+    "t": -0.8530309848312153,
+    "p": 0.39544663676757014,
+    "ci_low": -0.25957786562945095,
+    "ci_high": 0.10494680694026333,
+    "p_adj": 0.9568942524058868
+   },
+   {
+    "method": "spearman",
+    "x": "study_hours",
+    "y": "exam_score",
+    "n": 113,
+    "r": 0.6112608281410067,
+    "df": 111,
+    "t": 8.137218500565345,
+    "p": 6.450458082033203e-13,
+    "ci_low": 0.4678759961365045,
+    "ci_high": 0.7232927755393512,
+    "p_adj": 3.2252290410166015e-12
+   },
+   {
+    "method": "spearman",
+    "x": "study_hours",
+    "y": "satisfaction",
+    "n": 111,
+    "r": 0.4525834776706009,
+    "df": 109,
+    "t": 5.298859979249608,
+    "p": 6.130312531560127e-07,
+    "ci_low": 0.282065356940506,
+    "ci_high": 0.59538322899149,
+    "p_adj": 2.452125012624051e-06
+   },
+   {
+    "method": "spearman",
+    "x": "exam_score",
+    "y": "satisfaction",
+    "n": 112,
+    "r": 0.8865894635711863,
+    "df": 110,
+    "t": 20.102658901742874,
+    "p": 1.2579963043023777e-38,
+    "ci_low": 0.8287665196763316,
+    "ci_high": 0.9256800004327106,
+    "p_adj": 7.547977825814266e-38
+   }
+  ],
+  "n_listwise": 108
+ }
+}
