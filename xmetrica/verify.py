@@ -17,7 +17,7 @@ ABS_FLOOR = 1e-13
 
 
 def is_probability(key: str) -> bool:
-    return key == "p" or key.endswith("_p")
+    return key == "p" or key.endswith("_p") or key.startswith("p_")
 
 
 def compare(a, b, path: str = "", tolerances: dict | None = None) -> tuple[float, list[str]]:

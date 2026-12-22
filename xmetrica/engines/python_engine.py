@@ -395,3 +395,272 @@ def _crosstab(frame, options, roles):
 
 
 ANALYSES.update({"frequencies": _frequencies, "crosstab": _crosstab})
+
+
+# ---------------------------------------------------------------- correlations
+def _holm(p):
+    """Holm (1979) step-down adjusted p-values (None stays None), as R's p.adjust(method = "holm")."""
+    idx = [i for i, v in enumerate(p) if v is not None]
+    m = len(idx)
+    out = list(p)
+    run = 0.0
+    for rank, i in enumerate(sorted(idx, key=lambda i: p[i])):
+        run = max(run, min(1.0, (m - rank) * p[i]))
+        out[i] = run
+    return out
+
+
+def _adjust(p, method):
+    if method == "holm":
+        return _holm(p)
+    if method == "bonferroni":
+        m = sum(v is not None for v in p)
+        return [None if v is None else min(1.0, m * v) for v in p]
+    return list(p)
+
+
+def _rank(x):
+    from scipy import stats
+    return stats.rankdata(x, method="average")
+
+
+def _corr_pair(x, y, method, level):
+    """r, t, df, p (two-sided, t distribution) and the Fisher-z confidence interval."""
+    from scipy import stats
+    n = int(x.size)
+    item = {"n": n}
+    if n < 3:
+        return item
+    if method == "spearman":
+        x, y = _rank(x), _rank(y)
+    dx, dy = x - x.mean(), y - y.mean()
+    sxx, syy = float(dx @ dx), float(dy @ dy)
+    if sxx == 0 or syy == 0:
+        return item
+    r = float(dx @ dy) / np.sqrt(sxx * syy)
+    r = max(-1.0, min(1.0, r))
+    df = n - 2
+    item.update({"r": r, "df": df})
+    if abs(r) < 1:
+        t = r * np.sqrt(df / (1 - r * r))
+        item.update({"t": t, "p": 2 * stats.t.sf(abs(t), df)})
+    else:
+        item.update({"p": 0.0})
+    if n > 3:
+        q = stats.norm.ppf(0.5 + level / 2)
+        if abs(r) < 1:
+            # Pearson: SE 1/sqrt(n-3); Spearman: Bonett & Wright (2000), SE sqrt((1 + r^2/2) / (n-3))
+            se = np.sqrt((1 + r * r / 2) / (n - 3)) if method == "spearman" else 1 / np.sqrt(n - 3)
+            z = np.arctanh(r)
+            item.update({"ci_low": np.tanh(z - q * se), "ci_high": np.tanh(z + q * se)})
+        else:
+            item.update({"ci_low": r, "ci_high": r})
+    return item
+
+
+def _correlation(frame, options, roles):
+    names = list(roles["variables"])
+    level = float(options.get("ci_level", 0.95))
+    data = frame[names]
+    if options.get("missing", "pairwise") == "listwise":
+        data = data.dropna()
+    out = []
+    for method in options.get("methods", ["pearson"]):
+        pairs = []
+        for i in range(len(names)):
+            for j in range(i + 1, len(names)):
+                sub = data[[names[i], names[j]]].dropna()
+                item = {"method": method, "x": names[i], "y": names[j],
+                        **_corr_pair(sub[names[i]].to_numpy(float), sub[names[j]].to_numpy(float), method, level)}
+                pairs.append(item)
+        adj = _adjust([p.get("p") for p in pairs], options.get("adjust", "holm"))
+        for p, a in zip(pairs, adj):
+            if a is not None:
+                p["p_adj"] = a
+        out += [{k: (v if k in ("method", "x", "y") else clean(v)) for k, v in p.items()} for p in pairs]
+    return {"pairs": out, "n_listwise": int(frame[names].dropna().shape[0])}
+
+
+ANALYSES.update({"correlation": _correlation})
+
+
+# ---------------------------------------------------------------- one-way ANOVA
+TUKEY_DIRECT = 1e-3   # below this upper-tail probability the studentized range is integrated directly
+
+
+def _prange_sf(w, k):
+    """P(range of k standard normals >= w) = k int phi(z) [Phi(z)^(k-1) - (Phi(z) - Phi(z-w))^(k-1)] dz,
+    with the difference of powers factored (a^m - b^m = (a - b) sum a^(m-1-i) b^i), so that small
+    probabilities keep their relative accuracy."""
+    from scipy import integrate, special
+    if w <= 0:
+        return 1.0
+
+    def f(z):
+        a = special.ndtr(z)
+        b = special.ndtr(z - w)
+        d = a - b
+        s = sum(a ** (k - 2 - i) * d ** i for i in range(k - 1))
+        return np.exp(-z * z / 2) / np.sqrt(2 * np.pi) * b * s
+    lo, hi = min(-10.0, w / 2 - 15), max(10.0, w / 2 + 15)
+    v, _ = integrate.quad(f, lo, hi, points=[w / 2], epsabs=0, epsrel=1e-13, limit=500)
+    return k * v
+
+
+def _ptukey_direct(q, k, df):
+    """Upper tail of the studentized range: int f_S(s) P(range >= q s) ds, S = sqrt(chi2(df) / df)."""
+    from scipy import integrate, special
+    if df > 1e7:
+        return _prange_sf(q, k)
+    c = np.log(2) + (df / 2) * np.log(df / 2) - special.gammaln(df / 2)
+
+    def g(s):
+        if s <= 0:
+            return 0.0
+        return np.exp(c + (df - 1) * np.log(s) - df * s * s / 2) * _prange_sf(q * s, k)
+    # the integrand peaks near s* = sqrt((df - 1) / (df + q^2 / 2)) (for large q s, P(range >= q s) ~ exp(-(q s)^2 / 4))
+    peak = np.sqrt((df - 1) / (df + q * q / 2))
+    width = 1 / np.sqrt(2 * (df + q * q / 2))
+    a, b = max(0.0, peak - 12 * width), peak + 12 * width
+    v = 0.0
+    for lo, hi in ((0, a), (a, peak), (peak, b), (b, np.inf)):
+        if hi > lo:
+            val, _ = integrate.quad(g, lo, hi, epsabs=0, epsrel=1e-12, limit=500)
+            v += val
+    return v
+
+
+def _ptukey_sf(q, k, df):
+    """P(Q >= q) for the studentized range (k means, df). SciPy's value where it is accurate; small
+    probabilities (below TUKEY_DIRECT, where 1 - cdf loses digits) by direct integration."""
+    from scipy import stats
+    p = float(stats.studentized_range.sf(q, k, df))
+    return p if p >= TUKEY_DIRECT else _ptukey_direct(q, k, df)
+
+
+def _qtukey(level, k, df):
+    """Quantile of the studentized range, by root finding on its distribution function (to 1e-12)."""
+    from scipy import stats
+    from scipy.optimize import brentq
+    f = lambda q: float(stats.studentized_range.cdf(q, k, df)) - level
+    hi = 10.0
+    while f(hi) < 0:
+        hi *= 2
+    return brentq(f, 1e-8, hi, xtol=1e-13, rtol=1e-14, maxiter=500)
+
+
+def _ncf_lambda(f, df1, df2, p):
+    """Noncentrality lambda with P(F <= f; df1, df2, lambda) = p; 0 when even lambda = 0 gives less."""
+    from scipy import stats
+    from scipy.optimize import brentq
+    cdf = lambda lam: float(stats.f.cdf(f, df1, df2)) if lam == 0 else float(stats.ncf.cdf(f, df1, df2, lam))
+    if cdf(0) < p:
+        return 0.0
+    hi = max(10.0, f * df1 * 2)
+    while cdf(hi) > p:
+        hi *= 2
+    return brentq(lambda lam: cdf(lam) - p, 0, hi, xtol=1e-12, rtol=1e-14, maxiter=1000)
+
+
+def _levene_k(groups):
+    """Levene's test (deviations from the group means) for k groups: (F, df1, df2, p)."""
+    from scipy import stats
+    z = [np.abs(x - x.mean()) for x in groups]
+    zall = np.concatenate(z)
+    n, k = len(zall), len(z)
+    between = sum(len(zi) * (zi.mean() - zall.mean()) ** 2 for zi in z)
+    within = sum(((zi - zi.mean()) ** 2).sum() for zi in z)
+    df1, df2 = k - 1, n - k
+    if within <= 0 or df2 <= 0:
+        return None, df1, df2, None
+    f = (between / df1) / (within / df2)
+    return f, df1, df2, stats.f.sf(f, df1, df2)
+
+
+def _anova_oneway(frame, options, roles):
+    from scipy import stats
+    level = float(options.get("ci_level", 0.95))
+    a = (1 - level) / 2
+    g = frame[roles["group"][0]]
+    codes = sorted(int(c) for c in pd.unique(g.dropna()))
+    out = []
+    for name in roles["outcomes"]:
+        y = frame[name]
+        ok = y.notna() & g.notna()
+        xs = {c: y[ok & (g == c)].to_numpy(dtype=float) for c in codes}
+        groups = []
+        for c in codes:
+            x = xs[c]
+            gr = {"code": c, "n": len(x)}
+            if len(x):
+                gr["mean"] = x.mean()
+            if len(x) > 1:
+                gr["sd"] = x.std(ddof=1)
+                gr["se"] = gr["sd"] / np.sqrt(len(x))
+                gr["shapiro_w"], gr["shapiro_p"] = _shapiro(x)
+            groups.append({k: clean(v) for k, v in gr.items()})
+        used = [c for c in codes if len(xs[c]) > 0]
+        k, n = len(used), int(sum(len(xs[c]) for c in used))
+        item = {"name": name, "groups": groups, "k": k, "n": n, "missing": int((g.notna() & y.isna()).sum())}
+        if k >= 2 and n - k > 0:
+            grand = np.concatenate([xs[c] for c in used]).mean()
+            ssb = sum(len(xs[c]) * (xs[c].mean() - grand) ** 2 for c in used)
+            ssw = sum(((xs[c] - xs[c].mean()) ** 2).sum() for c in used)
+            df1, df2 = k - 1, n - k
+            msb, msw = ssb / df1, ssw / df2
+            item["classic"] = {"ss_between": ssb, "ss_within": ssw, "ss_total": ssb + ssw, "df1": df1, "df2": df2,
+                               "ms_between": msb, "ms_within": msw}
+            if msw > 0:
+                f = msb / msw
+                item["classic"].update({"f": f, "p": stats.f.sf(f, df1, df2)})
+                lam_lo, lam_hi = _ncf_lambda(f, df1, df2, 1 - a), _ncf_lambda(f, df1, df2, a)
+                item.update({
+                    "eta2": ssb / (ssb + ssw), "eta2_ci_low": lam_lo / (lam_lo + df2),
+                    "eta2_ci_high": lam_hi / (lam_hi + df2),
+                    "omega2": (ssb - df1 * msw) / (ssb + ssw + msw),
+                    "omega2_ci_low": max(0.0, (lam_lo - df1) / (lam_lo + df2 + 1)),
+                    "omega2_ci_high": max(0.0, (lam_hi - df1) / (lam_hi + df2 + 1))})
+            item["classic"] = {kk: clean(v) for kk, v in item["classic"].items()}
+            # Welch (1951)
+            if all(len(xs[c]) > 1 for c in used) and all(xs[c].var(ddof=1) > 0 for c in used):
+                ns = np.array([len(xs[c]) for c in used], float)
+                ms = np.array([xs[c].mean() for c in used])
+                w = ns / np.array([xs[c].var(ddof=1) for c in used])
+                wsum = w.sum()
+                mstar = (w * ms).sum() / wsum
+                lam = ((1 - w / wsum) ** 2 / (ns - 1)).sum()
+                fa = (w * (ms - mstar) ** 2).sum() / (k - 1)
+                fw = fa / (1 + 2 * (k - 2) / (k * k - 1) * lam)
+                d2 = (k * k - 1) / (3 * lam)
+                item["welch"] = {"f": clean(fw), "df1": k - 1, "df2": clean(d2), "p": clean(stats.f.sf(fw, k - 1, d2))}
+            lf, l1, l2, lp = _levene_k([xs[c] for c in used])
+            item.update({"levene_f": lf, "levene_df1": l1, "levene_df2": l2, "levene_p": lp})
+            # post hoc: Tukey-Kramer and Games-Howell; difference = later group - earlier group
+            tukey, gh = [], []
+            q_t = _qtukey(level, k, df2) if msw > 0 else None
+            for i in range(k):
+                for j in range(i + 1, k):
+                    xi, xj = xs[used[i]], xs[used[j]]
+                    diff = xj.mean() - xi.mean()
+                    if msw > 0:
+                        se = np.sqrt(msw / 2 * (1 / len(xi) + 1 / len(xj)))
+                        q = abs(diff) / se
+                        tukey.append({"g1": used[i], "g2": used[j], "diff": diff, "se": se, "q": q,
+                                      "p_adj": _ptukey_sf(q, k, df2), "ci_low": diff - q_t * se, "ci_high": diff + q_t * se})
+                    if len(xi) > 1 and len(xj) > 1:
+                        vi, vj = xi.var(ddof=1) / len(xi), xj.var(ddof=1) / len(xj)
+                        if vi + vj > 0:
+                            se = np.sqrt((vi + vj) / 2)
+                            dfg = (vi + vj) ** 2 / (vi ** 2 / (len(xi) - 1) + vj ** 2 / (len(xj) - 1))
+                            q = abs(diff) / se
+                            qc = _qtukey(level, k, dfg)
+                            gh.append({"g1": used[i], "g2": used[j], "diff": diff, "se": se, "df": dfg, "q": q,
+                                       "p_adj": _ptukey_sf(q, k, dfg), "ci_low": diff - qc * se, "ci_high": diff + qc * se})
+            item["tukey"] = [{kk: clean(v) for kk, v in r.items()} for r in tukey]
+            item["games_howell"] = [{kk: clean(v) for kk, v in r.items()} for r in gh]
+        keep = ("name", "groups", "classic", "welch", "tukey", "games_howell")
+        out.append({kk: (v if kk in keep else clean(v)) for kk, v in item.items()})
+    return {"tests": out}
+
+
+ANALYSES.update({"anova_oneway": _anova_oneway})

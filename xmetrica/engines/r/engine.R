@@ -233,6 +233,194 @@ analysis_crosstab <- function(data, options, roles) {
   list(tables = tabs)
 }
 
+# ---------------------------------------------------------------- correlations
+corr_pair <- function(x, y, method, level) {
+  n <- length(x)
+  item <- list(n = n)
+  if (n < 3) return(item)
+  if (method == "spearman") { x <- rank(x); y <- rank(y) }
+  dx <- x - mean(x); dy <- y - mean(y)
+  sxx <- sum(dx^2); syy <- sum(dy^2)
+  if (sxx == 0 || syy == 0) return(item)
+  r <- max(-1, min(1, sum(dx * dy) / sqrt(sxx * syy)))
+  df <- n - 2
+  item <- c(item, list(r = r, df = df))
+  if (abs(r) < 1) {
+    t <- r * sqrt(df / (1 - r^2))
+    item <- c(item, list(t = t, p = 2 * pt(abs(t), df, lower.tail = FALSE)))
+  } else item <- c(item, list(p = 0))
+  if (n > 3) {
+    q <- qnorm(0.5 + level / 2)
+    if (abs(r) < 1) {
+      se <- if (method == "spearman") sqrt((1 + r^2 / 2) / (n - 3)) else 1 / sqrt(n - 3)
+      z <- atanh(r)
+      item <- c(item, list(ci_low = tanh(z - q * se), ci_high = tanh(z + q * se)))
+    } else item <- c(item, list(ci_low = r, ci_high = r))
+  }
+  item
+}
+
+analysis_correlation <- function(data, options, roles) {
+  names <- unlist(roles$variables)
+  level <- opt_level(options)
+  d <- data[, names, drop = FALSE]
+  if (identical(options$missing, "listwise")) d <- d[stats::complete.cases(d), , drop = FALSE]
+  methods <- if (is.null(options$methods)) "pearson" else unlist(options$methods)
+  adjust <- if (is.null(options$adjust)) "holm" else options$adjust
+  out <- list()
+  for (m in methods) {
+    pairs <- list()
+    for (i in seq_len(length(names) - 1)) for (j in (i + 1):length(names)) {
+      ok <- !is.na(d[[names[i]]]) & !is.na(d[[names[j]]])
+      pairs[[length(pairs) + 1]] <- c(list(method = m, x = names[i], y = names[j]),
+                                      corr_pair(d[[names[i]]][ok], d[[names[j]]][ok], m, level))
+    }
+    p <- sapply(pairs, function(q) if (is.null(q$p)) NA else q$p)
+    adj <- if (adjust == "none") p else stats::p.adjust(p, method = adjust)
+    for (k in seq_along(pairs)) if (!is.na(adj[k])) pairs[[k]]$p_adj <- adj[k]
+    out <- c(out, pairs)
+  }
+  list(pairs = out, n_listwise = sum(stats::complete.cases(data[, names, drop = FALSE])))
+}
+
+# ---------------------------------------------------------------- one-way ANOVA
+qtukey_precise <- function(level, k, df) {
+  # R's qtukey() stops at about 4 digits; the quantile is found by root finding on ptukey() instead
+  f <- function(q) ptukey(q, k, df) - level
+  hi <- 10
+  while (f(hi) < 0) hi <- hi * 2
+  uniroot(f, c(1e-8, hi), tol = 1e-13, maxiter = 1000)$root
+}
+
+# Upper tail of the studentized range. R's ptukey() where it is accurate; below 1e-3 (where
+# 1 - cdf loses digits) direct integration: P(range >= w) = k int phi(z) Phi(z - w) sum_i Phi(z)^(k-2-i)
+# (Phi(z) - Phi(z - w))^i dz, and P(Q >= q) = int f_S(s) P(range >= q s) ds, S = sqrt(chi2(df) / df).
+prange_sf <- function(w, k) {
+  if (w <= 0) return(1)
+  f <- function(z) {
+    a <- pnorm(z); b <- pnorm(z - w); d <- a - b
+    s <- 0; for (i in 0:(k - 2)) s <- s + a^(k - 2 - i) * d^i
+    dnorm(z) * b * s
+  }
+  lo <- min(-10, w / 2 - 15); hi <- max(10, w / 2 + 15)
+  k * (integrate(f, lo, w / 2, rel.tol = 1e-13, abs.tol = 0, subdivisions = 500L)$value +
+       integrate(f, w / 2, hi, rel.tol = 1e-13, abs.tol = 0, subdivisions = 500L)$value)
+}
+
+ptukey_direct <- function(q, k, df) {
+  if (df > 1e7) return(prange_sf(q, k))
+  cc <- log(2) + (df / 2) * log(df / 2) - lgamma(df / 2)
+  g <- Vectorize(function(s) if (s <= 0) 0 else exp(cc + (df - 1) * log(s) - df * s^2 / 2) * prange_sf(q * s, k))
+  # the integrand peaks near s* = sqrt((df - 1) / (df + q^2 / 2))
+  peak <- sqrt((df - 1) / (df + q^2 / 2)); width <- 1 / sqrt(2 * (df + q^2 / 2))
+  a <- max(0, peak - 12 * width); b <- peak + 12 * width
+  v <- 0
+  for (lim in list(c(0, a), c(a, peak), c(peak, b), c(b, Inf)))
+    if (lim[2] > lim[1]) v <- v + integrate(g, lim[1], lim[2], rel.tol = 1e-12, abs.tol = 0, subdivisions = 500L)$value
+  v
+}
+
+ptukey_sf <- function(q, k, df) {
+  p <- ptukey(q, k, df, lower.tail = FALSE)
+  if (p >= 1e-3) p else ptukey_direct(q, k, df)
+}
+
+ncf_lambda <- function(f, df1, df2, p) {
+  cdf <- function(lam) if (lam == 0) pf(f, df1, df2) else pf(f, df1, df2, ncp = lam)
+  if (cdf(0) < p) return(0)
+  hi <- max(10, f * df1 * 2)
+  while (cdf(hi) > p) hi <- hi * 2
+  uniroot(function(lam) cdf(lam) - p, c(0, hi), tol = 1e-12, maxiter = 1000)$root
+}
+
+levene_k <- function(groups) {
+  z <- lapply(groups, function(x) abs(x - mean(x)))
+  zall <- unlist(z); n <- length(zall); k <- length(z)
+  between <- sum(sapply(z, function(zi) length(zi) * (mean(zi) - mean(zall))^2))
+  within <- sum(sapply(z, function(zi) sum((zi - mean(zi))^2)))
+  df1 <- k - 1; df2 <- n - k
+  if (within <= 0 || df2 <= 0) return(list(f = NA, df1 = df1, df2 = df2, p = NA))
+  f <- (between / df1) / (within / df2)
+  list(f = f, df1 = df1, df2 = df2, p = pf(f, df1, df2, lower.tail = FALSE))
+}
+
+analysis_anova_oneway <- function(data, options, roles) {
+  level <- opt_level(options); a <- (1 - level) / 2
+  g <- data[[unlist(roles$group)[1]]]
+  codes <- sort(unique(g[!is.na(g)]))
+  tests <- lapply(unlist(roles$outcomes), function(v) {
+    y <- data[[v]]; ok <- !is.na(y) & !is.na(g)
+    xs <- lapply(codes, function(cd) y[ok & g == cd])
+    groups <- lapply(seq_along(codes), function(i) {
+      x <- xs[[i]]
+      gr <- list(code = codes[i], n = length(x))
+      if (length(x) >= 1) gr$mean <- mean(x)
+      if (length(x) > 1) {
+        sw <- shapiro_or_na(x)
+        gr <- c(gr, list(sd = sd(x), se = sd(x) / sqrt(length(x)), shapiro_w = sw$w, shapiro_p = sw$p))
+      }
+      gr
+    })
+    usedi <- which(sapply(xs, length) > 0)
+    used <- xs[usedi]
+    k <- length(used); n <- sum(sapply(used, length))
+    item <- list(name = v, groups = groups, k = k, n = n, missing = sum(!is.na(g) & is.na(y)))
+    if (k >= 2 && n - k > 0) {
+      grand <- mean(unlist(used))
+      ssb <- sum(sapply(used, function(x) length(x) * (mean(x) - grand)^2))
+      ssw <- sum(sapply(used, function(x) sum((x - mean(x))^2)))
+      df1 <- k - 1; df2 <- n - k; msb <- ssb / df1; msw <- ssw / df2
+      item$classic <- list(ss_between = ssb, ss_within = ssw, ss_total = ssb + ssw, df1 = df1, df2 = df2,
+                           ms_between = msb, ms_within = msw)
+      if (msw > 0) {
+        f <- msb / msw
+        item$classic <- c(item$classic, list(f = f, p = pf(f, df1, df2, lower.tail = FALSE)))
+        lo <- ncf_lambda(f, df1, df2, 1 - a); hi <- ncf_lambda(f, df1, df2, a)
+        item <- c(item, list(eta2 = ssb / (ssb + ssw), eta2_ci_low = lo / (lo + df2), eta2_ci_high = hi / (hi + df2),
+                             omega2 = (ssb - df1 * msw) / (ssb + ssw + msw),
+                             omega2_ci_low = max(0, (lo - df1) / (lo + df2 + 1)),
+                             omega2_ci_high = max(0, (hi - df1) / (hi + df2 + 1))))
+      }
+      if (all(sapply(used, length) > 1) && all(sapply(used, var) > 0)) {
+        ns <- sapply(used, length); ms <- sapply(used, mean); w <- ns / sapply(used, var)
+        W <- sum(w); mstar <- sum(w * ms) / W
+        lam <- sum((1 - w / W)^2 / (ns - 1))
+        fw <- (sum(w * (ms - mstar)^2) / (k - 1)) / (1 + 2 * (k - 2) / (k^2 - 1) * lam)
+        d2 <- (k^2 - 1) / (3 * lam)
+        item$welch <- list(f = fw, df1 = k - 1, df2 = d2, p = pf(fw, k - 1, d2, lower.tail = FALSE))
+      }
+      lv <- levene_k(used)
+      item <- c(item, list(levene_f = lv$f, levene_df1 = lv$df1, levene_df2 = lv$df2, levene_p = lv$p))
+      tukey <- list(); gh <- list()
+      q_t <- if (msw > 0) qtukey_precise(level, k, df2) else NA
+      for (i in seq_len(k - 1)) for (j in (i + 1):k) {
+        xi <- used[[i]]; xj <- used[[j]]; diff <- mean(xj) - mean(xi)
+        ci <- codes[usedi[i]]; cj <- codes[usedi[j]]
+        if (msw > 0) {
+          se <- sqrt(msw / 2 * (1 / length(xi) + 1 / length(xj))); q <- abs(diff) / se
+          tukey[[length(tukey) + 1]] <- list(g1 = ci, g2 = cj, diff = diff, se = se, q = q,
+                                             p_adj = ptukey_sf(q, k, df2),
+                                             ci_low = diff - q_t * se, ci_high = diff + q_t * se)
+        }
+        if (length(xi) > 1 && length(xj) > 1) {
+          vi <- var(xi) / length(xi); vj <- var(xj) / length(xj)
+          if (vi + vj > 0) {
+            se <- sqrt((vi + vj) / 2)
+            dfg <- (vi + vj)^2 / (vi^2 / (length(xi) - 1) + vj^2 / (length(xj) - 1))
+            q <- abs(diff) / se; qc <- qtukey_precise(level, k, dfg)
+            gh[[length(gh) + 1]] <- list(g1 = ci, g2 = cj, diff = diff, se = se, df = dfg, q = q,
+                                         p_adj = ptukey_sf(q, k, dfg),
+                                         ci_low = diff - qc * se, ci_high = diff + qc * se)
+          }
+        }
+      }
+      item$tukey <- tukey; item$games_howell <- gh
+    }
+    item
+  })
+  list(tests = tests)
+}
+
 # ---------------------------------------------------------------- run
 result <- tryCatch({
   # the data file is written by Xmetrica: numbers only, missing values as NA
