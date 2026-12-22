@@ -128,5 +128,31 @@ def run_selftest() -> tuple[bool, str]:
                 and abs(t2["fisher_p"] - 0.485714) < 5e-7)
         ok &= good
         lines.append(f"  chi-square and Fisher's exact test (published values) {en:6s} {'ok' if good else 'FAILED'}")
+    # 5. correlations: Hollander & Wolfe (1973), the example of R's cor.test help page
+    hw = Dataset(pd.DataFrame({"x": [44.4, 45.9, 41.9, 53.3, 44.7, 44.1, 50.7, 45.2, 60.1],
+                               "y": [2.6, 3.1, 2.5, 5.0, 3.6, 4.0, 5.2, 2.8, 3.8]}))
+    co = analyses.get("correlation")
+    spec = co.new_spec({"variables": ["x", "y"]}, {"methods": ["pearson", "spearman"]})
+    for en in names:
+        pr, sp = engines.get_engine(en).run(co.id, co.frame(spec, hw), co.options(spec), co.engine_roles(spec))["pairs"]
+        good = (abs(pr["r"] - 0.5711816) < 5e-8 and abs(pr["p"] - 0.1082) < 5e-5
+                and abs(pr["ci_low"] + 0.1497426) < 5e-8 and abs(pr["ci_high"] - 0.8955795) < 5e-8
+                and abs(sp["r"] - 0.6) < 1e-12)
+        ok &= good
+        lines.append(f"  correlations, Hollander & Wolfe (published values) {en:6s} {'ok' if good else 'FAILED'}")
+    # 6. one-way ANOVA: Dobson's (1983) plant growth data (R's PlantGrowth)
+    plant = Dataset(pd.DataFrame({"w": [4.17, 5.58, 5.18, 6.11, 4.50, 4.61, 5.17, 4.53, 5.33, 5.14,
+                                        4.81, 4.17, 4.41, 3.59, 5.87, 3.83, 6.03, 4.89, 4.32, 4.69,
+                                        6.31, 5.12, 5.54, 5.50, 5.37, 5.29, 4.92, 6.15, 5.80, 5.26],
+                                  "g": [1] * 10 + [2] * 10 + [3] * 10}))
+    an = analyses.get("anova_oneway")
+    spec = an.new_spec({"outcomes": ["w"], "group": ["g"]})
+    for en in names:
+        t = engines.get_engine(en).run(an.id, an.frame(spec, plant), an.options(spec), an.engine_roles(spec))["tests"][0]
+        good = (abs(t["classic"]["f"] - 4.846088) < 5e-7 and abs(t["classic"]["p"] - 0.01590996) < 5e-9
+                and abs(t["welch"]["f"] - 5.181) < 5e-4 and abs(t["welch"]["p"] - 0.01739) < 5e-6
+                and abs(t["tukey"][2]["p_adj"] - 0.0120064240) < 5e-10)
+        ok &= good
+        lines.append(f"  one-way ANOVA, plant growth (published values) {en:6s} {'ok' if good else 'FAILED'}")
     lines.append("SELFTEST PASSED" if ok else "SELFTEST FAILED")
     return ok, "\n".join(lines)

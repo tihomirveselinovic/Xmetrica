@@ -24,7 +24,7 @@ def new_result(analysis: str, title: str, engine: dict, raw: dict) -> dict:
 
 def table(tid: str, title: str, columns: list[tuple[str, str, str]], rows: list[dict],
           footnotes: list[str] | None = None) -> dict:
-    """columns: (key, label, format); format: text | int | f1 | f2 | f3 | f4 | p"""
+    """columns: (key, label, format); format: text | int | df | f1 | f2 | f3 | f4 | p | r"""
     return {"id": tid, "title": title,
             "columns": [{"key": k, "label": lab, "format": fmt} for k, lab, fmt in columns],
             "rows": rows, "footnotes": list(footnotes or [])}
@@ -42,6 +42,10 @@ def fmt_value(v, fmt: str) -> str:
         return f"{int(round(v))}" if abs(v - round(v)) < 1e-9 else f"{v:.2f}"
     if fmt == "p":
         return "< .001" if v < 0.001 else f"{v:.3f}".replace("0.", ".", 1)
+    if fmt == "r":    # values bounded by 1 (correlations): two decimals, no leading zero (APA)
+        s = f"{v:.2f}"
+        s = s.lstrip("-") if float(s) == 0 else s
+        return s.replace("0.", ".", 1) if s.lstrip("-").startswith("0.") else s
     if fmt.startswith("f"):
         digits = int(fmt[1:])
         s = f"{v:.{digits}f}"
