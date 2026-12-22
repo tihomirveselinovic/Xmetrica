@@ -14,7 +14,7 @@ import os
 import threading
 from dataclasses import dataclass
 
-from . import analyses, engines, project, results, scripts, verify
+from . import analyses, engines, project, results, scripts, transform, verify
 from .applog import get_logger
 from .data import Dataset, Variable, read_data
 
@@ -38,7 +38,10 @@ class PlanItem:
 
 class Session:
     def __init__(self, engine: str = engines.DEFAULT_ENGINE, verify: bool = False):
-        self.dataset: Dataset | None = None
+        self.dataset: Dataset | None = None    # the data as the analyses see them (after the steps)
+        self.base: Dataset | None = None       # the data as read from the file
+        self.steps: list[dict] = []            # transformations (recode, compute, ...), in order
+        self._meta: dict[str, Variable] = {}   # descriptions the user changed, by variable name
         self.plan: list[PlanItem] = []
         self.engine_name = engine
         self.verify = verify          # check every result with the second engine
@@ -50,12 +53,67 @@ class Session:
 
     # ---------------------------------------------------------------- data
     def open_data(self, path: str, options: dict | None = None) -> Dataset:
-        self.dataset = read_data(path, options)
+        self.set_data(read_data(path, options))
         log.info("data: %s (%d cases, %d variables)", path, self.dataset.n_cases, len(self.dataset.variables))
         return self.dataset
 
+    def set_data(self, ds: Dataset, steps: list[dict] | None = None) -> None:
+        """Use these data (as read), with these transformations."""
+        self.base = ds
+        self._meta = {}
+        self.steps = []
+        self.dataset = ds
+        for st in steps or []:
+            self.steps.append(dict(st))
+        if self.steps:
+            self._rebuild()
+
     def update_variable(self, var: Variable) -> None:
         self._need_data().set_variable(var)
+        self._meta[var.name] = var
+        if self.steps and var.name in self.base:
+            self._rebuild()        # e.g. new missing-value codes change what the steps compute
+
+    # ---------------------------------------------------------------- transformations
+    def _rebuild(self, steps: list[dict] | None = None) -> Dataset:
+        steps = self.steps if steps is None else steps
+        base = Dataset(self.base.frame, [self._meta.get(v.name, v) for v in self.base.variables],
+                       dict(self.base.source))
+        ds = transform.apply_steps(steps, base)
+        for name, var in self._meta.items():
+            if name in ds and name not in self.base:
+                ds.set_variable(var)
+        if steps is self.steps:
+            self.dataset = ds
+        return ds
+
+    def add_step(self, step: dict) -> Dataset:
+        """Add a transformation; raises transform.TransformError if it cannot be applied."""
+        self._need_data()
+        if self.base is None:
+            self.base = self.dataset
+        transform.apply_step(step, self.dataset)
+        self.steps.append(dict(step))
+        return self._rebuild()
+
+    def replace_step(self, index: int, step: dict) -> Dataset:
+        steps = list(self.steps)
+        steps[index] = dict(step)
+        self._rebuild(steps)               # raises if it no longer works
+        self.steps = steps
+        return self._rebuild()
+
+    def remove_step(self, index: int) -> Dataset:
+        """Remove a transformation; raises transform.TransformError if a later one needs it."""
+        steps = self.steps[:index] + self.steps[index + 1:]
+        self._rebuild(steps)
+        removed = self.steps[index]
+        self.steps = steps
+        made = {removed.get("target")} | {n + removed.get("suffix", "_r") for n in removed.get("variables", [])}
+        for name in made:
+            if name and name not in self.base:
+                self._meta.pop(name, None)
+        return self._rebuild()
 
     def _need_data(self) -> Dataset:
         if self.dataset is None:
@@ -75,6 +133,9 @@ class Session:
         res = a.build_result(raw, spec, ds, eng.info())
         if note:
             res["notes"].append(note)
+        if ds.source.get("filters"):
+            res["notes"].append(f"Selected cases: {' and '.join(ds.source['filters'])} "
+                                f"({ds.n_cases} of {self.base.n_cases} cases).")
         if self.verify:
             res["verification"] = self._verify(a, spec, frame, raw, eng, cancel)
         return res
@@ -119,7 +180,7 @@ class Session:
         import json
         fp = (self.dataset.source.get("fingerprint") or {}).get("sha256") if self.dataset else None
         meta = [v.to_dict() for v in self.dataset.variables] if self.dataset else []
-        return json.dumps([spec, eng.name, fp, meta], sort_keys=True, default=str)
+        return json.dumps([spec, eng.name, fp, meta, self.steps], sort_keys=True, default=str)
 
     def _cached(self, a, spec, eng):
         return self._cache.pop(self._cache_key(spec, eng), None)
@@ -179,6 +240,27 @@ class Session:
         body = "<hr>".join(item_html(i) for i in self.plan if i.result)
         return f"<html><head><meta charset='utf-8'><style>{results.CSS}</style></head><body>{body}</body></html>"
 
+    def data_text(self) -> str:
+        ds = self.dataset
+        if ds is None:
+            return ""
+        name = os.path.basename(ds.source.get("file", "")) or "data"
+        sel = (f"; selected cases: {' and '.join(ds.source['filters'])} ({ds.n_cases} of {self.base.n_cases})"
+               if ds.source.get("filters") and self.base is not None else f"; {ds.n_cases} cases")
+        return f"Data: {name}{sel}."
+
+    def report_docx(self, path: str, png=None, with_charts: bool = True) -> dict:
+        """Word report (APA 7). png(chart) -> PNG bytes renders the figures (the window passes one)."""
+        from . import charts as ch
+        from .export_docx import build_docx
+        items = [(i.result, ch.charts_for(i.result, i.spec, self.dataset) if with_charts and png else [])
+                 for i in self.plan if i.result]
+        return build_docx(path, self.title or "Results", items, self.data_text(), png)
+
+    def report_xlsx(self, path: str) -> dict:
+        from .export_xlsx import build_xlsx
+        return build_xlsx(path, self.title or "Results", [i.result for i in self.plan if i.result], self.data_text())
+
     def methods_text(self) -> str:
         return " ".join(i.result["methods"] for i in self.plan if i.result and i.result.get("methods"))
 
@@ -231,10 +313,14 @@ class Session:
                 s.data_warning = ((s.data_warning + " ") if s.data_warning else "") + (
                     "The data file has changed since the project was saved, so the stored results may "
                     "not match the data any more. Re-run the plan to update them.")
-            for vd in data.get("variables", []):
-                if vd["name"] in ds:
-                    ds.set_variable(Variable.from_dict(vd))
-            s.dataset = ds
+            s.set_data(ds)
+            metas = [Variable.from_dict(vd) for vd in data.get("variables", [])]
+            for var in metas:
+                if var.name in ds:
+                    ds.set_variable(var)
+                s._meta[var.name] = var
+            s.steps = [dict(st) for st in data.get("steps", [])]
+            s._rebuild()
         for entry in d.get("plan", []):
             item = s.add(entry["spec"])
             item.result = entry.get("result")

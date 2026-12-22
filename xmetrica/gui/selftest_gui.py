@@ -191,6 +191,21 @@ def run_gui_selftest() -> tuple[bool, str]:
             os.remove(png)
         lines.append(f"charts: {'ok (' + str(len(w.shown_charts)) + ' with the regression, PNG at 300 dpi)' if c_ok else 'FAILED'}")
         ok &= c_ok
+        # transformations: a computed variable and a selection of cases, listed on the Variables page
+        w.session.add_step({"type": "compute", "target": "hours_x2", "expression": "study_hours * 2"})
+        w.session.add_step({"type": "filter", "expression": "faculty != 3"})
+        w._steps_changed("selftest")
+        t_ok = w.steps_list.count() == 2 and "hours_x2" in w.session.dataset
+        lines.append(f"transformations: {'ok' if t_ok else 'FAILED'}")
+        ok &= t_ok
+        # reports: Word with figures, Excel
+        with tempfile.TemporaryDirectory() as tmp:
+            from .chartimg import png_bytes
+            n = w.session.report_docx(os.path.join(tmp, "r.docx"), png=png_bytes)
+            m = w.session.report_xlsx(os.path.join(tmp, "r.xlsx"))
+            e_ok = n["tables"] > 10 and n["figures"] >= 3 and m["sheets"] == len(w.session.plan)
+        lines.append(f"Word and Excel reports: {'ok' if e_ok else 'FAILED'} ({n['tables']} tables, {n['figures']} figures)")
+        ok &= e_ok
         w.go(5)
         ok &= "were computed" in w.methods_view.toPlainText()
         with tempfile.TemporaryDirectory() as tmp:
@@ -199,6 +214,7 @@ def run_gui_selftest() -> tuple[bool, str]:
             w.modified = False
             w.open_project(path)
             ok &= len(w.session.plan) == 7 and all(i.result is not None for i in w.session.plan)
+            ok &= len(w.session.steps) == 2 and w.steps_list.count() == 2
             lines.append(f"project saved and reopened: {len(w.session.plan)} analyses")
             w.modified = False
     finally:

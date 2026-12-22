@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from . import __version__, analyses, engines, results
@@ -36,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     r = sub.add_parser("run", help="run every analysis of a project")
     r.add_argument("project")
     r.add_argument("--engine", choices=list(engines.ENGINES))
-    r.add_argument("--out", help="write the report to this text file")
+    r.add_argument("--out", help="write the report to this file: .docx (Word, APA 7), .xlsx, .html or text")
     r.add_argument("--save", action="store_true", help="store the new results in the project")
     r.add_argument("--verify", action="store_true", help="check every result with the second engine")
     r.add_argument("--data", help="the data file, if it was moved since the project was saved")
@@ -48,6 +49,20 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out")
     sub.add_parser("selftest", help="check that the engines compute correctly")
     return p
+
+
+def _png_renderer():
+    """Charts as PNG for a Word report; needs Qt (without a screen it draws off-screen)."""
+    try:
+        from PySide6.QtGui import QGuiApplication
+        if QGuiApplication.instance() is None:
+            if not os.environ.get("DISPLAY") and sys.platform.startswith("linux"):
+                os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+            _png_renderer.app = QGuiApplication([])
+        from .gui.chartimg import png_bytes
+        return png_bytes
+    except Exception:
+        return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -80,10 +95,18 @@ def main(argv: list[str] | None = None) -> int:
             text = s.report_text()
             for i in failed:
                 text += f"\n{i.id} {i.title}: FAILED - {i.error or 'engines disagree'}\n"
-            if args.out:
+            ext = os.path.splitext(args.out or "")[1].lower()
+            if ext == ".docx":
+                s.report_docx(args.out, png=_png_renderer())
+            elif ext == ".xlsx":
+                s.report_xlsx(args.out)
+            elif ext in (".html", ".htm"):
+                with open(args.out, "w", encoding="utf-8") as f:
+                    f.write(s.report_html())
+            elif args.out:
                 with open(args.out, "w", encoding="utf-8") as f:
                     f.write(text)
-            else:
+            if not args.out or ext in (".docx", ".xlsx", ".html", ".htm"):
                 print(text)
             if args.save:
                 s.save(args.project)

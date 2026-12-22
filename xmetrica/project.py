@@ -37,6 +37,8 @@ def project_to_dict(session) -> dict:
                 "options": src.get("options", {}),
                 "fingerprint": src.get("fingerprint"),
                 "variables": [v.to_dict() for v in ds.variables]}
+        if session.steps:
+            data["steps"] = [dict(st) for st in session.steps]
     return {"format": FORMAT, "version": FORMAT_VERSION, "created_by": f"Xmetrica {__version__}",
             "title": session.title, "settings": {"engine": session.engine_name, "verify": session.verify},
             "data": data,
