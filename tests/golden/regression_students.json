@@ -1,0 +1,968 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "regression_linear",
+ "title": "Linear regression",
+ "tables": [
+  {
+   "id": "summary",
+   "title": "Model summary: Exam score (0-100)",
+   "columns": [
+    {
+     "key": "model",
+     "label": "Model",
+     "format": "text"
+    },
+    {
+     "key": "r",
+     "label": "R",
+     "format": "f3"
+    },
+    {
+     "key": "r2",
+     "label": "R2",
+     "format": "f3"
+    },
+    {
+     "key": "adj_r2",
+     "label": "Adj. R2",
+     "format": "f3"
+    },
+    {
+     "key": "se_estimate",
+     "label": "SE of estimate",
+     "format": "f3"
+    },
+    {
+     "key": "r2_change",
+     "label": "R2 change",
+     "format": "f3"
+    },
+    {
+     "key": "f_change",
+     "label": "F change",
+     "format": "f2"
+    },
+    {
+     "key": "df1_change",
+     "label": "df1",
+     "format": "int"
+    },
+    {
+     "key": "df2_change",
+     "label": "df2",
+     "format": "int"
+    },
+    {
+     "key": "p_change",
+     "label": "p",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "model": "1",
+     "r": 0.69613813,
+     "k": 2,
+     "r2": 0.4846083,
+     "adj_r2": 0.47523754,
+     "f": 51.71495,
+     "df1": 2,
+     "df2": 110,
+     "p": 1.4708159e-16,
+     "se_estimate": 9.512031,
+     "r2_change": 0.4846083,
+     "f_change": 51.71495,
+     "df1_change": 2,
+     "df2_change": 110,
+     "p_change": 1.4708159e-16,
+     "coefficients": [
+      {
+       "term": "(Intercept)",
+       "b": 38.28243,
+       "se": 10.831274,
+       "t": 3.5344345,
+       "p": 0.00059895746,
+       "ci_low": 16.817387,
+       "ci_high": 59.747474,
+       "se_hc3": 12.45426,
+       "t_hc3": 3.0738423,
+       "p_hc3": 0.0026649777,
+       "ci_low_hc3": 13.601011,
+       "ci_high_hc3": 62.96385
+      },
+      {
+       "term": "x1",
+       "b": 1.997375,
+       "se": 0.19652964,
+       "t": 10.163225,
+       "p": 1.6472782e-17,
+       "ci_low": 1.6078993,
+       "ci_high": 2.3868506,
+       "beta": 0.70120287,
+       "vif": 1.0159669,
+       "se_hc3": 0.17610566,
+       "t_hc3": 11.341912,
+       "p_hc3": 3.2509274e-20,
+       "ci_low_hc3": 1.6483749,
+       "ci_high_hc3": 2.3463751
+      },
+      {
+       "term": "x2",
+       "b": 0.43842483,
+       "se": 0.48469926,
+       "t": 0.90452959,
+       "p": 0.36769145,
+       "ci_low": -0.52213535,
+       "ci_high": 1.398985,
+       "beta": 0.062407234,
+       "vif": 1.0159669,
+       "se_hc3": 0.5466757,
+       "t_hc3": 0.80198338,
+       "p_hc3": 0.42429174,
+       "ci_low_hc3": -0.6449581,
+       "ci_high_hc3": 1.5218077
+      }
+     ]
+    },
+    {
+     "model": "2",
+     "r": 0.71635859,
+     "k": 5,
+     "r2": 0.51316962,
+     "adj_r2": 0.49042054,
+     "f": 22.557816,
+     "df1": 5,
+     "df2": 107,
+     "p": 2.1642783e-15,
+     "se_estimate": 9.3734148,
+     "r2_change": 0.028561327,
+     "f_change": 2.0924892,
+     "df1_change": 3,
+     "df2_change": 107,
+     "p_change": 0.10552381,
+     "coefficients": [
+      {
+       "term": "(Intercept)",
+       "b": 37.78186,
+       "se": 11.194908,
+       "t": 3.3749147,
+       "p": 0.0010295574,
+       "ci_low": 15.58926,
+       "ci_high": 59.974461,
+       "se_hc3": 12.351978,
+       "t_hc3": 3.0587701,
+       "p_hc3": 0.002808489,
+       "ci_low_hc3": 13.295505,
+       "ci_high_hc3": 62.268216
+      },
+      {
+       "term": "x1",
+       "b": 2.0418845,
+       "se": 0.19504996,
+       "t": 10.468521,
+       "p": 4.4232826e-18,
+       "ci_low": 1.6552207,
+       "ci_high": 2.4285483,
+       "beta": 0.71682849,
+       "vif": 1.0305427,
+       "se_hc3": 0.17990424,
+       "t_hc3": 11.349841,
+       "p_hc3": 4.5015333e-20,
+       "ci_low_hc3": 1.6852453,
+       "ci_high_hc3": 2.3985237
+      },
+      {
+       "term": "x2",
+       "b": 0.37472501,
+       "se": 0.48968633,
+       "t": 0.76523478,
+       "p": 0.44581634,
+       "ci_low": -0.59602103,
+       "ci_high": 1.3454711,
+       "beta": 0.053339934,
+       "vif": 1.067878,
+       "se_hc3": 0.53190697,
+       "t_hc3": 0.70449352,
+       "p_hc3": 0.48265603,
+       "ci_low_hc3": -0.67971851,
+       "ci_high_hc3": 1.4291685
+      },
+      {
+       "term": "x3",
+       "b": 0.70886025,
+       "se": 2.1591722,
+       "t": 0.32830186,
+       "p": 0.74332503,
+       "ci_low": -3.5714468,
+       "ci_high": 4.9891673,
+       "beta": 0.025446507,
+       "vif": 1.3204311,
+       "se_hc3": 2.143179,
+       "t_hc3": 0.33075178,
+       "p_hc3": 0.74147879,
+       "ci_low_hc3": -3.5397421,
+       "ci_high_hc3": 4.9574626
+      },
+      {
+       "term": "x4",
+       "b": 5.0914282,
+       "se": 2.167688,
+       "t": 2.3487828,
+       "p": 0.020671279,
+       "ci_low": 0.79423958,
+       "ci_high": 9.3886168,
+       "beta": 0.17862923,
+       "vif": 1.2712338,
+       "se_hc3": 2.395843,
+       "t_hc3": 2.1251093,
+       "p_hc3": 0.035879248,
+       "ci_low_hc3": 0.34194884,
+       "ci_high_hc3": 9.8409076
+      },
+      {
+       "term": "x5",
+       "b": -0.56241744,
+       "se": 1.8000879,
+       "t": -0.31243887,
+       "p": 0.7553151,
+       "ci_low": -4.1308818,
+       "ci_high": 3.0060469,
+       "beta": -0.021442986,
+       "vif": 1.035253,
+       "se_hc3": 1.8233178,
+       "t_hc3": -0.30845826,
+       "p_hc3": 0.75833338,
+       "ci_low_hc3": -4.1769324,
+       "ci_high_hc3": 3.0520975
+      }
+     ]
+    }
+   ],
+   "footnotes": [
+    "Model 1: Study hours per week and Age (years)",
+    "Model 2: Faculty and Gender added",
+    "N = 113 (7 case(s) with missing values left out)."
+   ]
+  },
+  {
+   "id": "anova",
+   "title": "Test of the model",
+   "columns": [
+    {
+     "key": "model",
+     "label": "Model",
+     "format": "text"
+    },
+    {
+     "key": "f",
+     "label": "F",
+     "format": "f2"
+    },
+    {
+     "key": "df1",
+     "label": "df1",
+     "format": "int"
+    },
+    {
+     "key": "df2",
+     "label": "df2",
+     "format": "int"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "model": "1",
+     "f": 51.71495,
+     "df1": 2,
+     "df2": 110,
+     "p": 1.4708159e-16
+    },
+    {
+     "model": "2",
+     "f": 22.557816,
+     "df1": 5,
+     "df2": 107,
+     "p": 2.1642783e-15
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "coefficients",
+   "title": "Coefficients",
+   "columns": [
+    {
+     "key": "model",
+     "label": "Model",
+     "format": "text"
+    },
+    {
+     "key": "term",
+     "label": "Predictor",
+     "format": "text"
+    },
+    {
+     "key": "b",
+     "label": "B",
+     "format": "f3"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f3"
+    },
+    {
+     "key": "beta",
+     "label": "beta",
+     "format": "f3"
+    },
+    {
+     "key": "t",
+     "label": "t",
+     "format": "f2"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f3"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f3"
+    },
+    {
+     "key": "vif",
+     "label": "VIF",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "term": "(Constant)",
+     "b": 38.28243,
+     "se": 10.831274,
+     "t": 3.5344345,
+     "p": 0.00059895746,
+     "ci_low": 16.817387,
+     "ci_high": 59.747474,
+     "se_hc3": 12.45426,
+     "t_hc3": 3.0738423,
+     "p_hc3": 0.0026649777,
+     "ci_low_hc3": 13.601011,
+     "ci_high_hc3": 62.96385,
+     "model": "1"
+    },
+    {
+     "term": "Study hours per week",
+     "b": 1.997375,
+     "se": 0.19652964,
+     "t": 10.163225,
+     "p": 1.6472782e-17,
+     "ci_low": 1.6078993,
+     "ci_high": 2.3868506,
+     "beta": 0.70120287,
+     "vif": 1.0159669,
+     "se_hc3": 0.17610566,
+     "t_hc3": 11.341912,
+     "p_hc3": 3.2509274e-20,
+     "ci_low_hc3": 1.6483749,
+     "ci_high_hc3": 2.3463751,
+     "model": ""
+    },
+    {
+     "term": "Age (years)",
+     "b": 0.43842483,
+     "se": 0.48469926,
+     "t": 0.90452959,
+     "p": 0.36769145,
+     "ci_low": -0.52213535,
+     "ci_high": 1.398985,
+     "beta": 0.062407234,
+     "vif": 1.0159669,
+     "se_hc3": 0.5466757,
+     "t_hc3": 0.80198338,
+     "p_hc3": 0.42429174,
+     "ci_low_hc3": -0.6449581,
+     "ci_high_hc3": 1.5218077,
+     "model": ""
+    },
+    {
+     "term": "(Constant)",
+     "b": 37.78186,
+     "se": 11.194908,
+     "t": 3.3749147,
+     "p": 0.0010295574,
+     "ci_low": 15.58926,
+     "ci_high": 59.974461,
+     "se_hc3": 12.351978,
+     "t_hc3": 3.0587701,
+     "p_hc3": 0.002808489,
+     "ci_low_hc3": 13.295505,
+     "ci_high_hc3": 62.268216,
+     "model": "2"
+    },
+    {
+     "term": "Study hours per week",
+     "b": 2.0418845,
+     "se": 0.19504996,
+     "t": 10.468521,
+     "p": 4.4232826e-18,
+     "ci_low": 1.6552207,
+     "ci_high": 2.4285483,
+     "beta": 0.71682849,
+     "vif": 1.0305427,
+     "se_hc3": 0.17990424,
+     "t_hc3": 11.349841,
+     "p_hc3": 4.5015333e-20,
+     "ci_low_hc3": 1.6852453,
+     "ci_high_hc3": 2.3985237,
+     "model": ""
+    },
+    {
+     "term": "Age (years)",
+     "b": 0.37472501,
+     "se": 0.48968633,
+     "t": 0.76523478,
+     "p": 0.44581634,
+     "ci_low": -0.59602103,
+     "ci_high": 1.3454711,
+     "beta": 0.053339934,
+     "vif": 1.067878,
+     "se_hc3": 0.53190697,
+     "t_hc3": 0.70449352,
+     "p_hc3": 0.48265603,
+     "ci_low_hc3": -0.67971851,
+     "ci_high_hc3": 1.4291685,
+     "model": ""
+    },
+    {
+     "term": "Faculty: Law (vs Economics)",
+     "b": 0.70886025,
+     "se": 2.1591722,
+     "t": 0.32830186,
+     "p": 0.74332503,
+     "ci_low": -3.5714468,
+     "ci_high": 4.9891673,
+     "beta": 0.025446507,
+     "vif": 1.3204311,
+     "se_hc3": 2.143179,
+     "t_hc3": 0.33075178,
+     "p_hc3": 0.74147879,
+     "ci_low_hc3": -3.5397421,
+     "ci_high_hc3": 4.9574626,
+     "model": ""
+    },
+    {
+     "term": "Faculty: Engineering (vs Economics)",
+     "b": 5.0914282,
+     "se": 2.167688,
+     "t": 2.3487828,
+     "p": 0.020671279,
+     "ci_low": 0.79423958,
+     "ci_high": 9.3886168,
+     "beta": 0.17862923,
+     "vif": 1.2712338,
+     "se_hc3": 2.395843,
+     "t_hc3": 2.1251093,
+     "p_hc3": 0.035879248,
+     "ci_low_hc3": 0.34194884,
+     "ci_high_hc3": 9.8409076,
+     "model": ""
+    },
+    {
+     "term": "Gender: Male (vs Female)",
+     "b": -0.56241744,
+     "se": 1.8000879,
+     "t": -0.31243887,
+     "p": 0.7553151,
+     "ci_low": -4.1308818,
+     "ci_high": 3.0060469,
+     "beta": -0.021442986,
+     "vif": 1.035253,
+     "se_hc3": 1.8233178,
+     "t_hc3": -0.30845826,
+     "p_hc3": 0.75833338,
+     "ci_low_hc3": -4.1769324,
+     "ci_high_hc3": 3.0520975,
+     "model": ""
+    }
+   ],
+   "footnotes": [
+    "beta = standardized coefficient. Dummy variables compare a category with the reference category."
+   ]
+  },
+  {
+   "id": "robust",
+   "title": "Coefficients with HC3 robust standard errors",
+   "columns": [
+    {
+     "key": "model",
+     "label": "Model",
+     "format": "text"
+    },
+    {
+     "key": "term",
+     "label": "Predictor",
+     "format": "text"
+    },
+    {
+     "key": "b",
+     "label": "B",
+     "format": "f3"
+    },
+    {
+     "key": "se_hc3",
+     "label": "SE (HC3)",
+     "format": "f3"
+    },
+    {
+     "key": "t_hc3",
+     "label": "t",
+     "format": "f2"
+    },
+    {
+     "key": "p_hc3",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "ci_low_hc3",
+     "label": "95% CI lower",
+     "format": "f3"
+    },
+    {
+     "key": "ci_high_hc3",
+     "label": "95% CI upper",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "term": "(Constant)",
+     "b": 38.28243,
+     "se": 10.831274,
+     "t": 3.5344345,
+     "p": 0.00059895746,
+     "ci_low": 16.817387,
+     "ci_high": 59.747474,
+     "se_hc3": 12.45426,
+     "t_hc3": 3.0738423,
+     "p_hc3": 0.0026649777,
+     "ci_low_hc3": 13.601011,
+     "ci_high_hc3": 62.96385,
+     "model": "1"
+    },
+    {
+     "term": "Study hours per week",
+     "b": 1.997375,
+     "se": 0.19652964,
+     "t": 10.163225,
+     "p": 1.6472782e-17,
+     "ci_low": 1.6078993,
+     "ci_high": 2.3868506,
+     "beta": 0.70120287,
+     "vif": 1.0159669,
+     "se_hc3": 0.17610566,
+     "t_hc3": 11.341912,
+     "p_hc3": 3.2509274e-20,
+     "ci_low_hc3": 1.6483749,
+     "ci_high_hc3": 2.3463751,
+     "model": ""
+    },
+    {
+     "term": "Age (years)",
+     "b": 0.43842483,
+     "se": 0.48469926,
+     "t": 0.90452959,
+     "p": 0.36769145,
+     "ci_low": -0.52213535,
+     "ci_high": 1.398985,
+     "beta": 0.062407234,
+     "vif": 1.0159669,
+     "se_hc3": 0.5466757,
+     "t_hc3": 0.80198338,
+     "p_hc3": 0.42429174,
+     "ci_low_hc3": -0.6449581,
+     "ci_high_hc3": 1.5218077,
+     "model": ""
+    },
+    {
+     "term": "(Constant)",
+     "b": 37.78186,
+     "se": 11.194908,
+     "t": 3.3749147,
+     "p": 0.0010295574,
+     "ci_low": 15.58926,
+     "ci_high": 59.974461,
+     "se_hc3": 12.351978,
+     "t_hc3": 3.0587701,
+     "p_hc3": 0.002808489,
+     "ci_low_hc3": 13.295505,
+     "ci_high_hc3": 62.268216,
+     "model": "2"
+    },
+    {
+     "term": "Study hours per week",
+     "b": 2.0418845,
+     "se": 0.19504996,
+     "t": 10.468521,
+     "p": 4.4232826e-18,
+     "ci_low": 1.6552207,
+     "ci_high": 2.4285483,
+     "beta": 0.71682849,
+     "vif": 1.0305427,
+     "se_hc3": 0.17990424,
+     "t_hc3": 11.349841,
+     "p_hc3": 4.5015333e-20,
+     "ci_low_hc3": 1.6852453,
+     "ci_high_hc3": 2.3985237,
+     "model": ""
+    },
+    {
+     "term": "Age (years)",
+     "b": 0.37472501,
+     "se": 0.48968633,
+     "t": 0.76523478,
+     "p": 0.44581634,
+     "ci_low": -0.59602103,
+     "ci_high": 1.3454711,
+     "beta": 0.053339934,
+     "vif": 1.067878,
+     "se_hc3": 0.53190697,
+     "t_hc3": 0.70449352,
+     "p_hc3": 0.48265603,
+     "ci_low_hc3": -0.67971851,
+     "ci_high_hc3": 1.4291685,
+     "model": ""
+    },
+    {
+     "term": "Faculty: Law (vs Economics)",
+     "b": 0.70886025,
+     "se": 2.1591722,
+     "t": 0.32830186,
+     "p": 0.74332503,
+     "ci_low": -3.5714468,
+     "ci_high": 4.9891673,
+     "beta": 0.025446507,
+     "vif": 1.3204311,
+     "se_hc3": 2.143179,
+     "t_hc3": 0.33075178,
+     "p_hc3": 0.74147879,
+     "ci_low_hc3": -3.5397421,
+     "ci_high_hc3": 4.9574626,
+     "model": ""
+    },
+    {
+     "term": "Faculty: Engineering (vs Economics)",
+     "b": 5.0914282,
+     "se": 2.167688,
+     "t": 2.3487828,
+     "p": 0.020671279,
+     "ci_low": 0.79423958,
+     "ci_high": 9.3886168,
+     "beta": 0.17862923,
+     "vif": 1.2712338,
+     "se_hc3": 2.395843,
+     "t_hc3": 2.1251093,
+     "p_hc3": 0.035879248,
+     "ci_low_hc3": 0.34194884,
+     "ci_high_hc3": 9.8409076,
+     "model": ""
+    },
+    {
+     "term": "Gender: Male (vs Female)",
+     "b": -0.56241744,
+     "se": 1.8000879,
+     "t": -0.31243887,
+     "p": 0.7553151,
+     "ci_low": -4.1308818,
+     "ci_high": 3.0060469,
+     "beta": -0.021442986,
+     "vif": 1.035253,
+     "se_hc3": 1.8233178,
+     "t_hc3": -0.30845826,
+     "p_hc3": 0.75833338,
+     "ci_low_hc3": -4.1769324,
+     "ci_high_hc3": 3.0520975,
+     "model": ""
+    }
+   ],
+   "footnotes": [
+    "HC3 standard errors stay valid when the spread of the residuals is not constant (Long & Ervin, 2000). These p-values are used for the interpretation."
+   ]
+  },
+  {
+   "id": "diagnostics",
+   "title": "Diagnostics of the final model",
+   "columns": [
+    {
+     "key": "check",
+     "label": "Check",
+     "format": "text"
+    },
+    {
+     "key": "stat",
+     "label": "Value",
+     "format": "text"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "check": "Shapiro-Wilk test of the residuals (W)",
+     "stat": "0.987",
+     "p": 0.35708777
+    },
+    {
+     "check": "Breusch-Pagan test (Koenker), chi-square",
+     "stat": "9.46",
+     "df": 5,
+     "p": 0.092093703
+    },
+    {
+     "check": "Durbin-Watson",
+     "stat": "1.85"
+    },
+    {
+     "check": "Largest Cook's distance",
+     "stat": "0.066"
+    },
+    {
+     "check": "Cases with Cook's distance > 4/N",
+     "stat": "5"
+    },
+    {
+     "check": "Cases with |standardized residual| > 3",
+     "stat": "0"
+    },
+    {
+     "check": "Largest leverage",
+     "stat": "0.195"
+    }
+   ],
+   "footnotes": []
+  }
+ ],
+ "interpretation": [
+  "The full model explains 51.3% of the variance of Exam score (0-100) (R2 = .51, adjusted R2 = .49), F(5, 107) = 22.56, p < .001 - a significant prediction.",
+  "Block 2 (Faculty and Gender) does not add significantly to the earlier block(s): R2 change = .03, F(3, 107) = 2.09, p = .106.",
+  "Holding the other predictors constant - Study hours per week: one unit more goes with a 2.04 higher outcome (B = 2.04, 95% CI [1.69, 2.40], beta = .72, p < .001); Faculty: Engineering (vs Economics): 5.09 higher (B = 5.09, 95% CI [0.34, 9.84], p = .036).",
+  "Not significant: Age (years), Faculty: Law (vs Economics) and Gender: Male (vs Female).",
+  "The tests of the coefficients use HC3 robust standard errors."
+ ],
+ "methods": "Exam score (0-100) was predicted from Study hours per week, Age (years), Faculty and Gender with ordinary least squares regression, entering the predictors in 2 blocks (hierarchical regression). Categorical predictors were dummy coded. Tests of the coefficients used HC3 heteroscedasticity-consistent standard errors. Assumptions were checked with the Shapiro-Wilk test of the residuals, the Breusch-Pagan test, variance inflation factors and Cook's distance.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "n": 113,
+  "excluded": 7,
+  "blocks": [
+   {
+    "k": 2,
+    "r2": 0.4846082958627229,
+    "adj_r2": 0.47523753760568155,
+    "f": 51.71495012141384,
+    "df1": 2,
+    "df2": 110,
+    "p": 1.4708158700101632e-16,
+    "se_estimate": 9.512031034320776,
+    "r2_change": 0.4846082958627229,
+    "f_change": 51.71495012141383,
+    "df1_change": 2,
+    "df2_change": 110,
+    "p_change": 1.4708158700101839e-16,
+    "coefficients": [
+     {
+      "term": "(Intercept)",
+      "b": 38.28243034866577,
+      "se": 10.831274381029393,
+      "t": 3.5344345459215893,
+      "p": 0.0005989574636358068,
+      "ci_low": 16.817386819091922,
+      "ci_high": 59.74747387823962,
+      "se_hc3": 12.454259807579833,
+      "t_hc3": 3.0738422788776703,
+      "p_hc3": 0.002664977686143696,
+      "ci_low_hc3": 13.601010647347461,
+      "ci_high_hc3": 62.963850049984075
+     },
+     {
+      "term": "x1",
+      "b": 1.9973749671664227,
+      "se": 0.19652964409026868,
+      "t": 10.163224873337692,
+      "p": 1.647278226994619e-17,
+      "ci_low": 1.6078993415984968,
+      "ci_high": 2.3868505927343486,
+      "beta": 0.701202874342017,
+      "vif": 1.0159669183633038,
+      "se_hc3": 0.17610566168318612,
+      "t_hc3": 11.341912281955466,
+      "p_hc3": 3.250927440672574e-20,
+      "ci_low_hc3": 1.6483748808557355,
+      "ci_high_hc3": 2.34637505347711
+     },
+     {
+      "term": "x2",
+      "b": 0.43842482643864517,
+      "se": 0.4846992639846001,
+      "t": 0.9045295898212357,
+      "p": 0.367691445514725,
+      "ci_low": -0.522135347201149,
+      "ci_high": 1.3989850000784392,
+      "beta": 0.06240723355182055,
+      "vif": 1.0159669183633038,
+      "se_hc3": 0.5466756999649052,
+      "t_hc3": 0.8019833814943497,
+      "p_hc3": 0.4242917389292824,
+      "ci_low_hc3": -0.644958096337217,
+      "ci_high_hc3": 1.5218077492145075
+     }
+    ]
+   },
+   {
+    "k": 5,
+    "r2": 0.5131696224655073,
+    "adj_r2": 0.4904205394031479,
+    "f": 22.55781567366095,
+    "df1": 5,
+    "df2": 107,
+    "p": 2.1642783313763852e-15,
+    "se_estimate": 9.373414780403529,
+    "r2_change": 0.02856132660278443,
+    "f_change": 2.0924892170007117,
+    "df1_change": 3,
+    "df2_change": 107,
+    "p_change": 0.1055238067346483,
+    "coefficients": [
+     {
+      "term": "(Intercept)",
+      "b": 37.781860369956526,
+      "se": 11.194908392929277,
+      "t": 3.374914652612934,
+      "p": 0.001029557387515172,
+      "ci_low": 15.58926014117326,
+      "ci_high": 59.974460598739796,
+      "se_hc3": 12.351977829186913,
+      "t_hc3": 3.058770092728022,
+      "p_hc3": 0.0028084890214852797,
+      "ci_low_hc3": 13.29550493259756,
+      "ci_high_hc3": 62.26821580731549
+     },
+     {
+      "term": "x1",
+      "b": 2.0418845011155744,
+      "se": 0.19504995723271992,
+      "t": 10.468520629714064,
+      "p": 4.423282614339024e-18,
+      "ci_low": 1.6552207095439506,
+      "ci_high": 2.428548292687198,
+      "beta": 0.7168284897891983,
+      "vif": 1.0305427132919565,
+      "se_hc3": 0.17990423819317997,
+      "t_hc3": 11.349841013322946,
+      "p_hc3": 4.501533262211831e-20,
+      "ci_low_hc3": 1.6852453310972881,
+      "ci_high_hc3": 2.398523671133861
+     },
+     {
+      "term": "x2",
+      "b": 0.3747250110673334,
+      "se": 0.489686331754611,
+      "t": 0.7652347773821745,
+      "p": 0.4458163442666774,
+      "ci_low": -0.5960210296053436,
+      "ci_high": 1.3454710517400106,
+      "beta": 0.05333993394797016,
+      "vif": 1.0678780430151065,
+      "se_hc3": 0.5319069659506057,
+      "t_hc3": 0.7044935205870784,
+      "p_hc3": 0.4826560258243804,
+      "ci_low_hc3": -0.6797185127137546,
+      "ci_high_hc3": 1.4291685348484215
+     },
+     {
+      "term": "x3",
+      "b": 0.7088602488630197,
+      "se": 2.1591721873780156,
+      "t": 0.32830186170738984,
+      "p": 0.7433250324865055,
+      "ci_low": -3.571446788741029,
+      "ci_high": 4.989167286467068,
+      "beta": 0.02544650665842675,
+      "vif": 1.3204311375009343,
+      "se_hc3": 2.143178968327745,
+      "t_hc3": 0.3307517754413767,
+      "p_hc3": 0.7414787923206796,
+      "ci_low_hc3": -3.539742097260196,
+      "ci_high_hc3": 4.957462594986235
+     },
+     {
+      "term": "x4",
+      "b": 5.091428213452772,
+      "se": 2.1676879944450715,
+      "t": 2.3487827706293953,
+      "p": 0.020671279428079156,
+      "ci_low": 0.7942395815353676,
+      "ci_high": 9.388616845370176,
+      "beta": 0.17862922663815223,
+      "vif": 1.2712338215288803,
+      "se_hc3": 2.39584302498922,
+      "t_hc3": 2.125109266486973,
+      "p_hc3": 0.03587924827755913,
+      "ci_low_hc3": 0.34194884316272045,
+      "ci_high_hc3": 9.840907583742824
+     },
+     {
+      "term": "x5",
+      "b": -0.5624174350943913,
+      "se": 1.8000879272639696,
+      "t": -0.31243886844418406,
+      "p": 0.7553150967918804,
+      "ci_low": -4.130881806956513,
+      "ci_high": 3.0060469367677305,
+      "beta": -0.021442985592978355,
+      "vif": 1.0352530126225505,
+      "se_hc3": 1.8233178179637437,
+      "t_hc3": -0.3084582564560749,
+      "p_hc3": 0.7583333841717058,
+      "ci_low_hc3": -4.176932355970744,
+      "ci_high_hc3": 3.052097485781961
+     }
+    ]
+   }
+  ],
+  "diagnostics": {
+   "shapiro_w": 0.9871191373996175,
+   "shapiro_p": 0.3570877703463414,
+   "bp_lm": 9.4591353286821,
+   "bp_df": 5,
+   "bp_p": 0.09209370273517584,
+   "dw": 1.8494085075298647,
+   "cooks_max": 0.06620787807804727,
+   "n_cooks_large": 5,
+   "n_std_resid_large": 0,
+   "leverage_max": 0.1953345404211446
+  }
+ }
+}

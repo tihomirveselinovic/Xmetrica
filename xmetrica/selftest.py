@@ -154,5 +154,32 @@ def run_selftest() -> tuple[bool, str]:
                 and abs(t["tukey"][2]["p_adj"] - 0.0120064240) < 5e-10)
         ok &= good
         lines.append(f"  one-way ANOVA, plant growth (published values) {en:6s} {'ok' if good else 'FAILED'}")
+    # 7. linear regression: NIST StRD Longley, certified values (at least 8 correct digits)
+    longley = Dataset(pd.DataFrame({
+        "y": [60323, 61122, 60171, 61187, 63221, 63639, 64989, 63761, 66019, 67857, 68169, 66513, 68655, 69564,
+              69331, 70551],
+        "x1": [83.0, 88.5, 88.2, 89.5, 96.2, 98.1, 99.0, 100.0, 101.2, 104.6, 108.4, 110.8, 112.6, 114.2, 115.7, 116.9],
+        "x2": [234289, 259426, 258054, 284599, 328975, 346999, 365385, 363112, 397469, 419180, 442769, 444546,
+               482704, 502601, 518173, 554894],
+        "x3": [2356, 2325, 3682, 3351, 2099, 1932, 1870, 3578, 2904, 2822, 2936, 4681, 3813, 3931, 4806, 4007],
+        "x4": [1590, 1456, 1616, 1650, 3099, 3594, 3547, 3350, 3048, 2857, 2798, 2637, 2552, 2514, 2572, 2827],
+        "x5": [107608, 108632, 109773, 110929, 112075, 113270, 115094, 116219, 117388, 118734, 120445, 121950,
+               123366, 125368, 127852, 130081],
+        "x6": list(range(1947, 1963))}, dtype=float))
+    certified = [-3482258.63459582, 15.0618722713733, -0.358191792925910e-01, -2.02022980381683,
+                 -1.03322686717359, -0.511041056535807e-01, 1829.15146461355]
+    rg = analyses.get("regression_linear")
+    spec = rg.new_spec({"outcome": ["y"], "predictors": [f"x{i}" for i in range(1, 7)]})
+    for en in names:
+        eng = engines.get_engine(en)
+        if not eng.supports(rg.id):
+            lines.append(f"  linear regression, NIST Longley                     {en:6s} skipped (statsmodels missing)")
+            continue
+        f = rg.frame(spec, longley)
+        b = eng.run(rg.id, f, rg.options(spec), rg.roles_for_frame(spec, f))["blocks"][0]
+        lre_min = min(lre(c["b"], w) for c, w in zip(b["coefficients"], certified))
+        good = lre_min >= 8
+        ok &= good
+        lines.append(f"  linear regression, NIST Longley (LRE {lre_min:4.1f})            {en:6s} {'ok' if good else 'FAILED'}")
     lines.append("SELFTEST PASSED" if ok else "SELFTEST FAILED")
     return ok, "\n".join(lines)
