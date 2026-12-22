@@ -181,5 +181,22 @@ def run_selftest() -> tuple[bool, str]:
         good = lre_min >= 8
         ok &= good
         lines.append(f"  linear regression, NIST Longley (LRE {lre_min:4.1f})            {en:6s} {'ok' if good else 'FAILED'}")
+    # 8. logistic regression: the Challenger O-ring data (Dalal, Fowlkes & Hoadley, 1989)
+    ch = Dataset(pd.DataFrame({"damage": [0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+                               "temp": [66, 70, 69, 68, 67, 72, 73, 70, 57, 63, 70, 78, 67, 53, 67, 75, 70, 81, 76,
+                                        79, 75, 76, 58]}, dtype=float))
+    ch.variable("temp").measure = "scale"
+    lg = analyses.get("regression_logistic")
+    spec = lg.new_spec({"outcome": ["damage"], "predictors": ["temp"]})
+    for en in names:
+        eng = engines.get_engine(en)
+        if not eng.supports(lg.id):
+            lines.append(f"  logistic regression, Challenger                   {en:6s} skipped (statsmodels missing)")
+            continue
+        f = lg.frame(spec, ch)
+        c = eng.run(lg.id, f, lg.options(spec), lg.roles_for_frame(spec, f))["blocks"][0]["coefficients"]
+        good = abs(c[0]["b"] - 15.0429016) < 1e-6 and abs(c[1]["b"] + 0.23216274) < 1e-7
+        ok &= good
+        lines.append(f"  logistic regression, Challenger (published)         {en:6s} {'ok' if good else 'FAILED'}")
     lines.append("SELFTEST PASSED" if ok else "SELFTEST FAILED")
     return ok, "\n".join(lines)

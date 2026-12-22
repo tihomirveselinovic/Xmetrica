@@ -1,0 +1,54 @@
+
+Model summary: Gender
+-----------------------------------------------------------------------------------------------------
+Model    -2LL  Model chi2  df     p  Block chi2  df     p  Cox & Snell R2  Nagelkerke R2  McFadden R2
+-----------------------------------------------------------------------------------------------------
+1      156.67        3.28   2  .194        3.28   2  .194           0.028          0.037        0.020
+2      156.20        3.74   4  .442        0.47   2  .792           0.032          0.042        0.023
+-----------------------------------------------------------------------------------------------------
+Note. Outcome: Gender; event = 'Male' (coded 1), compared with 'Female'. N = 116, 53 events; 4 case(s) with missing values left out.
+Note. Model 1: Study hours per week and Age (years)
+Note. Model 2: Faculty added
+Note. Null model: -2LL = 159.95. Chi-square tests are likelihood-ratio tests.
+
+Coefficients
+----------------------------------------------------------------------------------------------------------
+Model                            Predictor       B     SE  Wald z     p     OR  95% CI lower  95% CI upper
+----------------------------------------------------------------------------------------------------------
+1                               (Constant)   3.098  2.336    1.33  .185  22.15          0.23       2155.19
+                      Study hours per week   0.028  0.042    0.67  .503   1.03          0.95          1.12
+                               Age (years)  -0.163  0.105   -1.55  .121   0.85          0.69          1.04
+2                               (Constant)   2.696  2.404    1.12  .262  14.82          0.13       1647.13
+                      Study hours per week   0.028  0.042    0.65  .515   1.03          0.95          1.12
+                               Age (years)  -0.152  0.106   -1.43  .154   0.86          0.70          1.06
+               Faculty: Law (vs Economics)   0.307  0.460    0.67  .505   1.36          0.55          3.35
+       Faculty: Engineering (vs Economics)   0.207  0.469    0.44  .658   1.23          0.49          3.08
+----------------------------------------------------------------------------------------------------------
+Note. OR = odds ratio of 'Male'. Wald confidence intervals. Dummy variables compare a category with the reference category.
+
+Hosmer-Lemeshow test
+----------------------
+chi2  df     p  Groups
+----------------------
+8.40   8  .396      10
+----------------------
+Note. Groups cut at the deciles of the predicted probabilities.
+
+Classification table
+-----------------------------------------------------
+Observed  Predicted Female  Predicted Male  % correct
+-----------------------------------------------------
+Female                  48              15       76.2
+Male                    32              21       39.6
+Overall                                          59.5
+-----------------------------------------------------
+Note. Predicted 'Male' when its probability is at least 0.5. Always predicting the larger category would give 54.3% correct.
+
+In plain words:
+  - The full model predicts Gender ('Male' vs 'Female') not significantly better than chance: chi2(4) = 3.74, p = .442, Nagelkerke R2 = .04.
+  - Block 2 (Faculty) does not add significantly: chi2(2) = 0.47, p = .792.
+  - Not significant: Study hours per week, Age (years), Faculty: Law (vs Economics) and Faculty: Engineering (vs Economics).
+  - 59.5% of the cases are classified correctly.
+
+Methods text:
+  Gender ('Male' vs 'Female') was predicted from Study hours per week, Age (years) and Faculty with binary logistic regression (maximum likelihood), entering the predictors in 2 blocks. Categorical predictors were dummy coded. Odds ratios are reported with Wald 95% confidence intervals; model fit was assessed with likelihood-ratio tests, Nagelkerke's R2 and the Hosmer-Lemeshow test.

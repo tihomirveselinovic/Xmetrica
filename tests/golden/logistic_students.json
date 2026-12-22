@@ -1,0 +1,560 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "regression_logistic",
+ "title": "Logistic regression",
+ "tables": [
+  {
+   "id": "summary",
+   "title": "Model summary: Gender",
+   "columns": [
+    {
+     "key": "model",
+     "label": "Model",
+     "format": "text"
+    },
+    {
+     "key": "deviance",
+     "label": "-2LL",
+     "format": "f2"
+    },
+    {
+     "key": "chi2",
+     "label": "Model chi2",
+     "format": "f2"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "chi2_change",
+     "label": "Block chi2",
+     "format": "f2"
+    },
+    {
+     "key": "df_change",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "p_change",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "cox_snell_r2",
+     "label": "Cox & Snell R2",
+     "format": "f3"
+    },
+    {
+     "key": "nagelkerke_r2",
+     "label": "Nagelkerke R2",
+     "format": "f3"
+    },
+    {
+     "key": "mcfadden_r2",
+     "label": "McFadden R2",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "model": "1",
+     "k": 2,
+     "separation": false,
+     "deviance": 156.66891,
+     "chi2": 3.2780981,
+     "df": 2,
+     "p": 0.19416459,
+     "chi2_change": 3.2780981,
+     "df_change": 2,
+     "p_change": 0.19416459,
+     "cox_snell_r2": 0.027863903,
+     "nagelkerke_r2": 0.037244592,
+     "mcfadden_r2": 0.020494902,
+     "coefficients": [
+      {
+       "term": "(Intercept)",
+       "b": 3.097906,
+       "se": 2.3356181,
+       "z": 1.3263752,
+       "p": 0.18471544,
+       "or": 22.151518,
+       "or_ci_low": 0.22767835,
+       "or_ci_high": 2155.1884
+      },
+      {
+       "term": "x1",
+       "b": 0.028176185,
+       "se": 0.042077561,
+       "z": 0.66962496,
+       "p": 0.5030969,
+       "or": 1.0285769,
+       "or_ci_low": 0.9471533,
+       "or_ci_high": 1.1170002
+      },
+      {
+       "term": "x2",
+       "b": -0.16269079,
+       "se": 0.10493968,
+       "z": -1.5503267,
+       "p": 0.12106312,
+       "or": 0.84985393,
+       "or_ci_low": 0.69186199,
+       "or_ci_high": 1.0439245
+      }
+     ]
+    },
+    {
+     "model": "2",
+     "k": 4,
+     "separation": false,
+     "deviance": 156.20234,
+     "chi2": 3.7446636,
+     "df": 4,
+     "p": 0.44166322,
+     "chi2_change": 0.46656547,
+     "df_change": 2,
+     "p_change": 0.79192964,
+     "cox_snell_r2": 0.031766094,
+     "nagelkerke_r2": 0.0424605,
+     "mcfadden_r2": 0.023411902,
+     "coefficients": [
+      {
+       "term": "(Intercept)",
+       "b": 2.6957355,
+       "se": 2.4036443,
+       "z": 1.1215201,
+       "p": 0.26206653,
+       "or": 14.816412,
+       "or_ci_low": 0.13327765,
+       "or_ci_high": 1647.1333
+      },
+      {
+       "term": "x1",
+       "b": 0.027637514,
+       "se": 0.042466698,
+       "z": 0.65080438,
+       "p": 0.51517277,
+       "or": 1.028023,
+       "or_ci_low": 0.94592151,
+       "or_ci_high": 1.1172505
+      },
+      {
+       "term": "x2",
+       "b": -0.15152507,
+       "se": 0.10618834,
+       "z": -1.4269464,
+       "p": 0.15359534,
+       "or": 0.85939634,
+       "or_ci_low": 0.69792029,
+       "or_ci_high": 1.0582327
+      },
+      {
+       "term": "x3",
+       "b": 0.30669907,
+       "se": 0.46035606,
+       "z": 0.66622143,
+       "p": 0.50526958,
+       "or": 1.358932,
+       "or_ci_low": 0.55124153,
+       "or_ci_high": 3.3500671
+      },
+      {
+       "term": "x4",
+       "b": 0.20731544,
+       "se": 0.46880175,
+       "z": 0.44222411,
+       "p": 0.65832704,
+       "or": 1.2303706,
+       "or_ci_low": 0.4908979,
+       "or_ci_high": 3.0837611
+      }
+     ]
+    }
+   ],
+   "footnotes": [
+    "Outcome: Gender; event = 'Male' (coded 1), compared with 'Female'. N = 116, 53 events; 4 case(s) with missing values left out.",
+    "Model 1: Study hours per week and Age (years)",
+    "Model 2: Faculty added",
+    "Null model: -2LL = 159.95. Chi-square tests are likelihood-ratio tests."
+   ]
+  },
+  {
+   "id": "coefficients",
+   "title": "Coefficients",
+   "columns": [
+    {
+     "key": "model",
+     "label": "Model",
+     "format": "text"
+    },
+    {
+     "key": "term",
+     "label": "Predictor",
+     "format": "text"
+    },
+    {
+     "key": "b",
+     "label": "B",
+     "format": "f3"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f3"
+    },
+    {
+     "key": "z",
+     "label": "Wald z",
+     "format": "f2"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "or",
+     "label": "OR",
+     "format": "f2"
+    },
+    {
+     "key": "or_ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "or_ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "term": "(Constant)",
+     "b": 3.097906,
+     "se": 2.3356181,
+     "z": 1.3263752,
+     "p": 0.18471544,
+     "or": 22.151518,
+     "or_ci_low": 0.22767835,
+     "or_ci_high": 2155.1884,
+     "model": "1"
+    },
+    {
+     "term": "Study hours per week",
+     "b": 0.028176185,
+     "se": 0.042077561,
+     "z": 0.66962496,
+     "p": 0.5030969,
+     "or": 1.0285769,
+     "or_ci_low": 0.9471533,
+     "or_ci_high": 1.1170002,
+     "model": ""
+    },
+    {
+     "term": "Age (years)",
+     "b": -0.16269079,
+     "se": 0.10493968,
+     "z": -1.5503267,
+     "p": 0.12106312,
+     "or": 0.84985393,
+     "or_ci_low": 0.69186199,
+     "or_ci_high": 1.0439245,
+     "model": ""
+    },
+    {
+     "term": "(Constant)",
+     "b": 2.6957355,
+     "se": 2.4036443,
+     "z": 1.1215201,
+     "p": 0.26206653,
+     "or": 14.816412,
+     "or_ci_low": 0.13327765,
+     "or_ci_high": 1647.1333,
+     "model": "2"
+    },
+    {
+     "term": "Study hours per week",
+     "b": 0.027637514,
+     "se": 0.042466698,
+     "z": 0.65080438,
+     "p": 0.51517277,
+     "or": 1.028023,
+     "or_ci_low": 0.94592151,
+     "or_ci_high": 1.1172505,
+     "model": ""
+    },
+    {
+     "term": "Age (years)",
+     "b": -0.15152507,
+     "se": 0.10618834,
+     "z": -1.4269464,
+     "p": 0.15359534,
+     "or": 0.85939634,
+     "or_ci_low": 0.69792029,
+     "or_ci_high": 1.0582327,
+     "model": ""
+    },
+    {
+     "term": "Faculty: Law (vs Economics)",
+     "b": 0.30669907,
+     "se": 0.46035606,
+     "z": 0.66622143,
+     "p": 0.50526958,
+     "or": 1.358932,
+     "or_ci_low": 0.55124153,
+     "or_ci_high": 3.3500671,
+     "model": ""
+    },
+    {
+     "term": "Faculty: Engineering (vs Economics)",
+     "b": 0.20731544,
+     "se": 0.46880175,
+     "z": 0.44222411,
+     "p": 0.65832704,
+     "or": 1.2303706,
+     "or_ci_low": 0.4908979,
+     "or_ci_high": 3.0837611,
+     "model": ""
+    }
+   ],
+   "footnotes": [
+    "OR = odds ratio of 'Male'. Wald confidence intervals. Dummy variables compare a category with the reference category."
+   ]
+  },
+  {
+   "id": "hosmer_lemeshow",
+   "title": "Hosmer-Lemeshow test",
+   "columns": [
+    {
+     "key": "chi2",
+     "label": "chi2",
+     "format": "f2"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "groups",
+     "label": "Groups",
+     "format": "int"
+    }
+   ],
+   "rows": [
+    {
+     "chi2": 8.398314,
+     "df": 8,
+     "p": 0.39555948,
+     "groups": 10
+    }
+   ],
+   "footnotes": [
+    "Groups cut at the deciles of the predicted probabilities."
+   ]
+  },
+  {
+   "id": "classification",
+   "title": "Classification table",
+   "columns": [
+    {
+     "key": "obs",
+     "label": "Observed",
+     "format": "text"
+    },
+    {
+     "key": "p0",
+     "label": "Predicted Female",
+     "format": "int"
+    },
+    {
+     "key": "p1",
+     "label": "Predicted Male",
+     "format": "int"
+    },
+    {
+     "key": "pct",
+     "label": "% correct",
+     "format": "f1"
+    }
+   ],
+   "rows": [
+    {
+     "obs": "Female",
+     "p0": 48,
+     "p1": 15,
+     "pct": 76.190476
+    },
+    {
+     "obs": "Male",
+     "p0": 32,
+     "p1": 21,
+     "pct": 39.622642
+    },
+    {
+     "obs": "Overall",
+     "pct": 59.482759
+    }
+   ],
+   "footnotes": [
+    "Predicted 'Male' when its probability is at least 0.5. Always predicting the larger category would give 54.3% correct."
+   ]
+  }
+ ],
+ "interpretation": [
+  "The full model predicts Gender ('Male' vs 'Female') not significantly better than chance: chi2(4) = 3.74, p = .442, Nagelkerke R2 = .04.",
+  "Block 2 (Faculty) does not add significantly: chi2(2) = 0.47, p = .792.",
+  "Not significant: Study hours per week, Age (years), Faculty: Law (vs Economics) and Faculty: Engineering (vs Economics).",
+  "59.5% of the cases are classified correctly."
+ ],
+ "methods": "Gender ('Male' vs 'Female') was predicted from Study hours per week, Age (years) and Faculty with binary logistic regression (maximum likelihood), entering the predictors in 2 blocks. Categorical predictors were dummy coded. Odds ratios are reported with Wald 95% confidence intervals; model fit was assessed with likelihood-ratio tests, Nagelkerke's R2 and the Hosmer-Lemeshow test.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "n": 116,
+  "excluded": 4,
+  "events": 53,
+  "blocks": [
+   {
+    "k": 2,
+    "separation": false,
+    "deviance": 156.66890782850305,
+    "chi2": 3.2780981463155,
+    "df": 2,
+    "p": 0.1941645908521507,
+    "chi2_change": 3.2780981463155,
+    "df_change": 2,
+    "p_change": 0.1941645908521507,
+    "cox_snell_r2": 0.0278639029465928,
+    "nagelkerke_r2": 0.03724459241532498,
+    "mcfadden_r2": 0.02049490158528877,
+    "coefficients": [
+     {
+      "term": "(Intercept)",
+      "b": 3.09790601702469,
+      "se": 2.3356181183607343,
+      "z": 1.3263752291830018,
+      "p": 0.18471543953004177,
+      "or": 22.15151778181705,
+      "or_ci_low": 0.22767835343308182,
+      "or_ci_high": 2155.1883727162417
+     },
+     {
+      "term": "x1",
+      "b": 0.028176185151207397,
+      "se": 0.04207756137249807,
+      "z": 0.669624955252834,
+      "p": 0.5030969016047364,
+      "or": 1.0285768884328452,
+      "or_ci_low": 0.9471532996032714,
+      "or_ci_high": 1.117000189791177
+     },
+     {
+      "term": "x2",
+      "b": -0.16269078573338835,
+      "se": 0.10493967892999258,
+      "z": -1.5503266961767888,
+      "p": 0.12106312289208766,
+      "or": 0.8498539347512,
+      "or_ci_low": 0.6918619918579044,
+      "or_ci_high": 1.043924538292073
+     }
+    ]
+   },
+   {
+    "k": 4,
+    "separation": false,
+    "deviance": 156.20234236138984,
+    "chi2": 3.7446636134287132,
+    "df": 4,
+    "p": 0.4416632210679856,
+    "chi2_change": 0.4665654671132131,
+    "df_change": 2,
+    "p_change": 0.7919296367858,
+    "cox_snell_r2": 0.03176609439573108,
+    "nagelkerke_r2": 0.042460499545359444,
+    "mcfadden_r2": 0.023411901902172905,
+    "coefficients": [
+     {
+      "term": "(Intercept)",
+      "b": 2.6957354565949183,
+      "se": 2.4036442761212653,
+      "z": 1.1215201364758505,
+      "p": 0.26206652510498596,
+      "or": 14.816411574803737,
+      "or_ci_low": 0.13327764687107552,
+      "or_ci_high": 1647.1333123575778
+     },
+     {
+      "term": "x1",
+      "b": 0.027637513517783405,
+      "se": 0.04246669838761102,
+      "z": 0.6508043847799152,
+      "p": 0.5151727693765157,
+      "or": 1.0280229724430605,
+      "or_ci_low": 0.945921508022953,
+      "or_ci_high": 1.1172504514455137
+     },
+     {
+      "term": "x2",
+      "b": -0.15152506524373976,
+      "se": 0.10618833508413458,
+      "z": -1.426946426118125,
+      "p": 0.15359533744652093,
+      "or": 0.8593963410242029,
+      "or_ci_low": 0.6979202919971974,
+      "or_ci_high": 1.0582326942411842
+     },
+     {
+      "term": "x3",
+      "b": 0.3066990701637998,
+      "se": 0.4603560572019418,
+      "z": 0.666221428752184,
+      "p": 0.5052695780337184,
+      "or": 1.3589319633610655,
+      "or_ci_low": 0.5512415274651838,
+      "or_ci_high": 3.3500670559712082
+     },
+     {
+      "term": "x4",
+      "b": 0.20731543648190953,
+      "se": 0.4688017490451115,
+      "z": 0.44222411052045824,
+      "p": 0.6583270405864166,
+      "or": 1.23037061435418,
+      "or_ci_low": 0.4908979040491144,
+      "or_ci_high": 3.0837610757344462
+     }
+    ]
+   }
+  ],
+  "null_deviance": 159.94700597481855,
+  "hosmer_lemeshow": {
+   "chi2": 8.39831402089078,
+   "df": 8,
+   "p": 0.39555948088187204,
+   "groups": 10
+  },
+  "classification": {
+   "obs0_pred0": 48,
+   "obs0_pred1": 15,
+   "obs1_pred0": 32,
+   "obs1_pred1": 21,
+   "cutoff": 0.5
+  }
+ }
+}

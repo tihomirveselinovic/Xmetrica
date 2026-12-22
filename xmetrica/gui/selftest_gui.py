@@ -7,6 +7,8 @@ from __future__ import annotations
 import os
 import tempfile
 
+from .. import analyses
+
 
 def run_gui_selftest() -> tuple[bool, str]:
     from PySide6.QtCore import Qt
@@ -179,6 +181,17 @@ def run_gui_selftest() -> tuple[bool, str]:
                 and reg_spec["options"]["blocks"] == [["study_hours"], ["faculty", "gender"]])
         lines.append(f"guided linear regression: {'ok' if r_ok else 'FAILED ' + str(r_item.error)}")
         ok &= r_ok
+        # an outcome with two categories switches the panel to logistic regression
+        w.go(2)
+        pp.outcome.setCurrentIndex(pp.outcome.findData("gender"))
+        tick(pp.lists[0], ("study_hours",))
+        lg = w.current_spec()
+        l_ok = (lg is not None and lg["analysis"] == "regression_logistic" and pp.event.isVisibleTo(pp)
+                and not pp.robust.isVisibleTo(pp))
+        if l_ok:
+            analyses.get("regression_logistic").check_spec(lg, w.session.dataset)
+        lines.append(f"logistic regression chosen for a two-category outcome: {'ok' if l_ok else 'FAILED'}")
+        ok &= l_ok
         # charts: shown with the regression result and saved as a 300 dpi PNG
         from .chartimg import save_png
         png = os.path.join(tempfile.gettempdir(), "xmetrica_selftest_chart.png")
