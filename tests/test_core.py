@@ -635,9 +635,26 @@ def _check_golden(name, result, update, tolerances=None):
     worst, diffs = compare(got["raw"], want["raw"], tolerances=tol)
     assert not diffs, (name, diffs[:5])
     got["raw"] = want["raw"] = None
-    assert got == want, name
+    _same_but_last_digit(got, want, name)
     with open(tpath, encoding="utf-8") as f:
         assert text == f.read(), name
+
+
+def _same_but_last_digit(a, b, where):
+    """Equal, except that rounded numbers may differ in the 8th significant digit (SciPy versions differ
+    around the 11th, which can tip the rounding)."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        assert a.keys() == b.keys(), where
+        for k in a:
+            _same_but_last_digit(a[k], b[k], f"{where}.{k}")
+    elif isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        assert len(a) == len(b), where
+        for i, (x, y) in enumerate(zip(a, b)):
+            _same_but_last_digit(x, y, f"{where}[{i}]")
+    elif isinstance(a, float) and isinstance(b, float):
+        assert a == b or abs(a - b) <= 2e-7 * max(abs(a), abs(b)), f"{where}: {a} vs {b}"
+    else:
+        assert a == b, f"{where}: {a!r} vs {b!r}"
 
 
 def test_catalog_document_up_to_date():
