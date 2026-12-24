@@ -6,12 +6,12 @@ Free statistics program for students and researchers, for the everyday analyses 
 a research paper. Every analysis can run in **R** or in **Python**: you choose the engine, and the
 two engines check each other.
 
-> Version 1.0: descriptive statistics, frequencies, t-tests, one-way ANOVA with
+> Version 1.1: descriptive statistics, frequencies, t-tests, one-way ANOVA with
 > post hoc tests, cross tables with the chi-square test, Fisher's exact test and Cramér's V, Pearson
 > and Spearman correlations, linear regression with blocks of predictors, dummy variables and robust
 > standard errors, binary logistic regression with odds ratios, and the rank-based tests (Mann-Whitney U,
-> Wilcoxon signed-rank, Kruskal-Wallis with Dunn's test, Friedman). In development for 1.1: scale
-> reliability (Cronbach's alpha, McDonald's omega). Results come with charts and are
+> Wilcoxon signed-rank, Kruskal-Wallis with Dunn's test, Friedman), and scale reliability
+> (Cronbach's alpha, McDonald's omega). Results come with charts and are
 > exported as a Word report in APA 7 style (editable tables, figures) or an Excel workbook. Data can
 > be recoded, computed, scored and filtered; the steps are kept in the project, can be changed later
 > and are repeated by the scripts, the data file is never changed (the transformed data can be saved
@@ -79,6 +79,8 @@ tested. See [VALIDATION.md](VALIDATION.md) and the table of analyses in
 | 0.6 | Logistic regression (done) |
 | 0.7 | Non-parametric tests (done) |
 | 1.0 | Stable package, user guide, published validation (done) |
+| 1.1 | Scale reliability: Cronbach's alpha, McDonald's omega (done) |
+| 1.2 | Exploratory factor analysis |
 
 ## Installation
 
@@ -92,10 +94,10 @@ Tests: `python tests/run_tests.py`.
 
 ## How to cite
 
-Veselinović, T. (2026). *Xmetrica* (Version 1.0.0) [Computer software].
+Veselinović, T. (2026). *Xmetrica* (Version 1.1.0) [Computer software].
 https://github.com/tihomirveselinovic/Xmetrica
 
-Give the version you used (**Help > About**). GitHub's "Cite this repository" gives the same in BibTeX.
+Give the version you used; **Help > How to cite** has the reference with that version, ready to copy. GitHub's "Cite this repository" gives the same in BibTeX.
 
 ## Licence
 

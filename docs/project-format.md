@@ -46,6 +46,7 @@ A UTF-8 JSON file.
 | `variables[].missing_values` | Codes that mean "missing" (e.g. 99); they are left out of every analysis |
 | `plan[].spec` | Analysis specification: analysis id, roles (which variables go where), options |
 | `plan[].result` | Latest result (see result-format.md); may be missing if not run yet |
+| `plan[].result.data` | Since 1.1: the data the result was computed from: `file`, `sha256`, `n_cases`, `n_total` (before cases were selected), `filters`, and `values`, a hash of the numbers the engine got |
 
 ## Analysis specifications
 

@@ -7,7 +7,7 @@ authors:
   - family-names: "Veselinović"
     given-names: "Tihomir"
     orcid: "https://orcid.org/0000-0002-6414-9547"
-version: "1.0.0"
+version: "1.1.0"
 date-released: "2026-12-24"
 license: GPL-3.0-or-later
 url: "https://tihomirveselinovic.github.io/Xmetrica/"

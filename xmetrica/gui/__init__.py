@@ -18,9 +18,25 @@ def make_app():
     return app
 
 
+def close_windows():
+    """Delete all windows while Qt still runs. Left to Python's exit, a dialog that was used could be deleted
+    after the application object, which crashed the program at the very end."""
+    from PySide6.QtCore import QEvent
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance()
+    if app is None:
+        return
+    for w in app.topLevelWidgets():
+        w.deleteLater()
+    app.sendPostedEvents(None, QEvent.DeferredDelete)
+    app.processEvents()
+
+
 def main(project_path: str | None = None) -> int:
     app = make_app()
     from .main_window import MainWindow
     w = MainWindow(project_path)
     w.show()
-    return app.exec()
+    code = app.exec()
+    close_windows()
+    return code

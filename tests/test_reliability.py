@@ -194,3 +194,48 @@ def test_window():
         w.settings.setValue("last_dir", old_dir) if old_dir is not None else w.settings.remove("last_dir")
         w.modified = False
         w.close()
+
+
+def test_item_list_and_changed_levels():
+    """Answers read from a CSV file come first (the case number last), and the lists of step 3 follow the
+    Variables page."""
+    if not os.environ.get("DISPLAY") and sys.platform.startswith("linux"):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    import dataclasses
+    import tempfile
+    from xmetrica.gui import make_app
+    from xmetrica.gui.main_window import MainWindow
+    make_app()
+    w = MainWindow()
+
+    def texts(lw):
+        return [lw.item(i).text().split()[0] + " " + lw.item(i).text().split()[-1] for i in range(lw.count())]
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "q.csv")
+            df = _likert()
+            df.insert(0, "id", range(1, len(df) + 1))
+            df.insert(1, "sex", [1, 2] * (len(df) // 2))
+            df.insert(2, "score", np.arange(len(df)) % 37 + 0.5)
+            df.to_csv(p, index=False)
+            w.session.open_data(p)
+            w._data_loaded()
+            w.go(2)
+            w.q_cards["scale"].click()
+            lw = w.scale_panel.items
+            assert [t.split()[0] for t in texts(lw)] == ["q1", "q2", "q3", "q4", "q5", "score", "id", "sex"], texts(lw)
+            assert lw.item(0).foreground().color() != lw.item(6).foreground().color()
+            lw.item(1).setCheckState(lw.item(1).checkState().Checked)
+            for name, measure in (("q1", "ordinal"), ("q3", "scale")):
+                w._variable_changed(dataclasses.replace(w.session.dataset.variable(name), measure=measure))
+            w.go(2)
+            assert "q1 [ordinal]" in texts(lw) and lw.item(1).checkState().name == "Checked"
+            w.q_cards["relate"].click()
+            assert "q1 [ordinal]" in texts(w.relate_panel.cor_vars)
+            w.q_cards["predict"].click()
+            assert w.predict_panel.outcome.findData("q3") > 0
+            w.q_cards["compare"].click()
+            assert "q1 [ordinal]" in texts(w.compare_panel.ind_outcomes)
+    finally:
+        w.modified = False
+        w.close()

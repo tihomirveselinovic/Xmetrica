@@ -1,11 +1,20 @@
 # Changes
 
-## 1.1 (in development)
+## 1.1.0 (2026-12-24)
 
 - **Scale reliability** (step 3 "Check a scale", and the Analyze menu): Cronbach's alpha with Feldt's exact
   confidence interval, standardized alpha, McDonald's omega, the Spearman-Brown coefficient for two items, and
   for each item the item-total correlation, alpha if deleted and the loading. Step 4 points out items that must be
   reversed. **Make the scale score...** under the result makes the score of the same items.
+- **Help > How to cite**: the reference with the version in use (APA 7, BibTeX) and a sentence for the methods
+  section, ready to copy.
+- Every result now says which data it was computed from. **Corrected:** when other data were opened while the
+  plan had results, the report named only the new data, and the charts and scripts of the older results were
+  made from the new data. The report now names the data of each analysis, and charts and scripts are not offered
+  for results from other data.
+- **Corrected:** the lists of step 3 did not follow a change of the measurement level or label on the Variables
+  page; they kept the old level until the data were opened again.
+- The windows are closed in a fixed order when the program ends (it could crash at the very end after a dialog).
 
 ## 1.0.0
 

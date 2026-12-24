@@ -35,6 +35,8 @@ if __name__ == "__main__":
             failures += 1
             print(f"FAILED  {name}")
             traceback.print_exc()
+    from xmetrica.gui import close_windows
+    close_windows()
     print(f"\n{len(tests) - failures} passed, {failures} failed")
     print("ALL TESTS PASSED" if not failures else "TESTS FAILED")
     sys.exit(1 if failures else 0)

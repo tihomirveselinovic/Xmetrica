@@ -42,4 +42,12 @@ Click an analysis in the plan to show its result again.
 | Web page (`.html`) | The whole report with charts, opens in any browser. |
 | Text (`.txt`) | Plain text tables. |
 
-The report names the data file and, when cases were selected, which ones.
+The report names the data file and, when cases were selected, which ones. When the analyses of a plan
+come from different data files, each analysis names its own. If you open other data or change a
+transformation, an older result stays as it was, but its charts and its script are no longer offered,
+because they would show the new data; run the analysis again.
+
+## How to cite
+
+**Help > How to cite** gives the reference with the version you use, in APA 7 style and as BibTeX, and a
+sentence for the methods section. Each has a **Copy** button.
