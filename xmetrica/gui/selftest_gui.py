@@ -42,7 +42,8 @@ def run_gui_selftest() -> tuple[bool, str]:
         while time.time() - t0 < 60:
             QApplication.processEvents()
             time.sleep(0.02)
-            if len(w.session.plan) == 2 and (w.session.plan[-1].result or w.session.plan[-1].error):
+            if len(w.session.plan) == 2 and (w.session.plan[-1].result or w.session.plan[-1].error) \
+                    and w.run_button.isEnabled():
                 break
         QApplication.processEvents()
         item = w.session.plan[0]
@@ -71,7 +72,8 @@ def run_gui_selftest() -> tuple[bool, str]:
         while time.time() - t0 < 60:
             QApplication.processEvents()
             time.sleep(0.02)
-            if len(w.session.plan) == 3 and (w.session.plan[-1].result or w.session.plan[-1].error):
+            if len(w.session.plan) == 3 and (w.session.plan[-1].result or w.session.plan[-1].error) \
+                    and w.run_button.isEnabled():
                 break
         QApplication.processEvents()
         t_item = w.session.plan[-1]
@@ -97,7 +99,8 @@ def run_gui_selftest() -> tuple[bool, str]:
         while time.time() - t0 < 60:
             QApplication.processEvents()
             time.sleep(0.02)
-            if len(w.session.plan) == 4 and (w.session.plan[-1].result or w.session.plan[-1].error):
+            if len(w.session.plan) == 4 and (w.session.plan[-1].result or w.session.plan[-1].error) \
+                    and w.run_button.isEnabled():
                 break
         QApplication.processEvents()
         c_item = w.session.plan[-1]
@@ -112,13 +115,17 @@ def run_gui_selftest() -> tuple[bool, str]:
             if r.cor_vars.item(i).data(Qt.UserRole) in ("study_hours", "exam_score"):
                 r.cor_vars.item(i).setCheckState(Qt.Checked)
         w.go(3)
-        QApplication.processEvents()
+        t0 = time.time()
+        while time.time() - t0 < 60 and not w.run_button.isEnabled():
+            QApplication.processEvents()
+            time.sleep(0.02)
         w.run_button.click()
         t0 = time.time()
         while time.time() - t0 < 60:
             QApplication.processEvents()
             time.sleep(0.02)
-            if len(w.session.plan) == 5 and (w.session.plan[-1].result or w.session.plan[-1].error):
+            if len(w.session.plan) == 5 and (w.session.plan[-1].result or w.session.plan[-1].error) \
+                    and w.run_button.isEnabled():
                 break
         QApplication.processEvents()
         k_item = w.session.plan[-1]
@@ -143,7 +150,8 @@ def run_gui_selftest() -> tuple[bool, str]:
         while time.time() - t0 < 120:
             QApplication.processEvents()
             time.sleep(0.02)
-            if len(w.session.plan) == 6 and (w.session.plan[-1].result or w.session.plan[-1].error):
+            if len(w.session.plan) == 6 and (w.session.plan[-1].result or w.session.plan[-1].error) \
+                    and w.run_button.isEnabled():
                 break
         QApplication.processEvents()
         a_item = w.session.plan[-1]
@@ -189,7 +197,8 @@ def run_gui_selftest() -> tuple[bool, str]:
         while time.time() - t0 < 120:
             QApplication.processEvents()
             time.sleep(0.02)
-            if len(w.session.plan) == 7 and (w.session.plan[-1].result or w.session.plan[-1].error):
+            if len(w.session.plan) == 7 and (w.session.plan[-1].result or w.session.plan[-1].error) \
+                    and w.run_button.isEnabled():
                 break
         QApplication.processEvents()
         r_item = w.session.plan[-1]
