@@ -824,8 +824,12 @@ class MainWindow(QMainWindow):
         s.addSeparator()
         self._act(s, "Path to R...", self.choose_rscript)
         h = mb.addMenu("&Help")
+        self._act(h, "User guide", self.show_guide, QKeySequence.HelpContents)
+        self._act(h, "Save the user guide as PDF...", self.save_manual_pdf)
+        h.addSeparator()
         self._act(h, "Analyses and engines", self.show_catalog)
         self._act(h, "Check engines (self-test)", self.run_selftest)
+        self._act(h, "Validation report...", self.validation_report)
         self._act(h, f"About {APP_NAME}", self.about)
 
     def _act(self, menu, text, fn, shortcut=None) -> QAction:
@@ -1194,6 +1198,30 @@ class MainWindow(QMainWindow):
         else:
             e.ignore()
 
+    def show_guide(self, page: str = "index.md"):
+        from .help import GuideDialog
+        if getattr(self, "_guide", None) is None:
+            self._guide = GuideDialog(self, page)
+        else:
+            self._guide.open_page(page)
+        self._guide.show()
+        self._guide.raise_()
+
+    def save_manual_pdf(self):
+        from ..manual import write_pdf
+        path, _ = QFileDialog.getSaveFileName(self, "Save the user guide as PDF",
+                                              os.path.join(self._last_dir(), "Xmetrica-user-guide.pdf"), "PDF (*.pdf)")
+        if not path:
+            return
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+        try:
+            n = write_pdf(path)
+        except (OSError, FileNotFoundError) as e:
+            QMessageBox.warning(self, APP_NAME, f"Could not write {path}: {e}")
+            return
+        self.statusBar().showMessage(f"User guide saved to {path} ({n} pages)", 8000)
+
     def show_catalog(self):
         from PySide6.QtWidgets import QDialog, QDialogButtonBox
         from ..catalog import markdown
@@ -1209,6 +1237,34 @@ class MainWindow(QMainWindow):
         bb.rejected.connect(dlg.reject)
         lay.addWidget(bb)
         dlg.exec()
+
+    def validation_report(self):
+        """Published reference values and R = Python, computed now on this computer, saved as PDF."""
+        path, _ = QFileDialog.getSaveFileName(self, "Validation report",
+                                              os.path.join(self._last_dir(), "Xmetrica-validation-report.pdf"),
+                                              "PDF (*.pdf)")
+        if not path:
+            return
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+        from ..manual import write_pdf
+        from ..validation import build_report
+
+        def progress(text):
+            self.statusBar().showMessage(f"Validation report: {text}...")
+            QGuiApplication.processEvents()
+        QGuiApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            ok, md = build_report(progress)
+            write_pdf(path, md, title="Xmetrica validation report")
+        except OSError as e:
+            QMessageBox.warning(self, APP_NAME, f"Could not write {path}: {e}")
+            return
+        finally:
+            QGuiApplication.restoreOverrideCursor()
+            self.statusBar().clearMessage()
+        QMessageBox.information(self, APP_NAME, ("All checks passed. " if ok else
+                                                 "Some checks FAILED - see the report. ") + f"The report is in {path}.")
 
     def run_selftest(self):
         from ..selftest import run_selftest
