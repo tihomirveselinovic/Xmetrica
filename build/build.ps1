@@ -146,6 +146,17 @@ if ($p.ExitCode -ne 0 -or -not ($report -match "GUI SELFTEST PASSED")) {
     throw "The program window failed its self-test (see the message above)."
 }
 Write-Host ($report.Trim()) -ForegroundColor Green
+
+Write-Host "  User guide and validation report (PDF, made by the packaged program)..."
+$guide = Join-Path $Dist "Xmetrica-$Version-user-guide.pdf"
+$valid = Join-Path $Dist "Xmetrica-$Version-validation-report.pdf"
+$validMd = Join-Path $Dist "validation-report.md"
+$p = Start-Process -FilePath $exe -ArgumentList @("--manual", "`"$guide`"") -Wait -PassThru
+if ($p.ExitCode -ne 0 -or -not (Test-Path $guide)) { throw "The user guide (PDF) could not be made." }
+$p = Start-Process -FilePath $exe -ArgumentList @("--validation", "`"$valid`"", "`"$validMd`"") -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "The validation report found a difference - see $valid" }
+Write-Host "  $guide" -ForegroundColor Green
+Write-Host "  $valid (all checks passed)" -ForegroundColor Green
 }  # end of steps 1-5
 
 # ------------------------------------------------------------------ 6. installer
@@ -183,6 +194,8 @@ if ($Iscc) {
     Write-Host "DONE." -ForegroundColor Green
     Write-Host "  Installer:        $(Join-Path $Dist "Xmetrica-$Version-setup.exe")"
     Write-Host "  Portable version: $Zip"
+    Write-Host "  User guide:       $(Join-Path $Dist "Xmetrica-$Version-user-guide.pdf")"
+    Write-Host "  Validation:       $(Join-Path $Dist "Xmetrica-$Version-validation-report.pdf")"
 } else {
     Write-Host ""
     Write-Host "The portable version is ready: $Zip" -ForegroundColor Green

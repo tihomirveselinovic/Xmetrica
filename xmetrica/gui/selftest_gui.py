@@ -265,6 +265,15 @@ def run_gui_selftest() -> tuple[bool, str]:
             d_ok = n["cases"] == w.session.dataset.n_cases
         lines.append(f"save data: {'ok' if d_ok else 'FAILED'}")
         ok &= d_ok
+        # the user guide: shown in the program and written as PDF
+        w.show_guide("02-data.md")
+        g_ok = "Data and variables" in w._guide.view.toPlainText()
+        w._guide.close()
+        with tempfile.TemporaryDirectory() as tmp:
+            from ..manual import write_pdf
+            g_ok &= write_pdf(os.path.join(tmp, "guide.pdf")) > 10
+        lines.append(f"user guide and PDF manual: {'ok' if g_ok else 'FAILED'}")
+        ok &= g_ok
         # reports: Word with figures, Excel
         with tempfile.TemporaryDirectory() as tmp:
             from .chartimg import png_bytes
