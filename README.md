@@ -90,6 +90,13 @@ From source: Python 3.11+, `pip install PySide6 pandas numpy scipy statsmodels o
 with the `jsonlite` package for the R engine. Start with `python run_xmetrica.py`.
 Tests: `python tests/run_tests.py`.
 
+## How to cite
+
+Veselinović, T. (2026). *Xmetrica* (Version 1.0.0) [Computer software].
+https://github.com/tihomirveselinovic/Xmetrica
+
+Give the version you used (**Help > About**). GitHub's "Cite this repository" gives the same in BibTeX.
+
 ## Licence
 
 Copyright (C) 2026 Tihomir Veselinović. Free software under the GNU General Public License,

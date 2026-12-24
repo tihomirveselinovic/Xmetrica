@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use Xmetrica in your work, please cite it as below."
+type: software
+title: "Xmetrica: statistics for students and researchers, with R and Python engines"
+abstract: "Free statistics program for the everyday analyses of a thesis or a research paper. Every analysis can run in R or in Python, and the two engines check each other."
+authors:
+  - family-names: "Veselinović"
+    given-names: "Tihomir"
+    orcid: "https://orcid.org/0000-0002-6414-9547"
+version: "1.0.0"
+date-released: "2026-12-24"
+license: GPL-3.0-or-later
+url: "https://tihomirveselinovic.github.io/Xmetrica/"
+repository-code: "https://github.com/tihomirveselinovic/Xmetrica"
+keywords:
+  - statistics
+  - R
+  - Python
+  - data analysis
+  - social sciences
+  - reproducible research
