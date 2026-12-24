@@ -4,6 +4,7 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
+import html
 import threading
 
 import pandas as pd
@@ -13,6 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QHeaderView, QLabel, QListWidget, QListWidgetItem, QPushButton,
                                QTableWidget, QTableWidgetItem, QVBoxLayout)
 
+from .. import analyses
 from ..data import MEASURES, Dataset, Variable
 
 
@@ -265,3 +267,18 @@ class VariablePicker(QDialog):
 
     def chosen(self) -> list[str]:
         return [self.selected.item(i).data(Qt.UserRole) for i in range(self.selected.count())]
+
+
+def spec_problem(spec: dict | None, ds: Dataset) -> str:
+    """Why an analysis chosen in a dialog cannot run ("" when it can), so the dialog can say so and stay open."""
+    if spec is None:
+        return ""
+    try:
+        analyses.get(spec["analysis"]).check_spec(spec, ds)
+    except analyses.SpecError as e:
+        return str(e)
+    return ""
+
+
+def show_problem(label, text: str) -> None:
+    label.setText(f"<span style='color:#b3261e'>{html.escape(text)}</span>".replace("\n", "<br>"))

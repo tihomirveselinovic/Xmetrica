@@ -25,12 +25,15 @@ def capability_rows() -> list[dict]:
     return rows
 
 
-def markdown() -> str:
+def markdown(for_program: bool = False) -> str:
+    """docs/analyses.md; for_program: as shown in the program, without the note for developers."""
     yes = lambda b: "yes" if b else "-"
     out = ["# Analyses in Xmetrica", "",
            "Written by `python -m xmetrica.catalog` from the definitions in the program; do not edit by hand.", "",
            "## Capabilities", "",
            "| Analysis | Question | R | Python | Validated | Since |", "|---|---|---|---|---|---|"]
+    if for_program:
+        del out[2:4]
     for r in capability_rows():
         out.append(f"| {r['title']} | {r['question']} | {yes(r['r'])} | {yes(r['python'])} | "
                    f"{yes(r['validated'])} | {r['since']} |")

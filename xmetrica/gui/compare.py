@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDia
 
 from .. import analyses
 from ..data import Dataset
+from .widgets import show_problem, spec_problem
 
 KINDS = [("ttest_independent", "Two groups of cases", "e.g. women and men, two faculties"),
          ("anova_oneway", "Three or more groups of cases", "e.g. three faculties"),
@@ -112,14 +113,16 @@ class ComparePanel(QWidget):
         self.pages: dict[str, QWidget] = {}
         lay.addWidget(self.stack)
         opts = QHBoxLayout()
-        opts.addWidget(QLabel("Test:"))
+        self.alternative_label = QLabel("Test:")
+        opts.addWidget(self.alternative_label)
         self.alternative = QComboBox()
         self.alternative.addItem("two-sided (any difference)", "two-sided")
         self.alternative.addItem("one-sided: first is greater", "greater")
         self.alternative.addItem("one-sided: first is smaller", "less")
         self.alternative.currentIndexChanged.connect(self.changed)
         opts.addWidget(self.alternative)
-        opts.addWidget(QLabel("Confidence level:"))
+        self.level_label = QLabel("Confidence level:")
+        opts.addWidget(self.level_label)
         self.level = QDoubleSpinBox()
         self.level.setRange(50, 99.9)
         self.level.setDecimals(1)
@@ -131,6 +134,7 @@ class ComparePanel(QWidget):
         self.ranks.setToolTip("Mann-Whitney U, Wilcoxon, Kruskal-Wallis or Friedman: for ordinal values or "
                               "values that are not normally distributed")
         self.ranks.toggled.connect(self.changed)
+        self.changed.connect(self._show_options)
         opts.addWidget(self.ranks)
         opts.addStretch()
         lay.addLayout(opts)
@@ -303,6 +307,16 @@ class ComparePanel(QWidget):
         return w
 
     # ---------------------------------------------------------------- result
+    def _show_options(self):
+        """Only the options the chosen test uses: ANOVA, Kruskal-Wallis and Friedman have no one-sided version,
+        and the last two report no confidence interval."""
+        kind = next((k for k, b in self.kind_buttons.items() if b.isChecked()), None)
+        several = kind in ("anova_oneway", "friedman")
+        for w in (self.alternative_label, self.alternative):
+            w.setVisible(not several)
+        for w in (self.level_label, self.level):
+            w.setVisible(not several or (kind == "anova_oneway" and not self.ranks.isChecked()))
+
     def _options(self):
         return {"alternative": self.alternative.currentData(), "ci_level": round(self.level.value() / 100, 4)}
 
@@ -387,6 +401,7 @@ class CompareDialog(QDialog):
         kind = BASE_OF.get(kind, kind)
         self.resize(680, 520)
         lay = QVBoxLayout(self)
+        self.ds = ds
         self.panel = ComparePanel()
         self.panel.set_dataset(ds)
         for b in self.panel.kind_buttons.values():
@@ -410,5 +425,9 @@ class CompareDialog(QDialog):
     def _ok(self):
         if self.panel.spec() is None:
             self.hint.setText(self.panel.summary()[1])
+            return
+        problem = spec_problem(self.panel.spec(), self.ds)
+        if problem:                          # say it here and keep the choices
+            show_problem(self.hint, problem)
             return
         self.accept()

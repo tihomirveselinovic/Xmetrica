@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDia
 
 from .. import analyses
 from ..data import Dataset
+from .widgets import show_problem, spec_problem
 
 CATEGORICAL = ("nominal", "ordinal")
 KINDS = [("correlation", "Numeric or ordinal variables", "correlation, e.g. study hours and exam score"),
@@ -226,6 +227,7 @@ class RelateDialog(QDialog):
         self.setWindowTitle(dict(correlation="Correlations", crosstab="Cross table and chi-square test")[kind])
         self.resize(640, 480)
         lay = QVBoxLayout(self)
+        self.ds = ds
         self.panel = RelatePanel(kinds=[kind])
         self.panel.set_dataset(ds)
         lay.addWidget(self.panel, 1)
@@ -242,5 +244,9 @@ class RelateDialog(QDialog):
 
     def _ok(self):
         if self.panel.spec() is None:
+            return
+        problem = spec_problem(self.panel.spec(), self.ds)
+        if problem:                          # say it here and keep the choices
+            show_problem(self.hint, problem)
             return
         self.accept()

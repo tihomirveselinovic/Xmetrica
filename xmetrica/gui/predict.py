@@ -7,17 +7,20 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
-                               QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget)
+                               QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget,
+                               QSizePolicy)
 
 from .. import analyses
 from ..data import Dataset
 from .compare import group_values
+from .widgets import show_problem, spec_problem
 
 MAX_BLOCKS = 6
 
 
 class PredictPanel(QWidget):
     changed = Signal()
+    list_height = 170             # the dialog of the Analyze menu lets the lists fill the window
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -37,7 +40,7 @@ class PredictPanel(QWidget):
         top.addRow(self.event_label, self.event)
         lay.addLayout(top)
         self.blocks_box = QVBoxLayout()
-        lay.addLayout(self.blocks_box)
+        lay.addLayout(self.blocks_box, 1)
         brow = QHBoxLayout()
         self.add_block = QPushButton("+ Add a block")
         self.add_block.setToolTip("Hierarchical regression: the next block shows what its predictors add")
@@ -90,7 +93,7 @@ class PredictPanel(QWidget):
     def _make_list(self) -> QListWidget:
         lw = QListWidget()
         lw.setMinimumHeight(80)
-        lw.setMaximumHeight(170)
+        lw.setMaximumHeight(self.list_height)
         for v in self._candidates():
             cat = self.reg.is_categorical(self.ds, v.name)
             it = QListWidgetItem(f"{v.display_name()}   [{v.measure}]" + ("  - dummy variables" if cat else ""))
@@ -105,6 +108,7 @@ class PredictPanel(QWidget):
         if len(self.lists) >= MAX_BLOCKS:
             return
         lab = QLabel(f"Block {len(self.lists) + 1}:" if self.lists else "Predictors (block 1):")
+        lab.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         lw = self._make_list()
         self.blocks_box.addWidget(lab)
         self.blocks_box.addWidget(lw)
@@ -248,10 +252,12 @@ class PredictPanel(QWidget):
 class PredictDialog(QDialog):
     def __init__(self, parent, ds: Dataset):
         super().__init__(parent)
-        self.setWindowTitle("Linear regression")
+        self.setWindowTitle("Linear or logistic regression")
         self.resize(680, 620)
         lay = QVBoxLayout(self)
+        self.ds = ds
         self.panel = PredictPanel()
+        self.panel.list_height = 16777215
         self.panel.set_dataset(ds)
         lay.addWidget(self.panel, 1)
         self.hint = QLabel(self.panel.summary()[1])
@@ -267,6 +273,10 @@ class PredictDialog(QDialog):
 
     def _ok(self):
         if self.panel.spec() is None:
+            return
+        problem = spec_problem(self.panel.spec(), self.ds)
+        if problem:                          # say it here and keep the choices
+            show_problem(self.hint, problem)
             return
         self.accept()
 
