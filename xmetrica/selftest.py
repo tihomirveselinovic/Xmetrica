@@ -198,5 +198,25 @@ def run_selftest() -> tuple[bool, str]:
         good = abs(c[0]["b"] - 15.0429016) < 1e-6 and abs(c[1]["b"] + 0.23216274) < 1e-7
         ok &= good
         lines.append(f"  logistic regression, Challenger (published)         {en:6s} {'ok' if good else 'FAILED'}")
+    # 9. rank-based tests: Hollander & Wolfe's examples (as in R's wilcox.test, kruskal.test help pages)
+    hw = Dataset(pd.DataFrame({"v": [0.80, 0.83, 1.89, 1.04, 1.45, 1.38, 1.91, 1.64, 0.73, 1.46,
+                                     1.15, 0.88, 0.90, 0.74, 1.21],
+                               "g": [1.0] * 10 + [2.0] * 5}))
+    hw.variable("v").measure = "scale"
+    kw = Dataset(pd.DataFrame({"v": [2.9, 3.0, 2.5, 2.6, 3.2, 3.8, 2.7, 4.0, 2.4, 2.8, 3.4, 3.7, 2.2, 2.0],
+                               "g": [1.0] * 5 + [2.0] * 4 + [3.0] * 5}))
+    kw.variable("v").measure = "scale"
+    mw, kr = analyses.get("mannwhitney"), analyses.get("kruskal")
+    s1 = mw.new_spec({"outcomes": ["v"], "group": ["g"]})
+    s2 = kr.new_spec({"outcomes": ["v"], "group": ["g"]})
+    for en in names:
+        eng = engines.get_engine(en)
+        f = mw.frame(s1, hw)
+        t = eng.run(mw.id, f, mw.options(s1), mw.roles_for_frame(s1, f))["tests"][0]
+        f = kr.frame(s2, kw)
+        h = eng.run(kr.id, f, kr.options(s2), kr.roles_for_frame(s2, f))["tests"][0]
+        good = t["u"] == 35 and abs(t["p"] - 0.22067136192) < 1e-10 and abs(h["h"] - 0.771428571428571) < 1e-12
+        ok &= good
+        lines.append(f"  Mann-Whitney U and Kruskal-Wallis (published)       {en:6s} {'ok' if good else 'FAILED'}")
     lines.append("SELFTEST PASSED" if ok else "SELFTEST FAILED")
     return ok, "\n".join(lines)

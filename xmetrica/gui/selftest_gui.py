@@ -150,6 +150,22 @@ def run_gui_selftest() -> tuple[bool, str]:
         a_ok = a_item.result is not None and "Games-Howell" in w.result_view.toPlainText()
         lines.append(f"guided one-way ANOVA: {'ok' if a_ok else 'FAILED ' + str(a_item.error)}")
         ok &= a_ok
+        # rank-based tests: the same form with the checkbox, and Friedman
+        w.go(2)
+        seen = []
+        p.ranks.setChecked(True)
+        seen.append((w.current_spec() or {}).get("analysis"))
+        p.ranks.setChecked(False)
+        p.kind_buttons["friedman"].setChecked(True)
+        for i in range(p.fr_measures.count()):
+            if p.fr_measures.item(i).data(Qt.UserRole) in ("study_hours", "age", "satisfaction"):
+                p.fr_measures.item(i).setCheckState(Qt.Checked)
+        seen.append((w.current_spec() or {}).get("analysis"))
+        p.kind_buttons["anova_oneway"].setChecked(True)
+        seen.append((w.current_spec() or {}).get("analysis"))
+        n_ok = seen == ["kruskal", "friedman", "anova_oneway"]
+        lines.append(f"rank-based tests in the guided form: {'ok' if n_ok else 'FAILED ' + str(seen)}")
+        ok &= n_ok
         # predict: linear regression with two blocks through the guided steps
         w.go(2)
         w.q_cards["predict"].click()
