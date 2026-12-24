@@ -290,7 +290,8 @@ def test_regression_scripts_reproduce_results():
         for c in last["coefficients"]:
             row = min(rows, key=lambda r: abs(r["b"] - c["b"]))
             for k in ("b", "se", "p", "ci_low", "ci_high", "se_hc3", "p_hc3"):
-                _close(c[k], row[k], 1e-9 * max(1e-3, abs(c[k])), f"{language} {c['term']} {k}")
+                tol = 1e-9 * max(1e-3, abs(c[k]), abs(c["b"]) if k.startswith("ci_") else 0)   # a limit near 0
+                _close(c[k], row[k], tol, f"{language} {c['term']} {k}")
         _close(last["r2"], rows[0]["r2"], 1e-12, f"{language} R2")
         _close(last["f"], rows[0]["f"], 1e-10 * last["f"], f"{language} F")
 

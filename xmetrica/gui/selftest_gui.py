@@ -280,8 +280,7 @@ def run_gui_selftest() -> tuple[bool, str]:
         lines.append(f"save data: {'ok' if d_ok else 'FAILED'}")
         ok &= d_ok
         # the user guide: shown in the program and written as PDF
-        act = next(a for m in w.menuBar().actions() for a in m.menu().actions() if a.text() == "User guide")
-        act.trigger()                          # exactly what the menu does (it passes a "checked" flag)
+        w.guide_action.trigger()               # exactly what the menu does (it passes a "checked" flag)
         g_ok = w._guide.isVisible() and "Xmetrica user guide" in w._guide.view.toPlainText()
         w.show_guide("02-data.md")
         g_ok &= "Data and variables" in w._guide.view.toPlainText()
