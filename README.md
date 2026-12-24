@@ -12,8 +12,9 @@ two engines check each other.
 > standard errors, binary logistic regression with odds ratios, and the rank-based tests (Mann-Whitney U, Wilcoxon
 > signed-rank, Kruskal-Wallis with Dunn's test, Friedman). Results come with charts and are
 > exported as a Word report in APA 7 style (editable tables, figures) or an Excel workbook. Data can
-> be recoded, computed, scored and filtered; the steps are kept in the project and repeated by the
-> scripts, the data file is never changed. More analyses follow version by version (see below).
+> be recoded, computed, scored and filtered; the steps are kept in the project, can be changed later
+> and are repeated by the scripts, the data file is never changed (the transformed data can be saved
+> as CSV or Excel). More analyses follow version by version (see below).
 
 ## How it works
 

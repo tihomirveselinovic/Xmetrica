@@ -151,3 +151,51 @@ def _read_readstat(path: str, fmt: str) -> Dataset:
                                   value_labels=dict(value_labels.get(name, {})),
                                   missing_values=missing))
     return Dataset(frame, variables, source={"file": path, "format": fmt, "options": {}})
+
+
+WRITE_FILTER = "CSV, comma-separated (*.csv);;Excel workbook (*.xlsx)"
+
+
+def write_data(ds: Dataset, path: str) -> dict:
+    """Save the data as they are used (after the transformations): .csv or .xlsx.
+
+    User-defined missing codes are written as empty cells, so the file means the same when it is
+    opened again. CSV: comma-separated, decimal point, UTF-8 with a byte-order mark (Excel reads the
+    letters correctly). Excel: the data on the first sheet and a "Variables" sheet with labels,
+    measurement levels, value labels and the missing codes that were cleared."""
+    ext = os.path.splitext(path)[1].lower()
+    if ext not in (".csv", ".xlsx"):
+        raise DataError("Data can be saved as .csv or .xlsx.")
+    frame = pd.DataFrame({v.name: ds.column(v.name) for v in ds.variables})
+    for v in ds.variables:                       # whole numbers stay whole (1, not 1.0)
+        s = frame[v.name]
+        if pd.api.types.is_float_dtype(s) and s.notna().any() and (s.dropna() % 1 == 0).all():
+            frame[v.name] = s.astype("Int64")
+    if ext == ".csv":
+        frame.to_csv(path, index=False, encoding="utf-8-sig", lineterminator="\n")
+        return {"cases": len(frame), "variables": frame.shape[1]}
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Data"
+    ws.append(list(frame.columns))
+    for row in frame.itertuples(index=False):
+        ws.append([None if pd.isna(x) else (x.item() if hasattr(x, "item") else x) for x in row])
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    ws.freeze_panes = "A2"
+    vs = wb.create_sheet("Variables")
+    vs.append(["Variable", "Label", "Measured as", "Value labels", "Missing codes (written as empty cells)"])
+    for c in vs[1]:
+        c.font = Font(bold=True)
+    def g(x):
+        return f"{x:g}" if isinstance(x, float) else str(x)
+    for v in ds.variables:
+        vl = "; ".join(f"{g(k)} = {lab}" for k, lab in v.value_labels.items())
+        vs.append([v.name, v.label, v.measure, vl, ", ".join(g(m) for m in v.missing_values)])
+    for sheet, widths in ((vs, (18, 40, 12, 50, 20)),):
+        for col, wd in zip("ABCDE", widths):
+            sheet.column_dimensions[col].width = wd
+    wb.save(path)
+    return {"cases": len(frame), "variables": frame.shape[1]}

@@ -192,6 +192,8 @@ greater / smaller). `ci_level` is the level of the interval of the rank-biserial
 
 Since 0.5 the `data` object can hold `steps`: transformations applied in order each time the data
 are read. The data file itself is never changed, and the R and Python scripts repeat the steps.
+The transformed data can be saved as a new file (File > Save data as..., .csv or .xlsx); user-defined
+missing codes are written there as empty cells.
 Variables made by the steps are described in `data.variables` like the others.
 
 | Step | Fields | Meaning |

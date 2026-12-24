@@ -97,11 +97,27 @@ class Session:
         return self._rebuild()
 
     def replace_step(self, index: int, step: dict) -> Dataset:
+        """Change a transformation; raises transform.TransformError if it, or a later one, no longer works.
+        Descriptions of the variables the old step made are dropped, so the new label and level apply."""
         steps = list(self.steps)
         steps[index] = dict(step)
         self._rebuild(steps)               # raises if it no longer works
+        old = self.steps[index]
         self.steps = steps
+        for name in transform.made_by(old):
+            if name and name not in self.base:
+                self._meta.pop(name, None)
         return self._rebuild()
+
+    def dataset_before(self, index: int) -> Dataset:
+        """The data as the transformation at `index` sees them (after the ones before it)."""
+        ds = self._need_data()
+        return ds if self.base is None else self._rebuild(list(self.steps[:index]))
+
+    def save_data(self, path: str) -> dict:
+        """Save the data as they are used (transformations applied) as .csv or .xlsx."""
+        from .data import write_data
+        return write_data(self._need_data(), path)
 
     def remove_step(self, index: int) -> Dataset:
         """Remove a transformation; raises transform.TransformError if a later one needs it."""

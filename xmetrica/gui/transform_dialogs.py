@@ -11,7 +11,7 @@ import numpy as np
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QSpinBox, QTableWidget, QVBoxLayout)
+                               QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from .. import transform as T
 from ..data import Dataset
@@ -44,6 +44,21 @@ def _var_list(ds: Dataset, numeric_only=True, checkable=True):
 
 def _checked(lw):
     return [lw.item(i).data(Qt.UserRole) for i in range(lw.count()) if lw.item(i).checkState() == Qt.Checked]
+
+
+def _check(lw, names):
+    for i in range(lw.count()):
+        it = lw.item(i)
+        it.setCheckState(Qt.Checked if it.data(Qt.UserRole) in names else Qt.Unchecked)
+
+
+def _old_text(old: dict) -> str:
+    if old.get("missing"):
+        return "missing"
+    if "range" in old:
+        lo, hi = old["range"]
+        return f"{'lowest' if lo is None else _fmt(lo)} to {'highest' if hi is None else _fmt(hi)}"
+    return _fmt(old.get("value"))
 
 
 def _number(text):
@@ -93,6 +108,24 @@ class _StepDialog(QDialog):
 
     def step(self) -> dict:
         raise NotImplementedError
+
+    def edit(self, step: dict):
+        """Fill the dialog with an existing step, to change it."""
+        self.setWindowTitle(f"Change: {self.title.lower()}")
+        self.bb.button(QDialogButtonBox.Ok).setText("Save changes")
+        self.load(step)
+        self.update_preview()
+
+    def load(self, step: dict):
+        raise NotImplementedError
+
+    def _set_text_fields(self, step: dict):
+        for key in ("target", "label"):
+            w = getattr(self, key, None)
+            if isinstance(w, QLineEdit) and step.get(key) is not None:
+                w.setText(str(step[key]))
+        if hasattr(self, "measure") and step.get("measure"):
+            self.measure.setCurrentIndex(max(0, self.measure.findData(step["measure"])))
 
     def update_preview(self, *_):
         try:
@@ -175,6 +208,20 @@ class RecodeDialog(_StepDialog):
         self.target.setEnabled(not on)
         self.target.setText(self.source.currentData() if on else f"{self.source.currentData()}_rec")
 
+    def load(self, step):
+        self.source.setCurrentIndex(max(0, self.source.findData(step.get("source"))))
+        self.same.setChecked(step.get("target") == step.get("source"))
+        self.rules.blockSignals(True)
+        self.rules.clearContents()
+        rules = step.get("rules", [])
+        self.rules.setRowCount(max(8, len(rules) + 2))
+        for r, rule in enumerate(rules):
+            self.rules.setItem(r, 0, QTableWidgetItem(_old_text(rule["old"])))
+            self.rules.setItem(r, 1, QTableWidgetItem(_fmt(rule.get("new"))))
+        self.rules.blockSignals(False)
+        self.other.setCurrentIndex(max(0, self.other.findData(step.get("else", "copy"))))
+        self._set_text_fields(step)
+
     def _parse_old(self, text):
         t = text.strip()
         if not t:
@@ -244,6 +291,16 @@ class ReverseDialog(_StepDialog):
         self.form.addRow("", self.replace)
         self.finish()
 
+    def load(self, step):
+        self.items.blockSignals(True)
+        _check(self.items, step.get("variables", []))
+        self.items.blockSignals(False)
+        self.lo.setValue(float(step.get("min", 1)))
+        self.hi.setValue(float(step.get("max", 5)))
+        self.replace.setChecked(step.get("suffix", "_r") == "")
+        if step.get("suffix"):
+            self.suffix.setText(step["suffix"])
+
     def _items_changed(self, *_):
         names = _checked(self.items)
         if names:
@@ -282,6 +339,10 @@ class ComputeDialog(_StepDialog):
         self.measure = _measure_combo("scale")
         self.form.addRow("Measured as:", self.measure)
         self.finish()
+
+    def load(self, step):
+        self.expr.setText(step.get("expression", ""))
+        self._set_text_fields(step)
 
     def _insert(self, item):
         name = item.data(Qt.UserRole)
@@ -325,6 +386,12 @@ class ScaleDialog(_StepDialog):
         self.form.addRow("Reliability:", self.alpha)
         self.finish()
 
+    def load(self, step):
+        _check(self.items, step.get("items", []))          # also sets the range of "at least answered"
+        self.method.setCurrentIndex(max(0, self.method.findData(step.get("method", "mean"))))
+        self.min_items.setValue(int(step.get("min_items", 1)))
+        self._set_text_fields(step)
+
     def _items_changed(self, *_):
         k = len(_checked(self.items))
         old_max = self.min_items.maximum()
@@ -364,6 +431,9 @@ class SelectDialog(_StepDialog):
 
     def step(self):
         return {"type": "filter", "expression": self.expr.text().strip()}
+
+    def load(self, step):
+        self.expr.setText(step.get("expression", ""))
 
     def describe(self, st, new):
         return f"{new.n_cases} of {self.ds.n_cases} cases are selected."
