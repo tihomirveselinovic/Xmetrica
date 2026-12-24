@@ -68,3 +68,46 @@ def test_every_menu_command(update=False):
         sys.excepthook = old_hook
         for (obj, name), value in saved.items():
             setattr(obj, name, value)
+
+
+def test_dialogs_and_folders(update=False):
+    """Findings of the test on Windows: dialogs keep the choices on an error and show only the options a test
+    uses; files are never offered to be saved in the program's folder."""
+    if not os.environ.get("DISPLAY") and sys.platform.startswith("linux"):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import Qt
+    from xmetrica.data import read_data
+    from xmetrica.gui import make_app
+    from xmetrica.gui.compare import CompareDialog
+    from xmetrica.gui.main_window import MainWindow
+    from xmetrica.gui.predict import PredictDialog
+    from xmetrica.paths import examples_dir
+    make_app()
+    ds = read_data(os.path.join(EX, "students.sav"))
+
+    def tick(lw, name):
+        for i in range(lw.count()):
+            if lw.item(i).data(Qt.UserRole) == name:
+                lw.item(i).setCheckState(Qt.Checked)
+    d = PredictDialog(None, ds)
+    for outcome, words in (("exam_score", "120 categories"), ("gender", "120 categories")):
+        d.panel.outcome.setCurrentIndex(d.panel.outcome.findData(outcome))
+        tick(d.panel.lists[0], "id")
+        d._ok()
+        assert d.result() == 0 and words in d.hint.text(), d.hint.text()
+    for kind, one_sided, level in (("ttest_independent", True, True), ("mannwhitney", True, True),
+                                   ("anova_oneway", False, True), ("kruskal", False, False),
+                                   ("friedman", False, False)):
+        p = CompareDialog(None, ds, kind).panel
+        assert (not p.alternative.isHidden(), not p.level.isHidden()) == (one_sided, level), kind
+    w = MainWindow()
+    old = w.settings.value("last_dir")
+    try:
+        w.settings.setValue("last_dir", examples_dir())
+        assert os.path.isdir(w._last_dir()) and w._last_dir() != examples_dir()
+        w.settings.setValue("last_dir", os.path.dirname(os.path.abspath(__file__)))
+        assert w._last_dir() == os.path.dirname(os.path.abspath(__file__))
+    finally:
+        w.settings.setValue("last_dir", old) if old is not None else w.settings.remove("last_dir")
+        w.modified = False
+        w.close()
