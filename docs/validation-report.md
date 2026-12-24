@@ -1,10 +1,10 @@
 # Xmetrica validation report
 
-Xmetrica 1.0.0rc1, made on 2026-12-24 06:21 on Linux 6.18.44-fc-v5705 (x86_64).
+Xmetrica 1.0.0rc1, made on 2026-12-24 08:51 on Windows 11 (AMD64).
 
 **All checks passed**: 73 checks.
 
-Engines: R version 4.3.3 (2024-02-29); Python 3.13.18 (NumPy 2.1.3, SciPy 1.18.1, statsmodels 0.15.0).
+Engines: R version 4.5.1 (2025-06-13 ucrt); Python 3.12.8 (NumPy 2.1.3, SciPy 1.14.1, statsmodels 0.14.4).
 
 This report was computed by the program itself and can be repeated on any computer with **Help > Validation report** or `python -m xmetrica.validation`. A published value agrees when the result rounded to the published digits equals it; for certified data sets (NIST) the number of correct significant digits is given. The full test suite goes further (exact and high-precision computations, edge cases, the generated R and Python scripts); it is described in VALIDATION.md in the source code and runs on Windows and Linux for every change.
 
@@ -212,16 +212,17 @@ Each analysis of the example data (120 students) computed by both engines; numbe
 |---|---|---|
 | Descriptive statistics | 9.9e-16 | agree |
 | Frequencies | 0.0e+00 | agree |
-| One-sample t-test | 2.4e-12 | agree |
-| Independent-samples t-test | 1.2e-12 | agree |
-| Paired-samples t-test | 7.9e-13 | agree |
-| One-way ANOVA | 4.2e-09 | agree |
+| One-sample t-test | 7.6e-10 | agree |
+| Independent-samples t-test | 6.4e-09 | agree |
+| Paired-samples t-test | 1.1e-10 | agree |
+| One-way ANOVA | 8.5e-09 | agree |
 | Mann-Whitney U test | 0.0e+00 | agree |
 | Wilcoxon signed-rank test | 2.4e-15 | agree |
 | One-sample Wilcoxon signed-rank test | 1.1e-15 | agree |
 | Kruskal-Wallis test | 6.0e-16 | agree |
 | Friedman test | 8.6e-15 | agree |
-| Cross table and chi-square test | 5.2e-16 | agree |
-| Correlations | 4.6e-14 | agree |
-| Linear regression | 1.8e-13 | agree |
-| Logistic regression | 5.0e-15 | agree |
+| Cross table and chi-square test | 1.0e-15 | agree |
+| Correlations | 3.1e-14 | agree |
+| Linear regression | 6.4e-10 | agree |
+| Logistic regression | 2.7e-15 | agree |
+
