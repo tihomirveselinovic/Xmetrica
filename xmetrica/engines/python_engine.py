@@ -879,3 +879,185 @@ def _logistic(frame, options, roles):
 
 ANALYSES.update({"regression_logistic": _logistic})
 NEEDS_STATSMODELS.add("regression_logistic")
+
+
+# ---------------------------------------------------------------- nonparametric tests (normal approximation)
+def _ties(r):
+    """sum(t^3 - t) over groups of tied values."""
+    _v, t = np.unique(r, return_counts=True)
+    return float((t ** 3 - t).sum())
+
+
+def _z_p(z, alt):
+    from scipy import stats
+    if z is None:
+        return None
+    if alt == "greater":
+        return stats.norm.sf(z)
+    if alt == "less":
+        return stats.norm.cdf(z)
+    return 2 * stats.norm.sf(abs(z))
+
+
+def _rb_ci(r, se, level):
+    """Confidence interval of a rank-biserial correlation through Fisher's z (as R's effectsize)."""
+    from scipy import stats
+    if r is None or se is None or not np.isfinite(se):
+        return None, None
+    if abs(r) >= 1:
+        return r, r
+    q = stats.norm.ppf(0.5 + level / 2)
+    z = np.arctanh(r)
+    return np.tanh(z - q * se), np.tanh(z + q * se)
+
+
+def _mannwhitney(frame, options, roles):
+    from scipy import stats
+    alt, level = options.get("alternative", "two-sided"), float(options.get("ci_level", 0.95))
+    g = frame[roles["group"][0]]
+    out = []
+    for name in roles["outcomes"]:
+        y = frame[name]
+        ok = y.notna() & g.isin([1.0, 2.0])
+        x1 = y[ok & (g == 1)].to_numpy(float)
+        x2 = y[ok & (g == 2)].to_numpy(float)
+        n1, n2 = len(x1), len(x2)
+        item = {"name": name, "n1": n1, "n2": n2, "missing": int((g.isin([1.0, 2.0]) & y.isna()).sum())}
+        if n1:
+            item["median1"] = float(np.median(x1))
+        if n2:
+            item["median2"] = float(np.median(x2))
+        if n1 and n2:
+            r = stats.rankdata(np.concatenate([x1, x2]))
+            n = n1 + n2
+            r1 = r[:n1].sum()
+            u1 = r1 - n1 * (n1 + 1) / 2
+            var = n1 * n2 / 12 * ((n + 1) - _ties(r) / (n * (n - 1))) if n > 1 else 0
+            item.update({"mean_rank1": r1 / n1, "mean_rank2": r[n1:].mean(), "sum_rank1": r1, "u": u1,
+                         "u2": n1 * n2 - u1, "rank_biserial": 2 * u1 / (n1 * n2) - 1})
+            if var > 0:
+                z = (u1 - n1 * n2 / 2) / np.sqrt(var)
+                lo, hi = _rb_ci(item["rank_biserial"], np.sqrt((n1 + n2 + 1) / (3 * n1 * n2)), level)
+                item.update({"z": z, "p": _z_p(z, alt), "r": z / np.sqrt(n), "rb_ci_low": lo, "rb_ci_high": hi})
+        out.append({k: (v if k == "name" else clean(v)) for k, v in item.items()})
+    return {"tests": out}
+
+
+def _signed_rank(d, alt, level):
+    """Wilcoxon signed-rank test of differences d (zeros dropped, as R and SPSS)."""
+    from scipy import stats
+    d = d[d != 0]
+    n = len(d)
+    item = {"n_nonzero": n}
+    if n == 0:
+        return item
+    r = stats.rankdata(np.abs(d))
+    wp, wm = r[d > 0].sum(), r[d < 0].sum()
+    var = n * (n + 1) * (2 * n + 1) / 24 - _ties(r) / 48
+    rb = (wp - wm) / (wp + wm)
+    item.update({"w_plus": wp, "w_minus": wm, "rank_biserial": rb})
+    if var > 0:
+        z = (wp - n * (n + 1) / 4) / np.sqrt(var)
+        lo, hi = _rb_ci(rb, np.sqrt((2 * n ** 3 + 3 * n ** 2 + n) / 6) / ((n ** 2 + n) / 2), level)
+        item.update({"z": z, "p": _z_p(z, alt), "r": z / np.sqrt(n), "rb_ci_low": lo, "rb_ci_high": hi})
+    return item
+
+
+def _wilcoxon_paired(frame, options, roles):
+    alt, level = options.get("alternative", "two-sided"), float(options.get("ci_level", 0.95))
+    out = []
+    for a, b in zip(roles["first"], roles["second"]):
+        ok = frame[a].notna() & frame[b].notna()
+        x, y = frame[a][ok].to_numpy(float), frame[b][ok].to_numpy(float)
+        item = {"first": a, "second": b, "n": len(x), "missing": int((~ok).sum())}
+        if len(x):
+            item.update({"median1": float(np.median(x)), "median2": float(np.median(y)),
+                         "median_diff": float(np.median(x - y))})
+            item.update(_signed_rank(x - y, alt, level))
+        out.append({k: (v if k in ("first", "second") else clean(v)) for k, v in item.items()})
+    return {"tests": out}
+
+
+def _wilcoxon_one(frame, options, roles):
+    alt, level = options.get("alternative", "two-sided"), float(options.get("ci_level", 0.95))
+    mu = float(options.get("test_value", 0.0))
+    out = []
+    for name in roles["variables"]:
+        x = frame[name].dropna().to_numpy(float)
+        item = {"name": name, "n": len(x), "missing": int(frame[name].isna().sum())}
+        if len(x):
+            item["median"] = float(np.median(x))
+            item.update(_signed_rank(x - mu, alt, level))
+        out.append({k: (v if k == "name" else clean(v)) for k, v in item.items()})
+    return {"tests": out}
+
+
+def _kruskal(frame, options, roles):
+    from scipy import stats
+    g = frame[roles["group"][0]]
+    codes = sorted(int(c) for c in pd.unique(g.dropna()))
+    out = []
+    for name in roles["outcomes"]:
+        y = frame[name]
+        ok = y.notna() & g.notna()
+        xs = {c: y[ok & (g == c)].to_numpy(float) for c in codes}
+        used = [c for c in codes if len(xs[c])]
+        allx = np.concatenate([xs[c] for c in used]) if used else np.array([])
+        n, k = len(allx), len(used)
+        r = stats.rankdata(allx) if n else allx
+        groups, start, rank_of = [], 0, {}
+        for c in codes:
+            gr = {"code": c, "n": len(xs[c])}
+            if len(xs[c]):
+                rr = r[start:start + len(xs[c])]
+                start += len(xs[c])
+                rank_of[c] = rr
+                gr.update({"median": float(np.median(xs[c])), "mean_rank": rr.mean()})
+            groups.append({kk: clean(v) for kk, v in gr.items()})
+        item = {"name": name, "groups": groups, "n": n, "k": k, "missing": int((g.notna() & y.isna()).sum())}
+        tie = _ties(r) if n else 0
+        corr = 1 - tie / (n ** 3 - n) if n > 1 else 0
+        if k >= 2 and corr > 0:
+            h = (12 / (n * (n + 1)) * sum(rank_of[c].sum() ** 2 / len(rank_of[c]) for c in used) - 3 * (n + 1)) / corr
+            item.update({"h": h, "df": k - 1, "p": stats.chi2.sf(h, k - 1), "epsilon2": h * (n + 1) / (n ** 2 - 1)})
+            # Dunn (1964) with the tie correction, Holm-adjusted
+            s2 = n * (n + 1) / 12 - tie / (12 * (n - 1))
+            pairs = []
+            for i in range(k):
+                for j in range(i + 1, k):
+                    ci, cj = used[i], used[j]
+                    diff = rank_of[cj].mean() - rank_of[ci].mean()
+                    z = diff / np.sqrt(s2 * (1 / len(rank_of[ci]) + 1 / len(rank_of[cj])))
+                    pairs.append({"g1": ci, "g2": cj, "diff": diff, "z": z, "p": 2 * stats.norm.sf(abs(z))})
+            adj = _holm([p["p"] for p in pairs])
+            for p, a in zip(pairs, adj):
+                p["p_adj"] = a
+            item["dunn"] = [{kk: clean(v) for kk, v in p.items()} for p in pairs]
+        keep = ("name", "groups", "dunn")
+        out.append({kk: (v if kk in keep else clean(v)) for kk, v in item.items()})
+    return {"tests": out}
+
+
+def _friedman(frame, options, roles):
+    from scipy import stats
+    names = list(roles["measures"])
+    d = frame[names].dropna()
+    n, k = d.shape
+    out = {"n": n, "k": k, "missing": int(len(frame) - n),
+           "measures": [{"name": c, "median": clean(float(np.median(d[c]))) if n else None} for c in names]}
+    if n >= 1 and k >= 2:
+        r = np.apply_along_axis(stats.rankdata, 1, d.to_numpy(float))
+        rs = r.sum(axis=0)
+        tie = sum(_ties(row) for row in r)
+        corr = 1 - tie / (n * k * (k * k - 1))
+        for m, s in zip(out["measures"], rs):
+            m["mean_rank"] = clean(s / n)
+        if corr > 0:
+            q = (12 / (n * k * (k + 1)) * (rs ** 2).sum() - 3 * n * (k + 1)) / corr
+            out.update({"chi2": clean(q), "df": k - 1, "p": clean(stats.chi2.sf(q, k - 1)),
+                        "kendall_w": clean(q / (n * (k - 1)))})
+    return out
+
+
+ANALYSES.update({"mannwhitney": _mannwhitney, "wilcoxon_paired": _wilcoxon_paired, "wilcoxon_one": _wilcoxon_one,
+                 "kruskal": _kruskal, "friedman": _friedman})
