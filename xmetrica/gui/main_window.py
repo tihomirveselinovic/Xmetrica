@@ -241,9 +241,12 @@ class MainWindow(QMainWindow):
         for kind, text in TRANSFORM_TITLES.items():
             menu.addAction(text, lambda k=kind: self.add_transform(k))
         add.setMenu(menu)
+        self.edit_step_button = QPushButton("Change...")
+        self.edit_step_button.clicked.connect(self.edit_step)
         self.remove_step_button = QPushButton("Remove")
         self.remove_step_button.clicked.connect(self.remove_step)
         row.addWidget(add)
+        row.addWidget(self.edit_step_button)
         row.addWidget(self.remove_step_button)
         row.addStretch()
         lay.addLayout(row)
@@ -266,13 +269,22 @@ class MainWindow(QMainWindow):
         self._steps_changed(f"Added: {describe_step(dlg.result_step)}")
 
     def edit_step(self):
-        """Show a step in full (steps are changed by removing and adding them again)."""
+        """Change a transformation in its dialog; later transformations are applied again."""
         row = self.steps_list.currentRow()
         if not 0 <= row < len(self.session.steps):
             return
         st = self.session.steps[row]
-        QMessageBox.information(self, APP_NAME, f"{describe_step(st)}\n\nTo change it, remove it and add it again "
-                                "(later transformations that use it must be removed first).")
+        dlg = TRANSFORM_DIALOGS[st["type"]](self, self.session.dataset_before(row))
+        dlg.edit(st)
+        if not dlg.exec() or dlg.result_step is None:
+            return
+        try:
+            self.session.replace_step(row, dlg.result_step)
+        except TransformError as e:
+            QMessageBox.warning(self, APP_NAME, f"The change does not fit the transformations after it:\n{e}")
+            return
+        self._steps_changed(f"Changed: {describe_step(dlg.result_step)}")
+        self.steps_list.setCurrentRow(row)
 
     def remove_step(self):
         row = self.steps_list.currentRow()
@@ -298,6 +310,9 @@ class MainWindow(QMainWindow):
             self.steps_list.addItem(f"{i}. {describe_step(st)}")
         has = bool(self.session.steps)
         self.remove_step_button.setEnabled(has)
+        self.edit_step_button.setEnabled(has)
+        if has and self.steps_list.currentRow() < 0:
+            self.steps_list.setCurrentRow(len(self.session.steps) - 1)
 
     def _variable_changed(self, var):
         self.session.update_variable(var)
@@ -764,6 +779,7 @@ class MainWindow(QMainWindow):
         self._act(m, "Save project", self.save_project, QKeySequence.Save)
         self._act(m, "Save project as...", self.save_project_as, QKeySequence.SaveAs)
         self._act(m, "Export report...", self.export_report, "Ctrl+E")
+        self._act(m, "Save data as...", self.save_data_as)
         m.addSeparator()
         self._act(m, "Exit", self.close, QKeySequence.Quit)
         t = mb.addMenu("&Transform")
@@ -1065,6 +1081,34 @@ class MainWindow(QMainWindow):
             QGuiApplication.restoreOverrideCursor()
         self.settings.setValue("last_dir", os.path.dirname(path))
         self.statusBar().showMessage(f"Report written to {path}" + (f" ({what})" if what else ""), 8000)
+
+    def save_data_as(self):
+        ds = self.session.dataset
+        if ds is None:
+            QMessageBox.information(self, APP_NAME, "Open a data file first.")
+            return
+        base = os.path.splitext(os.path.basename(ds.source.get("file", "") or "data"))[0]
+        suffix = "_transformed" if self.session.steps else ""
+        filters = {"CSV, comma-separated (*.csv)": ".csv", "Excel workbook (*.xlsx)": ".xlsx"}
+        path, flt = QFileDialog.getSaveFileName(self, "Save data as", os.path.join(self._last_dir(),
+                                                base + suffix + ".csv"), ";;".join(filters))
+        if not path:
+            return
+        ext = os.path.splitext(path)[1].lower()
+        if ext not in filters.values():
+            path += filters.get(flt, ".csv")
+        src = ds.source.get("file")
+        if src and os.path.abspath(src) == os.path.abspath(path):
+            QMessageBox.warning(self, APP_NAME, "Choose another name: the original data file is never overwritten.")
+            return
+        try:
+            n = self.session.save_data(path)
+        except (OSError, PermissionError) as e:
+            QMessageBox.warning(self, APP_NAME, f"Could not write {path}: {e}\n\nIs the file open in another program?")
+            return
+        self.settings.setValue("last_dir", os.path.dirname(path))
+        self.statusBar().showMessage(f"Data saved to {path} ({n['cases']} cases, {n['variables']} variables; "
+                                     "missing-value codes written as empty cells)", 8000)
 
     def set_show_charts(self, on: bool):
         self.settings.setValue("show_charts", on)
