@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDia
 
 from .. import analyses
 from ..data import Dataset
-from .widgets import show_problem, spec_problem
+from .widgets import ds_state, show_problem, spec_problem
 
 KINDS = [("ttest_independent", "Two groups of cases", "e.g. women and men, two faculties"),
          ("anova_oneway", "Three or more groups of cases", "e.g. three faculties"),
@@ -142,9 +142,10 @@ class ComparePanel(QWidget):
 
     # ---------------------------------------------------------------- data
     def set_dataset(self, ds: Dataset | None):
-        if ds is self.ds and self.pages:
+        state = ds_state(ds)
+        if state == getattr(self, "_state", None) and self.pages:
             return
-        self.ds = ds
+        self.ds, self._state = ds, state
         while self.stack.count():
             w = self.stack.widget(0)
             self.stack.removeWidget(w)

@@ -21,6 +21,19 @@ from .data import Dataset, Variable, read_data
 log = get_logger()
 
 
+def _frame_hash(frame) -> str | None:
+    """Identifies the values of a data frame (names, order, numbers and missing values)."""
+    if frame is None:
+        return None
+    import hashlib
+
+    import pandas as pd
+    h = hashlib.sha256("\x1f".join(map(str, frame.columns)).encode("utf-8"))
+    for c in frame.columns:
+        h.update(pd.util.hash_pandas_object(frame[c], index=False).to_numpy().tobytes())
+    return h.hexdigest()
+
+
 @dataclass
 class PlanItem:
     id: str
@@ -147,6 +160,7 @@ class Session:
         if raw is None:
             raw = eng.run(a.id, frame, a.options(spec), a.roles_for_frame(spec, frame), cancel=cancel)
         res = a.build_result(raw, spec, ds, eng.info())
+        res["data"] = self._data_record(frame)
         if note:
             res["notes"].append(note)
         if ds.source.get("filters"):
@@ -155,6 +169,43 @@ class Session:
         if self.verify:
             res["verification"] = self._verify(a, spec, frame, raw, eng, cancel)
         return res
+
+    def _data_record(self, frame) -> dict:
+        """Which data a result was computed from. "values" identifies the numbers the engine got, so a result
+        can be told from one of other data, or of the same data after a transformation was changed."""
+        src = self.dataset.source
+        return {"file": os.path.basename(src.get("file") or "") or "data",
+                "sha256": (src.get("fingerprint") or {}).get("sha256"),
+                "n_cases": self.dataset.n_cases, "n_total": (self.base or self.dataset).n_cases,
+                "filters": list(src.get("filters") or []), "values": _frame_hash(frame)}
+
+    def is_current(self, item: PlanItem) -> bool:
+        """False: the data in use are not the data the result was computed from. (Results of version 1.0 do
+        not say; they are taken as current.)"""
+        rec = (item.result or {}).get("data")
+        if not rec:
+            return True
+        if self.dataset is None:
+            return False
+        a = analyses.get(item.spec["analysis"])
+        try:
+            a.check_spec(item.spec, self.dataset)
+            return _frame_hash(a.frame(item.spec, self.dataset)) == rec["values"]
+        except (analyses.SpecError, KeyError, ValueError):
+            return False
+
+    def charts(self, item: PlanItem) -> list:
+        """The figures of a result; none when the data in use are not the ones it was computed from."""
+        from . import charts as ch
+        return ch.charts_for(item.result, item.spec, self.dataset) if self.is_current(item) else []
+
+    def _for_report(self, item: PlanItem) -> dict:
+        """The result, with a note when its figures are left out."""
+        from .charts import has_charts
+        if self.is_current(item) or not has_charts(item.spec["analysis"]):
+            return item.result
+        return {**item.result, "notes": item.result["notes"] + [
+            "The data were changed after this analysis, so its figures are left out. Run it again to include them."]}
 
     def _verify(self, a, spec, frame, raw, primary, cancel) -> dict:
         """Compute the same analysis with the other engine and compare the raw numbers."""
@@ -244,15 +295,13 @@ class Session:
     def report_html(self, with_charts: bool = True) -> str:
         import base64
 
-        from . import charts as ch
-
         def item_html(i):
             imgs = []
             if with_charts:
-                for c in ch.charts_for(i.result, i.spec, self.dataset):
+                for c in self.charts(i):
                     src = "data:image/svg+xml;base64," + base64.b64encode(c.svg.encode("utf-8")).decode("ascii")
                     imgs.append({"src": src, "title": c.title, "width": c.width, "height": c.height})
-            return results.render_html(i.result, full_page=False, charts=imgs)
+            return results.render_html(self._for_report(i) if with_charts else i.result, full_page=False, charts=imgs)
         body = "<hr>".join(item_html(i) for i in self.plan if i.result)
         return f"<html><head><meta charset='utf-8'><style>{results.CSS}</style></head><body>{body}</body></html>"
 
@@ -263,13 +312,27 @@ class Session:
         name = os.path.basename(ds.source.get("file", "")) or "data"
         sel = (f"; selected cases: {' and '.join(ds.source['filters'])} ({ds.n_cases} of {self.base.n_cases})"
                if ds.source.get("filters") and self.base is not None else f"; {ds.n_cases} cases")
-        return f"Data: {name}{sel}."
+        current = f"Data: {name}{sel}."
+        records = [i.result.get("data") for i in self.plan if i.result]
+        if any(r and self._other_data(r) for r in records):
+            # the results do not all come from the data in use now: name every source
+            lines = []
+            for r in records:
+                line = results.data_line(r) if r else "data not recorded"
+                if line not in lines:
+                    lines.append(line)
+            return f"Data: {'; '.join(lines)}." + (" The data of each analysis are given with it." if len(lines) > 1
+                                                   else "")
+        return current
+
+    def _other_data(self, rec: dict) -> bool:
+        now = self._data_record(None)
+        return any(rec.get(k) != now[k] for k in ("file", "sha256", "n_cases", "filters"))
 
     def report_docx(self, path: str, png=None, with_charts: bool = True) -> dict:
         """Word report (APA 7). png(chart) -> PNG bytes renders the figures (the window passes one)."""
-        from . import charts as ch
         from .export_docx import build_docx
-        items = [(i.result, ch.charts_for(i.result, i.spec, self.dataset) if with_charts and png else [])
+        items = [(self._for_report(i), self.charts(i)) if with_charts and png else (i.result, [])
                  for i in self.plan if i.result]
         return build_docx(path, self.title or "Results", items, self.data_text(), png)
 
@@ -301,6 +364,10 @@ class Session:
                 f"This analysis was computed with {' and '.join(engines.ENGINE_LABELS[n] for n in langs)}, "
                 f"so only that script is available. Run it with {engines.ENGINE_LABELS.get(language, language)} "
                 "(Settings > Engine) to get its script.")
+        if not self.is_current(item):
+            raise analyses.SpecError(
+                f"This result was computed from other data ({results.data_line(item.result['data'])}) than the data in "
+                "use now, so a script would not reproduce it. Open those data again or run the analysis again.")
         return scripts.make_script(language, item.spec, self._need_data())
 
     # ---------------------------------------------------------------- project

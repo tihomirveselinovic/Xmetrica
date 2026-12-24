@@ -313,6 +313,16 @@ def _t_ci(mean, sd, n, level=0.95):
     return mean - h, mean + h
 
 
+def _makers() -> dict:
+    return {"descriptives": _descriptives, "frequencies": _frequencies, "correlation": _correlation,
+            "ttest_independent": _groups, "anova_oneway": _groups, "ttest_paired": _paired, "ttest_one": _one,
+            "regression_linear": _regression}
+
+
+def has_charts(analysis: str) -> bool:
+    return analysis in _makers()
+
+
 def charts_for(result: dict, spec: dict, ds) -> list[Chart]:
     """The charts of one result. ds: the data set of the session (charts that show data need it)."""
     from . import analyses
@@ -320,9 +330,7 @@ def charts_for(result: dict, spec: dict, ds) -> list[Chart]:
         a = analyses.get(result.get("analysis") or spec["analysis"])
     except Exception:
         return []
-    fn = {"descriptives": _descriptives, "frequencies": _frequencies, "correlation": _correlation,
-          "ttest_independent": _groups, "anova_oneway": _groups, "ttest_paired": _paired, "ttest_one": _one,
-          "regression_linear": _regression}.get(a.id)
+    fn = _makers().get(a.id)
     if fn is None or ds is None:
         return []
     try:
