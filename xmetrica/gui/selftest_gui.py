@@ -227,6 +227,44 @@ def run_gui_selftest() -> tuple[bool, str]:
         t_ok = w.steps_list.count() == 2 and "hours_x2" in w.session.dataset
         lines.append(f"transformations: {'ok' if t_ok else 'FAILED'}")
         ok &= t_ok
+        # changing a step: every dialog shows a step exactly as it is, and the window applies a change
+        from .transform_dialogs import DIALOGS
+        examples = [
+            {"type": "recode", "source": "satisfaction", "target": "sat3",
+             "rules": [{"old": {"range": [None, 2]}, "new": 1}, {"old": {"value": 3}, "new": 2},
+                       {"old": {"range": [4, None]}, "new": 3}, {"old": {"missing": True}, "new": None}],
+             "else": "missing", "measure": "ordinal", "label": "Satisfaction, 3 levels"},
+            {"type": "reverse", "variables": ["satisfaction"], "min": 1, "max": 5, "suffix": "_rev"},
+            {"type": "compute", "target": "h3", "expression": "study_hours * 3", "measure": "scale", "label": "x3"},
+            {"type": "scale", "target": "sc", "items": ["age", "study_hours", "exam_score"], "method": "sum",
+             "min_items": 2, "measure": "scale", "label": "Score"},
+            {"type": "filter", "expression": "age >= 20"}]
+        same = []
+        for st in examples:
+            dlg = DIALOGS[st["type"]](w, w.session.dataset_before(0))
+            dlg.edit(st)
+            same.append(dlg.step() == st)
+            dlg.deleteLater()
+        w.steps_list.setCurrentRow(0)
+        orig_exec = DIALOGS["compute"].exec
+        def fake_exec(dlg):
+            dlg.expr.setText("study_hours * 3")
+            dlg._ok()
+            return dlg.result() == 1
+        DIALOGS["compute"].exec = fake_exec
+        try:
+            w.edit_step()
+        finally:
+            DIALOGS["compute"].exec = orig_exec
+        x = w.session.dataset.numeric_column("study_hours")
+        e_ok = all(same) and bool(((w.session.dataset.numeric_column("hours_x2") - 3 * x).abs().dropna() < 1e-12).all())
+        lines.append(f"changing a transformation: {'ok' if e_ok else 'FAILED ' + str(same)}")
+        ok &= e_ok
+        with tempfile.TemporaryDirectory() as tmp:
+            n = w.session.save_data(os.path.join(tmp, "d.xlsx"))
+            d_ok = n["cases"] == w.session.dataset.n_cases
+        lines.append(f"save data: {'ok' if d_ok else 'FAILED'}")
+        ok &= d_ok
         # reports: Word with figures, Excel
         with tempfile.TemporaryDirectory() as tmp:
             from .chartimg import png_bytes

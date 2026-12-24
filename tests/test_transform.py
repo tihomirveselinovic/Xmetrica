@@ -228,3 +228,67 @@ def test_transform_scripts_reproduce_data():
             assert len(got[n]) == len(want[n]), (language, n, len(got[n]), len(want[n]))
             for g, w in zip(got[n], want[n]):
                 assert (np.isnan(g) and np.isnan(w)) or abs(g - w) < 1e-9, (language, n, g, w)
+
+
+def test_change_a_step_and_data_before_it():
+    s = Session(engine="python")
+    s.open_data(os.path.join(EX, "students.sav"))
+    s.add_step({"type": "compute", "target": "h2", "expression": "study_hours * 2", "label": "Twice"})
+    s.add_step({"type": "compute", "target": "h4", "expression": "h2 * 2"})
+    s.update_variable(_relabel(s.dataset.variable("h2"), "edited by hand"))
+    assert "h2" not in s.dataset_before(0) and "h2" in s.dataset_before(1) and "h4" not in s.dataset_before(1)
+    s.replace_step(0, {"type": "compute", "target": "h2", "expression": "study_hours * 3", "label": "Three times"})
+    x, h4 = s.dataset.numeric_column("study_hours"), s.dataset.numeric_column("h4")
+    assert np.allclose(h4.dropna(), (x * 6).dropna())
+    assert s.dataset.variable("h2").label == "Three times"           # the new label, not the old hand edit
+    try:                                                             # h4 needs h2: renaming it is refused
+        s.replace_step(0, {"type": "compute", "target": "other", "expression": "study_hours"})
+    except T.TransformError:
+        pass
+    else:
+        raise AssertionError("a change that breaks a later step was accepted")
+    assert s.steps[0]["target"] == "h2" and "h4" in s.dataset
+
+
+def _relabel(var, label):
+    import dataclasses
+    return dataclasses.replace(var, label=label)
+
+
+def test_save_data_csv_and_excel():
+    from openpyxl import load_workbook
+    from xmetrica.data import read_data
+    s = Session(engine="python")
+    s.open_data(os.path.join(EX, "students.sav"))
+    s.add_step({"type": "filter", "expression": "faculty != 3"})
+    s.add_step({"type": "scale", "target": "sc", "items": ["age", "study_hours"], "method": "mean",
+                "min_items": 2, "measure": "scale"})
+    ds = s.dataset
+    with tempfile.TemporaryDirectory() as tmp:
+        p = os.path.join(tmp, "d.csv")
+        n = s.save_data(p)
+        assert n == {"cases": ds.n_cases, "variables": len(ds.variables)}
+        with open(p, "rb") as f:
+            raw = f.read()
+        assert raw.startswith(b"\xef\xbb\xbf") and b"\r" not in raw
+        assert raw.splitlines()[1].split(b",")[1] in (b"1", b"2")          # whole numbers without ".0"
+        back = read_data(p)
+        assert back.n_cases == ds.n_cases and back.names == ds.names
+        for v in ("exam_score", "sc", "satisfaction"):
+            a, b = ds.numeric_column(v).to_numpy(), back.numeric_column(v).to_numpy()
+            assert np.allclose(a, b, equal_nan=True), v
+        assert 99 not in back.numeric_column("satisfaction").tolist()        # missing code -> empty cell
+        p = os.path.join(tmp, "d.xlsx")
+        s.save_data(p)
+        back = read_data(p)
+        assert back.n_cases == ds.n_cases and back.names == ds.names
+        assert np.allclose(ds.numeric_column("sc"), back.numeric_column("sc"), equal_nan=True)
+        wb = load_workbook(p)
+        rows = {r[0]: r for r in wb["Variables"].iter_rows(min_row=2, values_only=True)}
+        assert "Economics" in rows["faculty"][3] and rows["satisfaction"][4] == "99" and "1 = Economics" in rows["faculty"][3]
+        try:
+            s.save_data(os.path.join(tmp, "d.sav"))
+        except Exception as e:
+            assert "csv or .xlsx" in str(e)
+        else:
+            raise AssertionError("an unsupported format was written")
