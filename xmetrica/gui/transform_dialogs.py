@@ -386,6 +386,10 @@ class ScaleDialog(_StepDialog):
         self.form.addRow("Reliability:", self.alpha)
         self.finish()
 
+    def choose(self, items: list[str]):
+        """Start with these items (after a reliability analysis)."""
+        _check(self.items, items)
+
     def load(self, step):
         _check(self.items, step.get("items", []))          # also sets the range of "at least answered"
         self.method.setCurrentIndex(max(0, self.method.findData(step.get("method", "mean"))))

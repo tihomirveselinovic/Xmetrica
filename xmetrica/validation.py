@@ -88,6 +88,24 @@ ROUNDING = [[5.40, 5.50, 5.55], [5.85, 5.70, 5.75], [5.20, 5.60, 5.50], [5.55, 5
             [5.45, 5.55, 5.50], [5.55, 5.55, 5.35], [5.45, 5.50, 5.55], [5.50, 5.45, 5.25], [5.65, 5.60, 5.40],
             [5.70, 5.65, 5.55], [6.30, 6.30, 6.25]]
 
+# Chatterjee & Price (1977), 30 departments; the attitude data of R
+ATTITUDE = {
+    "rating": [43, 63, 71, 61, 81, 43, 58, 71, 72, 67, 64, 67, 69, 68, 77, 81, 74, 65, 65, 50, 50, 64, 53, 40, 63,
+        66, 78, 48, 85, 82],
+    "complaints": [51, 64, 70, 63, 78, 55, 67, 75, 82, 61, 53, 60, 62, 83, 77, 90, 85, 60, 70, 58, 40, 61, 66, 37,
+        54, 77, 75, 57, 85, 82],
+    "privileges": [30, 51, 68, 45, 56, 49, 42, 50, 72, 45, 53, 47, 57, 83, 54, 50, 64, 65, 46, 68, 33, 52, 52, 42,
+        42, 66, 58, 44, 71, 39],
+    "learning": [39, 54, 69, 47, 66, 44, 56, 55, 67, 47, 58, 39, 42, 45, 72, 72, 69, 75, 57, 54, 34, 62, 50, 58, 48,
+        63, 74, 45, 71, 59],
+    "raises": [61, 63, 76, 54, 71, 54, 66, 70, 71, 62, 58, 59, 55, 59, 79, 60, 79, 55, 75, 64, 43, 66, 63, 50, 66,
+        88, 80, 51, 77, 64],
+    "critical": [92, 73, 86, 84, 83, 49, 68, 66, 83, 80, 67, 74, 63, 77, 77, 54, 79, 80, 85, 78, 64, 80, 80, 57, 75,
+        76, 78, 83, 74, 78],
+    "advance": [45, 47, 48, 35, 47, 34, 35, 41, 31, 41, 34, 41, 25, 35, 46, 36, 63, 60, 46, 52, 33, 41, 37, 49, 33,
+        72, 49, 38, 55, 39],
+}
+
 
 def references() -> list[Reference]:
     refs = []
@@ -193,6 +211,15 @@ def references() -> list[Reference]:
         {"measures": ["round", "narrow", "wide"]},
         values=[Value("chi-square", lambda r: r["chi2"], "11.143"),
                 Value("p", lambda r: r["p"], "0.003805")]))
+    refs.append(Reference(
+        "reliability", "Attitude survey of 30 departments", "Data: Chatterjee & Price (1977); alpha, Feldt's interval and "
+        "item statistics of the psych package, omega from a one-factor model in lavaan",
+        lambda: _ds(ATTITUDE, tuple(ATTITUDE)), {"items": list(ATTITUDE)},
+        values=[Value("Cronbach's alpha", lambda r: r["alpha"], "0.8431427696"),
+                Value("95% CI, lower", lambda r: r["alpha_ci_low"], "0.7393757"),
+                Value("95% CI, upper", lambda r: r["alpha_ci_high"], "0.9157731"),
+                Value("standardized alpha", lambda r: r["alpha_std"], "0.8390838030"),
+                Value("McDonald's omega", lambda r: r["omega"], "0.8563268")]))
     return refs
 
 
@@ -213,6 +240,7 @@ EXAMPLE_SPECS = [
     ("correlation", {"variables": ["age", "study_hours", "exam_score"]}, {}),
     ("regression_linear", {"outcome": ["exam_score"], "predictors": ["study_hours", "age", "faculty"]}, {}),
     ("regression_logistic", {"outcome": ["gender"], "predictors": ["exam_score", "study_hours"]}, {}),
+    ("reliability", {"items": ["study_hours", "exam_score", "satisfaction"]}, {}),
 ]
 
 

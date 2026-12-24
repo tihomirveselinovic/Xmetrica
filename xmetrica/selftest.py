@@ -218,5 +218,15 @@ def run_selftest() -> tuple[bool, str]:
         good = t["u"] == 35 and abs(t["p"] - 0.22067136192) < 1e-10 and abs(h["h"] - 0.771428571428571) < 1e-12
         ok &= good
         lines.append(f"  Mann-Whitney U and Kruskal-Wallis (published)       {en:6s} {'ok' if good else 'FAILED'}")
+    # 10. scale reliability: alpha of the attitude data (psych package) and omega (lavaan)
+    from .validation import ATTITUDE
+    rel = analyses.get("reliability")
+    att = Dataset(pd.DataFrame(ATTITUDE, dtype=float))
+    spec = rel.new_spec({"items": list(ATTITUDE)})
+    for en in names:
+        t = engines.get_engine(en).run(rel.id, rel.frame(spec, att), rel.options(spec), rel.engine_roles(spec))
+        good = abs(t["alpha"] - 0.8431427696) < 1e-9 and abs(t["omega"] - 0.8563268) < 1e-6
+        ok &= good
+        lines.append(f"  Cronbach's alpha and McDonald's omega (attitude)    {en:6s} {'ok' if good else 'FAILED'}")
     lines.append("SELFTEST PASSED" if ok else "SELFTEST FAILED")
     return ok, "\n".join(lines)
