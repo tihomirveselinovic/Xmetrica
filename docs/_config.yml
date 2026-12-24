@@ -4,6 +4,8 @@ url: https://tihomirveselinovic.github.io
 baseurl: /Xmetrica
 author: Tihomir Veselinović
 lang: en
+webmaster_verifications:
+  google: 4U6P1czF0A6Gcb4favr2gQRR9QwUrnft5N44Kl_VM9Y
 theme: jekyll-theme-primer
 plugins:
   - jekyll-relative-links
