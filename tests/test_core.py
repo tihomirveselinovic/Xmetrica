@@ -278,6 +278,7 @@ def _stable(res):
     d = json.loads(json.dumps(res))
     d.pop("created", None)
     d.pop("engine", None)
+    d.pop("data", None)           # which file it was computed from (its hash depends on the line endings)
     raw = d.pop("raw", None)
     d = _round(d)
     d["raw"] = raw
@@ -294,7 +295,7 @@ def test_golden(update=False):
         s.open_data(os.path.join(EX, data))
         item = s.add_and_run(DESC.new_spec({"variables": cols}, {"percentile_method": method}))
         got = _stable(item.result)
-        text = results.render_text(item.result)
+        text = results.render_text({k: v for k, v in item.result.items() if k != "data"})
         path = os.path.join(GOLDEN, name + ".json")
         tpath = os.path.join(GOLDEN, name + ".txt")
         os.makedirs(GOLDEN, exist_ok=True)
@@ -618,7 +619,7 @@ def test_ttest_golden(update=False):
 
 def _check_golden(name, result, update, tolerances=None):
     got = _stable(result)
-    text = results.render_text(result).split("\n", 3)[3]
+    text = results.render_text({k: v for k, v in result.items() if k != "data"}).split("\n", 3)[3]
     path, tpath = os.path.join(GOLDEN, name + ".json"), os.path.join(GOLDEN, name + ".txt")
     os.makedirs(GOLDEN, exist_ok=True)
     if update or not os.path.exists(path):

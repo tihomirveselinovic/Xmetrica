@@ -8,6 +8,8 @@ from __future__ import annotations
 import math
 import re
 
+from .results import data_line
+
 NUMBER_FORMATS = {"int": "0", "df": "0.##", "f1": "0.0", "f2": "0.00", "f3": "0.000", "f4": "0.0000",
                   "p": '[<0.001]"<.001";.000', "r": ".00;-.00;.00"}
 
@@ -42,8 +44,9 @@ def build_xlsx(path: str, title: str, results: list[dict], data_text: str = "") 
         if eng:
             ws.cell(r, 1, f"Computed with {eng.get('label', eng.get('name', ''))}").font = Font(italic=True, color="666666")
             r += 1
-        if data_text:
-            ws.cell(r, 1, data_text).font = Font(italic=True, color="666666")
+        own = f"Data: {data_line(res['data'])}." if res.get("data") else data_text
+        if own:
+            ws.cell(r, 1, own).font = Font(italic=True, color="666666")
             r += 1
         widths: dict[int, int] = {}
         for tab in res["tables"]:

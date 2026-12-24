@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from xml.sax.saxutils import escape
 
 from . import APP_NAME, __version__
-from .results import _cells
+from .results import _cells, data_line
 
 FONT = "Times New Roman"
 BODY_PT = 12
@@ -154,6 +154,8 @@ def build_docx(path: str, title: str, items: list, data_text: str = "", png=None
         eng = result.get("engine", {})
         if eng:
             extra.append(f"Computed with {eng.get('label', eng.get('name', ''))}.")
+        if result.get("data"):
+            extra.append(f"Data: {data_line(result['data'])}.")
         for s in extra:
             body.append(_p(_run(s, size=9, color="555555"), space_after=60))
         body.append(_p("", space_after=240))

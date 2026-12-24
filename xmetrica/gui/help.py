@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import os
 
-from PySide6.QtCore import QUrl
-from PySide6.QtGui import QDesktopServices, QTextDocument
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QTextBrowser, QVBoxLayout
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices, QGuiApplication, QTextDocument
+from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QTextBrowser, QTextEdit, QVBoxLayout
 
 from ..paths import docs_dir
 
@@ -31,6 +31,68 @@ class GuideBrowser(QTextBrowser):
             return
         self.setSource(url, QTextDocument.MarkdownResource if url.path().endswith(".md")
                        else QTextDocument.UnknownResource)
+
+
+class CitationDialog(QDialog):
+    """Help > How to cite: the reference with the version of this program, ready to copy."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        from .. import __version__, citation
+        self.setWindowTitle("How to cite Xmetrica")
+        self.resize(640, 420)
+        lay = QVBoxLayout(self)
+        lead = QLabel("Name the program and its version in your paper, so that others can repeat the analyses.")
+        lead.setWordWrap(True)
+        lay.addWidget(lead)
+        self.texts = {}
+        for key, head, plain, rich in (
+                ("apa", "Reference (APA 7)", citation.apa(), citation.apa_html()),
+                ("text", "Sentence for the methods section", citation.sentence(), None),
+                ("bibtex", "BibTeX", citation.bibtex(), None)):
+            row = QHBoxLayout()
+            lab = QLabel(head)
+            lab.setObjectName("section")
+            row.addWidget(lab)
+            row.addStretch()
+            b = QPushButton("Copy")
+            b.setAccessibleName(f"Copy: {head}")
+            b.clicked.connect(lambda _=False, p=plain, r=rich, b=b: self.copy(p, r, b))
+            row.addWidget(b)
+            lay.addLayout(row)
+            t = QLabel(rich or plain)
+            t.setTextFormat(Qt.RichText if rich else Qt.PlainText)
+            t.setWordWrap(True)
+            t.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+            if key == "bibtex":
+                f = t.font()
+                f.setFamilies(["Consolas", "Courier New", "monospace"])
+                t.setFont(f)
+            lay.addWidget(t)
+            self.texts[key] = (plain, b)
+        if "dev" in __version__ or "rc" in __version__:
+            note = QLabel(f"This is a test version ({__version__}). For a paper use a released version.")
+            note.setWordWrap(True)
+            note.setObjectName("small")
+            lay.addWidget(note)
+        lay.addStretch()
+        close = QPushButton("Close")
+        close.clicked.connect(self.reject)
+        row = QHBoxLayout()
+        row.addStretch()
+        row.addWidget(close)
+        lay.addLayout(row)
+
+    def copy(self, plain: str, rich: str | None, button: QPushButton):
+        if rich:                       # keeps the italics in Word (Qt fills the clipboard itself)
+            t = QTextEdit()
+            t.setHtml(rich)
+            t.selectAll()
+            t.copy()
+        else:
+            QGuiApplication.clipboard().setText(plain)
+        for _plain, b in self.texts.values():
+            b.setText("Copied" if b is button else "Copy")
 
 
 class GuideDialog(QDialog):
