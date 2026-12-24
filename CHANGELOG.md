@@ -3,6 +3,13 @@
 ## 1.0.0 release candidate 2
 
 - Fixed: **Help > User guide** (and F1) did not open the guide in 1.0.0rc1.
+- Regression: a categorical predictor with more than 30 categories (such as an ID) is refused with an
+  explanation, now in logistic regression too; step 4 warns when a predictor has more than 20 categories
+  or few cases per category.
+- Fixed: linear regression with a case that is alone in its category. Step 4 failed with the Python engine,
+  and R showed rounding noise for that case's Cook's distance; now both engines leave it empty and step 4
+  explains it. HC3 standard errors, which do not exist in this situation, are refused with an explanation.
+- Fixed: a few messages still announced features as "coming" that have been in the program for a while.
 - A new test runs every menu command of the window, so an error of this kind is caught before a release.
 - The self-test (also run by the build) no longer changes your settings: charts, checking with both engines
   and the last folder are as before afterwards; charts no longer need to be turned on for it to pass.

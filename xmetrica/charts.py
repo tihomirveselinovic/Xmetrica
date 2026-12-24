@@ -256,6 +256,9 @@ def means_ci(labels, means, lows, highs, title, ylabel, ref=None, ref_label="") 
 
 def residuals_fitted(fitted, std_resid, title="Residuals against predicted values") -> str:
     f, r = np.asarray(fitted, float), np.asarray(std_resid, float)
+    f, r = f[np.isfinite(r)], r[np.isfinite(r)]          # cases fitted exactly have no standardized residual
+    if not len(r):
+        return Plot(-3, 3, -3.5, 3.5, title, "Predicted value", "Standardized residual").svg()
     lim = max(3.5, float(np.nanmax(np.abs(r))) if len(r) else 3.5)
     p = Plot(f.min(), f.max(), -lim, lim, title, "Predicted value", "Standardized residual")
     p.line(p.x0, 0, p.x1, 0, color=GREY)
@@ -270,7 +273,8 @@ def residuals_fitted(fitted, std_resid, title="Residuals against predicted value
 
 def qq(std_resid, title="Normal Q-Q plot of the residuals") -> str:
     from scipy import stats
-    r = np.sort(np.asarray(std_resid, float))
+    r = np.asarray(std_resid, float)
+    r = np.sort(r[np.isfinite(r)])
     n = len(r)
     if n == 0:
         return Plot(-3, 3, -3, 3, title).svg()
@@ -287,9 +291,12 @@ def cooks(values, n_pred, title="Cook's distance") -> str:
     c = np.asarray(values, float)
     n = len(c)
     thr = 4 / n if n else 0
-    p = Plot(1, max(2, n), 0, max(float(c.max()) if n else 1, thr) * 1.15, title, "Case (order in the data)",
+    top = float(np.nanmax(c)) if np.isfinite(c).any() else thr
+    p = Plot(1, max(2, n), 0, max(top, thr, 1e-9) * 1.15, title, "Case (order in the data)",
              "Cook's distance")
     for i, v in enumerate(c, 1):
+        if not np.isfinite(v):
+            continue
         p.line(i, 0, i, v, color=RED if v > thr else ACCENT, width=1)
     p.line(p.x0, thr, p.x1, thr, color=RED, dash="4 3", width=1)
     p.text(p.x1, thr, "4/N", anchor="end", dy=-4, size=10, color=RED)

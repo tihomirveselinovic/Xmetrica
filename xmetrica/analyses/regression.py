@@ -20,7 +20,8 @@ from ..results import fmt_value, new_result, table
 from .base import AnalysisDef, Check, Meta, Role, SpecError
 from .ttests import _list, _plain, _r_val, _rs, _rvec, _same, _short, p_text
 
-MAX_LEVELS = 30
+MAX_LEVELS = 30       # more categories than this are refused as a predictor
+WARN_LEVELS = 20      # more than this: a warning in step 4
 
 
 class LinearRegression(AnalysisDef):
@@ -128,8 +129,8 @@ class LinearRegression(AnalysisDef):
         y = spec["roles"]["outcome"][0]
         preds = spec["roles"]["predictors"]
         if ds.variable(y).type != "numeric" or ds.variable(y).measure != "scale":
-            errors.append(f"The outcome '{y}' must be a numeric (scale) variable; for categories, logistic regression "
-                          "comes in 0.6.")
+            errors.append(f"The outcome '{y}' must be a numeric (scale) variable; for an outcome with two "
+                          "categories use logistic regression.")
         if y in preds:
             errors.append("The outcome cannot also be a predictor.")
         if len(set(preds)) != len(preds):
@@ -156,8 +157,28 @@ class LinearRegression(AnalysisDef):
                 if len(valid) < 2:
                     errors.append(f"'{name}' has fewer than two categories.")
                 elif len(valid) > MAX_LEVELS:
-                    errors.append(f"'{name}' has {len(valid)} categories; is it really a categorical predictor?")
+                    errors.append(self.too_many_levels(ds, name, len(valid)))
         return errors
+
+    @staticmethod
+    def too_many_levels(ds, name, k) -> str:
+        return (f"'{name}' has {k} categories, which would make {k - 1} dummy variables (at most {MAX_LEVELS} "
+                "categories are allowed). If it identifies the cases (such as an ID), leave it out; if it is a "
+                "number, set its measure to scale on the Variables page; otherwise merge categories first.")
+
+    def many_levels_checks(self, spec, ds, n) -> list:
+        """A warning for categorical predictors with many categories, or few cases per category."""
+        many = []
+        for name in spec["roles"]["predictors"]:
+            if self.is_categorical(ds, name):
+                k = len(self.levels(spec, ds, name)[0])
+                if k > WARN_LEVELS or 2 * k > n:
+                    many.append(f"{ds.variable(name).label or name} ({k} categories, {k - 1} dummy variables)")
+        if not many:
+            return []
+        return [Check("Many categories", "warn", _list(many) + f" - with {n} cases there are few cases per category, so "
+                      "the coefficients are imprecise and the model fits the sample too closely. Consider merging "
+                      "categories or leaving the variable out.")]
 
     def frame(self, spec, ds):
         y = spec["roles"]["outcome"][0]
@@ -198,6 +219,7 @@ class LinearRegression(AnalysisDef):
         checks.append(Check("Sample size", "warn" if n < 10 * k else "ok",
                             f"{n} cases for {k} predictor(s)" + (" - fewer than 10 per predictor; the estimates are "
                                                                  "imprecise." if n < 10 * k else ".")))
+        checks += self.many_levels_checks(spec, ds, n)
         vifs = [(c["term"], c.get("vif")) for c in raw["blocks"][-1]["coefficients"] if c.get("vif") is not None]
         if vifs:
             labels = {t["col"]: t["label"] for t in self.terms(spec, ds)}
@@ -227,14 +249,19 @@ class LinearRegression(AnalysisDef):
         if d.get("n_std_resid_large") or d.get("n_cooks_large"):
             checks.append(Check("Unusual cases", "warn" if d.get("n_std_resid_large") else "info",
                                 f"{d['n_std_resid_large']} case(s) with a standardized residual beyond 3; "
-                                f"{d['n_cooks_large']} with Cook's distance above 4/N (largest {d['cooks_max']:.3f}). "
+                                f"{d['n_cooks_large']} with Cook's distance above 4/N (largest {fmt_value(d.get('cooks_max'), 'f3')}). "
                                 "Check these cases for errors; a single case should not decide the result."))
+        if d.get("n_exact"):
+            checks.append(Check("Cases fitted exactly", "warn",
+                                f"{d['n_exact']} case(s) are the only ones in their category (or combination), so the "
+                                "model fits them exactly: they have no standardized residual or Cook's distance, and the "
+                                "coefficient of that category rests on one case. Consider merging the category."))
         if d.get("dw") is not None:
             checks.append(Check("Independent residuals", "warn" if not 1.5 <= d["dw"] <= 2.5 else "info",
                                 f"Durbin-Watson = {d['dw']:.2f}. This matters only when the order of the cases "
                                 "means something (e.g. time); values near 2 indicate no autocorrelation."))
-        checks.append(Check("Linearity", "info", "Look at the plot of residuals against predicted values (coming in "
-                                                 "0.4); a curve means the relationship is not linear."))
+        checks.append(Check("Linearity", "info", "Look at the plot of residuals against predicted values in the "
+                                                 "results; a curve means the relationship is not linear."))
         return checks
 
     # ---- result
