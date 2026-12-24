@@ -1070,3 +1070,116 @@ def _friedman(frame, options, roles):
 
 ANALYSES.update({"mannwhitney": _mannwhitney, "wilcoxon_paired": _wilcoxon_paired, "wilcoxon_one": _wilcoxon_one,
                  "kruskal": _kruskal, "friedman": _friedman})
+
+
+# ---------------------------------------------------------------- scale reliability
+HEYWOOD = 0.005          # a uniqueness below this: the one-factor model has no proper solution
+
+
+def _one_factor(R):
+    """Maximum likelihood one-factor model of a correlation matrix by Fisher scoring:
+    (loadings, status), status "ok", "heywood" (a uniqueness at its limit) or "failed"."""
+    k = len(R)
+    w, v = np.linalg.eigh(R)
+    if w[0] < 1e-10:
+        return None, "failed"
+    lam = v[:, -1] * np.sqrt(w[-1])
+    lam = lam * (1 if lam.sum() >= 0 else -1) * 0.9
+    psi = np.maximum(1 - lam ** 2, 0.1)
+
+    def fit(lam, psi):
+        s = np.outer(lam, lam) + np.diag(psi)
+        return np.linalg.slogdet(s)[1] + np.trace(np.linalg.solve(s, R))
+    f = fit(lam, psi)
+    for _ in range(2000):
+        S = np.outer(lam, lam) + np.diag(psi)
+        W = np.linalg.inv(S)
+        G = W @ (S - R) @ W
+        g = np.concatenate([2 * G @ lam, np.diag(G)])
+        wl = W @ lam
+        ll = 2 * (np.outer(wl, wl) + W * (lam @ wl))
+        lp = 2 * W * wl[None, :]
+        try:
+            step = -np.linalg.solve(np.block([[ll, lp], [lp.T, W ** 2]]), g)
+        except np.linalg.LinAlgError:
+            return None, "failed"
+        t = 1.0
+        while t > 1e-10:
+            l2, p2 = lam + t * step[:k], psi + t * step[k:]
+            if p2.min() > 0:
+                f2 = fit(l2, p2)
+                if f2 <= f + 1e-12:
+                    break
+            t /= 2
+        else:
+            return None, "heywood" if psi.min() < HEYWOOD else "failed"
+        lam, psi, f = l2, p2, f2
+        if psi.min() < HEYWOOD / 10:
+            return None, "heywood"
+        if np.abs(step).max() < 1e-13:
+            break
+    else:
+        if np.abs(step).max() > 1e-9:
+            return None, "failed"
+    if psi.min() < HEYWOOD:
+        return None, "heywood"
+    return lam * (1 if lam.sum() >= 0 else -1), "ok"
+
+
+def _alpha_of(C):
+    k = len(C)
+    total = C.sum()
+    return k / (k - 1) * (1 - np.trace(C) / total) if k > 1 and total > 0 else np.nan
+
+
+def _reliability(frame, options, roles):
+    from scipy import stats
+    names = list(roles["items"])
+    level = float(options.get("ci_level", 0.95))
+    d = frame[names].dropna()
+    X = d.to_numpy(float)
+    n, k = X.shape
+    if n < 3:
+        raise ValueError("fewer than 3 cases answered all items")
+    constant = [m for m, x in zip(names, X.T) if x.max() == x.min()]
+    if constant:
+        raise ValueError(f"'{constant[0]}' has the same value in all cases used; leave it out")
+    C = np.cov(X, rowvar=False)
+    sd = np.sqrt(np.diag(C))
+    R = C / np.outer(sd, sd)
+    np.fill_diagonal(R, 1)
+    off = R[np.triu_indices(k, 1)]
+    total = X.sum(axis=1)
+    alpha = _alpha_of(C)
+    out = {"n": n, "k": k, "n_missing": int(len(frame) - n), "alpha": alpha,
+           "alpha_std": k * off.mean() / (1 + (k - 1) * off.mean()),
+           "mean_r": off.mean(), "min_r": off.min(), "max_r": off.max(),
+           "scale_mean": total.mean(), "scale_sd": total.std(ddof=1)}
+    if np.isfinite(alpha):
+        df1, df2 = n - 1, (n - 1) * (k - 1)
+        out["alpha_ci_low"] = 1 - (1 - alpha) * stats.f.isf((1 - level) / 2, df1, df2)
+        out["alpha_ci_high"] = 1 - (1 - alpha) * stats.f.ppf((1 - level) / 2, df1, df2)
+    if k == 2:
+        out["spearman_brown"] = 2 * off[0] / (1 + off[0])
+        lam, status = None, "two_items"
+    else:
+        lam, status = _one_factor(R)
+    if status == "ok":
+        s1 = (lam * sd).sum() ** 2
+        out["omega"] = s1 / (s1 + ((1 - lam ** 2) * sd ** 2).sum())
+    out = {key: clean(v) for key, v in out.items()}
+    out["omega_status"] = status
+    items = []
+    for i, m in enumerate(names):
+        rest = np.delete(np.arange(k), i)
+        cr = C[i, rest].sum()
+        vr = C[np.ix_(rest, rest)].sum()
+        items.append({"name": m, **{a: clean(b) for a, b in {
+            "mean": X[:, i].mean(), "sd": sd[i], "r_drop": cr / (sd[i] * np.sqrt(vr)) if vr > 0 else np.nan,
+            "alpha_drop": _alpha_of(C[np.ix_(rest, rest)]) if k > 2 else np.nan,
+            "loading": lam[i] if lam is not None else np.nan}.items()}})
+    out["items"] = items
+    return out
+
+
+ANALYSES.update({"reliability": _reliability})

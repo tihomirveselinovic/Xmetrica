@@ -18,7 +18,7 @@ from ..paths import app_base_dir, resource_path
 from .base import Engine, EngineCancelled, EngineError
 
 R_ANALYSES = {"descriptives", "ttest_one", "ttest_independent", "ttest_paired", "frequencies", "crosstab", "correlation", "anova_oneway", "regression_linear", "regression_logistic",
-              "mannwhitney", "wilcoxon_paired", "wilcoxon_one", "kruskal", "friedman"}
+              "mannwhitney", "wilcoxon_paired", "wilcoxon_one", "kruskal", "friedman", "reliability"}
 log = get_logger()
 
 
