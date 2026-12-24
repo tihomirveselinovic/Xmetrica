@@ -32,6 +32,8 @@ def es_label(v: float | None) -> str:
 
 
 class OneWayAnova(_TTestBase):
+    NONPARAMETRIC = ("kruskal", "Kruskal-Wallis test")
+
     def __init__(self):
         super().__init__(
             id="anova_oneway", title="One-way ANOVA", question="compare", version=1, since="0.3",
@@ -135,7 +137,7 @@ class OneWayAnova(_TTestBase):
         return out
 
     # ---- checks
-    def assumptions(self, spec, ds, raw=None):
+    def _checks(self, spec, ds, raw=None):
         if raw is None:
             return [Check("Normality and variances", "info", "Checked when the analysis is prepared.")]
         labels = self.level_labels(spec, ds)

@@ -561,6 +561,145 @@ analysis_regression_logistic <- function(data, options, roles) {
   out
 }
 
+# ---------------------------------------------------------------- nonparametric tests (normal approximation)
+ties_sum <- function(r) { t <- table(r); sum(t^3 - t) }
+
+z_p <- function(z, alt) {
+  if (identical(alt, "greater")) pnorm(z, lower.tail = FALSE)
+  else if (identical(alt, "less")) pnorm(z) else 2 * pnorm(-abs(z))
+}
+
+rb_ci <- function(r, se, level) {
+  if (abs(r) >= 1) return(c(r, r))
+  q <- qnorm(0.5 + level / 2)
+  tanh(atanh(r) + c(-1, 1) * q * se)
+}
+
+opt_alt <- function(options) if (is.null(options$alternative)) "two-sided" else options$alternative
+
+analysis_mannwhitney <- function(data, options, roles) {
+  alt <- opt_alt(options); level <- opt_level(options)
+  g <- data[[unlist(roles$group)[1]]]
+  tests <- lapply(unlist(roles$outcomes), function(v) {
+    y <- data[[v]]; ingrp <- !is.na(g) & g %in% c(1, 2); ok <- !is.na(y) & ingrp
+    x1 <- y[ok & g == 1]; x2 <- y[ok & g == 2]; n1 <- length(x1); n2 <- length(x2)
+    item <- list(name = v, n1 = n1, n2 = n2, missing = sum(ingrp & is.na(y)))
+    if (n1) item$median1 <- median(x1)
+    if (n2) item$median2 <- median(x2)
+    if (n1 && n2) {
+      r <- rank(c(x1, x2)); n <- n1 + n2; r1 <- sum(r[seq_len(n1)]); u1 <- r1 - n1 * (n1 + 1) / 2
+      vr <- if (n > 1) n1 * n2 / 12 * ((n + 1) - ties_sum(r) / (n * (n - 1))) else 0
+      rbs <- 2 * u1 / (n1 * n2) - 1
+      item <- c(item, list(mean_rank1 = r1 / n1, mean_rank2 = mean(r[-seq_len(n1)]), sum_rank1 = r1, u = u1,
+                           u2 = n1 * n2 - u1, rank_biserial = rbs))
+      if (vr > 0) {
+        z <- (u1 - n1 * n2 / 2) / sqrt(vr); ci <- rb_ci(rbs, sqrt((n1 + n2 + 1) / (3 * n1 * n2)), level)
+        item <- c(item, list(z = z, p = z_p(z, alt), r = z / sqrt(n), rb_ci_low = ci[1], rb_ci_high = ci[2]))
+      }
+    }
+    item
+  })
+  list(tests = tests)
+}
+
+signed_rank <- function(d, alt, level) {
+  d <- d[d != 0]; n <- length(d)
+  item <- list(n_nonzero = n)
+  if (n == 0) return(item)
+  r <- rank(abs(d)); wp <- sum(r[d > 0]); wm <- sum(r[d < 0])
+  vr <- n * (n + 1) * (2 * n + 1) / 24 - ties_sum(r) / 48
+  rbs <- (wp - wm) / (wp + wm)
+  item <- c(item, list(w_plus = wp, w_minus = wm, rank_biserial = rbs))
+  if (vr > 0) {
+    z <- (wp - n * (n + 1) / 4) / sqrt(vr)
+    ci <- rb_ci(rbs, sqrt((2 * n^3 + 3 * n^2 + n) / 6) / ((n^2 + n) / 2), level)
+    item <- c(item, list(z = z, p = z_p(z, alt), r = z / sqrt(n), rb_ci_low = ci[1], rb_ci_high = ci[2]))
+  }
+  item
+}
+
+analysis_wilcoxon_paired <- function(data, options, roles) {
+  alt <- opt_alt(options); level <- opt_level(options)
+  tests <- mapply(function(a, b) {
+    ok <- !is.na(data[[a]]) & !is.na(data[[b]]); x <- data[[a]][ok]; y <- data[[b]][ok]
+    item <- list(first = a, second = b, n = length(x), missing = sum(!ok))
+    if (length(x)) item <- c(item, list(median1 = median(x), median2 = median(y), median_diff = median(x - y)),
+                             signed_rank(x - y, alt, level))
+    item
+  }, unlist(roles$first), unlist(roles$second), SIMPLIFY = FALSE, USE.NAMES = FALSE)
+  list(tests = tests)
+}
+
+analysis_wilcoxon_one <- function(data, options, roles) {
+  alt <- opt_alt(options); level <- opt_level(options)
+  mu <- if (is.null(options$test_value)) 0 else options$test_value
+  tests <- lapply(unlist(roles$variables), function(v) {
+    x <- data[[v]][!is.na(data[[v]])]
+    item <- list(name = v, n = length(x), missing = sum(is.na(data[[v]])))
+    if (length(x)) item <- c(item, list(median = median(x)), signed_rank(x - mu, alt, level))
+    item
+  })
+  list(tests = tests)
+}
+
+analysis_kruskal <- function(data, options, roles) {
+  g <- data[[unlist(roles$group)[1]]]
+  codes <- sort(unique(g[!is.na(g)]))
+  tests <- lapply(unlist(roles$outcomes), function(v) {
+    y <- data[[v]]; ok <- !is.na(y) & !is.na(g)
+    xs <- lapply(codes, function(cd) y[ok & g == cd])
+    usedi <- which(sapply(xs, length) > 0)
+    allx <- unlist(xs[usedi]); n <- length(allx); k <- length(usedi)
+    r <- rank(allx)
+    grp <- rep(usedi, sapply(xs[usedi], length))
+    groups <- lapply(seq_along(codes), function(i) {
+      gr <- list(code = codes[i], n = length(xs[[i]]))
+      if (length(xs[[i]])) gr <- c(gr, list(median = median(xs[[i]]), mean_rank = mean(r[grp == i])))
+      gr
+    })
+    item <- list(name = v, groups = groups, n = n, k = k, missing = sum(!is.na(g) & is.na(y)))
+    tie <- if (n) ties_sum(r) else 0
+    corr <- if (n > 1) 1 - tie / (n^3 - n) else 0
+    if (k >= 2 && corr > 0) {
+      h <- (12 / (n * (n + 1)) * sum(sapply(usedi, function(i) sum(r[grp == i])^2 / sum(grp == i))) - 3 * (n + 1)) / corr
+      item <- c(item, list(h = h, df = k - 1, p = pchisq(h, k - 1, lower.tail = FALSE), epsilon2 = h * (n + 1) / (n^2 - 1)))
+      s2 <- n * (n + 1) / 12 - tie / (12 * (n - 1))
+      pairs <- list()
+      for (a in seq_len(k - 1)) for (b in (a + 1):k) {
+        i <- usedi[a]; j <- usedi[b]
+        diff <- mean(r[grp == j]) - mean(r[grp == i])
+        z <- diff / sqrt(s2 * (1 / sum(grp == i) + 1 / sum(grp == j)))
+        pairs[[length(pairs) + 1]] <- list(g1 = codes[i], g2 = codes[j], diff = diff, z = z, p = 2 * pnorm(-abs(z)))
+      }
+      adj <- p.adjust(sapply(pairs, function(q) q$p), method = "holm")
+      for (m in seq_along(pairs)) pairs[[m]]$p_adj <- adj[m]
+      item$dunn <- pairs
+    }
+    item
+  })
+  list(tests = tests)
+}
+
+analysis_friedman <- function(data, options, roles) {
+  names <- unlist(roles$measures)
+  d <- data[stats::complete.cases(data[, names, drop = FALSE]), names, drop = FALSE]
+  n <- nrow(d); k <- ncol(d)
+  out <- list(n = n, k = k, missing = nrow(data) - n,
+              measures = lapply(names, function(v) list(name = v, median = if (n) median(d[[v]]) else NA)))
+  if (n >= 1 && k >= 2) {
+    r <- t(apply(as.matrix(d), 1, rank))
+    rs <- colSums(r)
+    tie <- sum(apply(r, 1, ties_sum))
+    corr <- 1 - tie / (n * k * (k^2 - 1))
+    for (j in seq_len(k)) out$measures[[j]]$mean_rank <- rs[j] / n
+    if (corr > 0) {
+      q <- (12 / (n * k * (k + 1)) * sum(rs^2) - 3 * n * (k + 1)) / corr
+      out <- c(out, list(chi2 = q, df = k - 1, p = pchisq(q, k - 1, lower.tail = FALSE), kendall_w = q / (n * (k - 1))))
+    }
+  }
+  out
+}
+
 # ---------------------------------------------------------------- run
 result <- tryCatch({
   # the data file is written by Xmetrica: numbers only, missing values as NA
