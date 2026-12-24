@@ -11,6 +11,7 @@ from .logistic import LogisticRegression
 from .anova import OneWayAnova
 from .categorical import Crosstab, Frequencies
 from .correlation import Correlation
+from .nonparametric import Friedman, KruskalWallis, MannWhitney, WilcoxonOne, WilcoxonPaired
 from .ttests import IndependentTTest, OneSampleTTest, PairedTTest
 
 _REGISTRY: dict[str, AnalysisDef] = {}
@@ -41,6 +42,11 @@ register(OneSampleTTest())
 register(IndependentTTest())
 register(PairedTTest())
 register(OneWayAnova())
+register(MannWhitney())
+register(WilcoxonPaired())
+register(WilcoxonOne())
+register(KruskalWallis())
+register(Friedman())
 register(Crosstab())
 register(Correlation())
 register(LinearRegression())
