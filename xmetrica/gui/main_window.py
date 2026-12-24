@@ -5,6 +5,7 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
+import html
 import os
 
 from PySide6.QtCore import QSettings, Qt, QUrl
@@ -32,7 +33,7 @@ from .widgets import DataModel, VariablePicker, VariablesTable, start_worker, st
 
 log = get_logger()
 STEPS = ["Data", "Variables", "Question", "Check assumptions", "Results", "Report"]
-COMING = {"compare": "Mann-Whitney, Wilcoxon, Kruskal-Wallis - coming in 0.7"}
+COMING: dict[str, str] = {}
 
 
 def page(title: str, lead: str = "") -> tuple[QWidget, QVBoxLayout, QVBoxLayout]:
@@ -492,6 +493,12 @@ class MainWindow(QMainWindow):
             it = self.checks_box.takeAt(0)
             if it.widget():
                 it.widget().deleteLater()
+            elif it.layout():
+                while it.layout().count():
+                    sub = it.layout().takeAt(0)
+                    if sub.widget():
+                        sub.widget().deleteLater()
+                it.layout().deleteLater()
         specs = self.current_specs()
         if not specs or self.session.dataset is None:
             self.checks_box.addWidget(QLabel("Choose a question and variables first (step 3)."))
@@ -526,9 +533,18 @@ class MainWindow(QMainWindow):
         marks = {"ok": "\u2713", "warn": "!", "info": "i"}
         for c in checks:
             lab = QLabel(f"<span style='color:{colors[c.status]}; font-weight:600'>{marks[c.status]}  "
-                         f"{c.title}</span><br><span style='color:#5d6168'>{c.text}</span>")
+                         f"{html.escape(c.title)}</span><br><span style='color:#5d6168'>{html.escape(c.text)}</span>")
             lab.setWordWrap(True)
             self.checks_box.addWidget(lab)
+            if c.suggest:
+                title = analyses.get(c.suggest["analysis"]).title
+                btn = QPushButton(f"Run the {title} instead")
+                btn.setObjectName("suggest")
+                btn.clicked.connect(lambda _=False, sp=c.suggest: self.run_spec(sp))
+                row = QHBoxLayout()
+                row.addWidget(btn)
+                row.addStretch()
+                self.checks_box.addLayout(row)
         eng = engines.ENGINE_LABELS[self.session.engine_name]
         extra = ", checked with the second engine" if self.session.verify else ""
         info = QLabel(f"Engine: {eng}{extra} (change in Settings)")
@@ -761,7 +777,11 @@ class MainWindow(QMainWindow):
         self._act(a, "Linear or logistic regression...", self.free_regression)
         cm = a.addMenu("Compare means")
         for kid, title, _hint in KINDS:
-            self._act(cm, analyses.get(kid).title + "...", lambda _=False, k=kid: self.free_compare(k))
+            if kid != "friedman":
+                self._act(cm, analyses.get(kid).title + "...", lambda _=False, k=kid: self.free_compare(k))
+        nm = a.addMenu("Rank-based (non-parametric) tests")
+        for kid in ("mannwhitney", "wilcoxon_paired", "wilcoxon_one", "kruskal", "friedman"):
+            self._act(nm, analyses.get(kid).title + "...", lambda _=False, k=kid: self.free_compare(k))
         for qid, text in COMING.items():
             act = a.addAction(f"{QUESTIONS[qid][0]}: {text}")
             act.setEnabled(False)
