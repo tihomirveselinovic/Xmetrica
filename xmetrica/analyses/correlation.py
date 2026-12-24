@@ -122,7 +122,7 @@ class Correlation(AnalysisDef):
             else:
                 checks.append(Check("Distribution", "ok", "No variable is strongly skewed (|skewness| <= 2)."))
             checks.append(Check("Linearity", "info",
-                                "Pearson's r measures linear relationships. A scatter plot (coming in 0.4) "
+                                "Pearson's r measures linear relationships. The scatter plot in the results "
                                 "shows whether the relationship is curved."))
         f = ds.analysis_frame(names)
         small = []

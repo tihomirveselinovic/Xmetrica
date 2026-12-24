@@ -302,3 +302,62 @@ def test_regression_golden(update=False):
                                       {"blocks": [["study_hours", "age"], ["faculty", "gender"]], "robust": True}))
     item.result["raw"].pop("cases")       # per-case values: checked by the other tests
     _check_golden("regression_students", item.result, update, REG.tolerances)
+
+
+def test_predictors_with_many_categories():
+    """An identifier is refused in both regressions; many or thin categories give a warning in step 4."""
+    s = Session(engine="python")
+    s.open_data(os.path.join(EX, "students.sav"))
+    for aid, y in (("regression_linear", "exam_score"), ("regression_logistic", "gender")):
+        a = analyses.get(aid)
+        try:
+            s.check_assumptions(a.new_spec({"outcome": [y], "predictors": ["study_hours", "id"]}))
+        except analyses.SpecError as e:
+            assert "120 categories" in str(e) and "119 dummy" in str(e)
+        else:
+            raise AssertionError(f"{aid}: an ID was accepted as a predictor")
+        checks = s.check_assumptions(a.new_spec({"outcome": [y], "predictors": ["study_hours", "faculty"]}))
+        assert not [c for c in checks if c.title == "Many categories"]
+    rng = np.random.default_rng(4)
+    for n, k, warned in ((400, 25, True), (400, 20, False), (15, 8, True), (16, 8, False)):
+        df = pd.DataFrame({"y": rng.normal(size=n), "e": np.arange(n) // 2 % 2 * 1.0,
+                           "c": [f"c{i % k:02d}" for i in range(n)]})
+        s.dataset = Dataset(df, source={})
+        s.dataset.variable("y").measure = "scale"
+        for aid, y in (("regression_linear", "y"), ("regression_logistic", "e")):
+            checks = s.check_assumptions(analyses.get(aid).new_spec({"outcome": [y], "predictors": ["c"]}))
+            assert bool([c for c in checks if c.title == "Many categories"]) == warned, (aid, n, k)
+
+
+def test_a_case_alone_in_its_category():
+    """Leverage 1: the standardized residual and Cook's distance are 0/0 and are left empty (not rounding noise),
+    in both engines; HC3 is refused with an explanation; charts and the report still work."""
+    from xmetrica import charts
+    rng = np.random.default_rng(4)
+    df = pd.DataFrame({"y": rng.normal(size=15), "c": [f"c{i % 8:02d}" for i in range(15)]})      # c07 once
+    a = analyses.get("regression_linear")
+    raws = []
+    for engine in ["python"] + (["r"] if HAVE_R else []):
+        s = Session(engine=engine)
+        s.dataset = Dataset(df, source={})
+        s.dataset.variable("y").measure = "scale"
+        spec = a.new_spec({"outcome": ["y"], "predictors": ["c"]})
+        assert [c for c in s.check_assumptions(spec) if c.title == "Cases fitted exactly"]
+        item = s.add_and_run(spec)
+        raw = item.result["raw"]
+        raws.append(raw)
+        assert raw["diagnostics"]["n_exact"] == 1 and raw["cases"]["leverage"][7] == 1
+        assert raw["cases"]["cooks"][7] is None and raw["cases"]["std_resid"][7] is None
+        assert raw["diagnostics"]["cooks_max"] > 0
+        shown = charts.charts_for(item.result, spec, s.dataset)
+        assert len(shown) >= 3 and not any("nan" in c.svg for c in shown)
+        assert "nan" not in results.render_text(item.result)
+        try:
+            s.check_assumptions(a.new_spec({"outcome": ["y"], "predictors": ["c"]}, {"robust": True}))
+        except engines.EngineError as e:
+            assert "HC3" in str(e) and "alone in its category" in str(e)
+        else:
+            raise AssertionError("HC3 with leverage 1 was accepted")
+    if len(raws) == 2:
+        _worst, diffs = compare(raws[0], raws[1], tolerances=a.tolerances)
+        assert not diffs, diffs[:5]
