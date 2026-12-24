@@ -164,3 +164,13 @@ correction, as `wilcox.test(exact = FALSE, correct = FALSE)`, `kruskal.test` and
 | R (base R) = Python (NumPy/SciPy): many ties, zero differences, missing values, text groups, chosen groups in a chosen order, one-sided tests, 90% level | agreement to 1e-8 |
 | Scripts with R's `wilcox.test`, `kruskal.test`, `friedman.test` and SciPy's `mannwhitneyu`, `wilcoxon`, `kruskal`, `friedmanchisquare` reproduce the statistics and p-values | agreement to 1e-9 |
 | A rank-based test is suggested in "Check assumptions" for an ordinal outcome or for a small sample that is clearly not normal, and the suggested analysis keeps the variables and the one-sided hypothesis | as expected |
+
+## Scale reliability (1.1)
+
+| Check | Result |
+|---|---|
+| Alpha, standardized alpha, Feldt's interval, item-total correlations and alpha if deleted against the `psych` package in R (attitude data) | agreement to all printed digits (7-10) |
+| McDonald's omega and the standardized loadings against a one-factor maximum likelihood model in `lavaan` (attitude data) | omega to 1e-7, loadings to all six printed digits |
+| Alpha recomputed with exact rational arithmetic | agreement to 1e-14 |
+| R (`factanal` as starting point, then Fisher scoring) = Python (Fisher scoring from the first principal component): negative alpha, two items, missing answers, 25 items, models without a proper solution | agreement to 1e-8, the same status |
+| Scripts with base R (`factanal`) and SciPy (`minimize`) reproduce the coefficients; omega as closely as their optimisers stop | alpha 1e-9, omega 1e-6 |

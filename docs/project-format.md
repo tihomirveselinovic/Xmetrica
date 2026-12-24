@@ -188,6 +188,12 @@ The rank-based tests use the roles of the t-tests and the one-way ANOVA they rep
 `alternative` is `"two-sided"`, `"greater"` or `"less"` (the first group, or the first measurement, is
 greater / smaller). `ci_level` is the level of the interval of the rank-biserial correlation.
 
+### reliability (version 1)
+
+Role `items` (two or more numeric variables). Option `ci_level` (`0.95`): the level of Feldt's interval for alpha.
+In the raw numbers `omega_status` is `"ok"`, `"two_items"`, `"heywood"` (no proper solution) or `"failed"`; `omega` is
+present only when it is `"ok"`.
+
 ## Transformations (`data.steps`)
 
 Since 0.5 the `data` object can hold `steps`: transformations applied in order each time the data

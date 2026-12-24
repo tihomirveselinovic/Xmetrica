@@ -21,6 +21,7 @@ Written by `python -m xmetrica.catalog` from the definitions in the program; do 
 | Correlations | Relationship | yes | yes | yes | 0.3 |
 | Linear regression | Predict an outcome | yes | yes | yes | 0.4 |
 | Logistic regression | Predict an outcome | yes | yes | yes | 0.6 |
+| Scale reliability | Check a scale | yes | yes | yes | 1.1 |
 
 ## Descriptive statistics (`descriptives`)
 
@@ -725,3 +726,56 @@ Explains an outcome with two categories (e.g. passed / failed) with one or more 
 **Missing values:** Listwise over the outcome and all predictors of all blocks.
 
 **Specification:** roles `outcome` (Outcome (two categories)), `predictors` (Predictors); options `blocks` = None, `reference` = {}, `event` = None, `cutoff` = 0.5, `ci_level` = 0.95.
+
+## Scale reliability (`reliability`)
+
+Measures how consistently the items of a questionnaire scale measure the same thing, before a score is made from them.
+
+**Hypotheses**
+
+- No hypothesis is tested; the coefficients are estimates with a confidence interval.
+
+**Assumptions**
+
+- All items are scored in the same direction. Xmetrica points out items that correlate negatively with the rest of the scale; reverse them first.
+- The items measure one thing (one factor). Reliability does not prove this.
+- Independent observations (design, not checked).
+- Alpha equals the reliability only when all items reflect the common factor equally strongly; otherwise it is too low, and omega is the better estimate.
+- Feldt's interval assumes approximately normal scores.
+
+**Reported**
+
+- Cronbach's alpha and the standardized alpha
+- McDonald's omega (three or more items)
+- Spearman-Brown coefficient (two items)
+- for each item: mean, SD, corrected item-total correlation, alpha if the item is deleted, standardized loading
+- mean, SD and range of the inter-item correlations
+
+**Interpretation**
+
+- Alpha of .70 is the conventional minimum, .80 good, .90 very high (Nunnally & Bernstein, 1994). These are conventions, not tests.
+- Items with a corrected item-total correlation below .30 are pointed out.
+
+**Validation**
+
+- the psych package in R: alpha, standardized alpha, Feldt's interval, item statistics (bfi and attitude data)
+- omega against a one-factor model in lavaan (attitude data)
+- exact rational arithmetic for alpha
+- R = Python, also for negative alpha, two items and models without a proper solution
+- scripts with base R (factanal) and SciPy reproduce the numbers
+
+**References**
+
+- Cronbach, L. J. (1951). Psychometrika, 16, 297-334.
+- Feldt, L. S. (1965). Psychometrika, 30, 357-370.
+- McDonald, R. P. (1999). Test theory: A unified treatment.
+- Nunnally, J. C., & Bernstein, I. H. (1994). Psychometric theory (3rd ed.).
+- Eisinga, R., te Grotenhuis, M., & Pelzer, B. (2013). International Journal of Public Health, 58, 637-642.
+
+**Effect size:** The coefficients themselves (0 to 1; alpha can be negative when items are scored in opposite directions).
+
+**Intervals:** Feldt's exact interval for alpha, 95% by default (option ci_level). Omega is given without an interval.
+
+**Missing values:** Only cases that answered all items; the number left out is reported.
+
+**Specification:** roles `items` (Items); options `ci_level` = 0.95.
