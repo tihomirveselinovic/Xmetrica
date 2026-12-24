@@ -7,7 +7,7 @@ from __future__ import annotations
 from . import __version__
 
 YEAR = 2026                  # of the release; also in CITATION.cff
-DOI = ""                     # e.g. "10.5281/zenodo.1234567", once there is one for all versions
+DOI = "10.5281/zenodo.25615602"   # Zenodo: all versions (each release also has its own)
 URL = "https://github.com/tihomirveselinovic/Xmetrica"
 
 
@@ -16,7 +16,7 @@ def link() -> str:
 
 
 def apa() -> str:
-    return f"Veselinović, T. ({YEAR}). Xmetrica (Version {__version__}) [Computer software]. {link()}"
+    return f"Veselinović, T. ({YEAR}). Xmetrica (Version {__version__}) [Computer software]. {'Zenodo. ' if DOI else ''}{link()}"
 
 
 def apa_html() -> str:

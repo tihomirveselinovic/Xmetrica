@@ -1,6 +1,7 @@
 # Xmetrica
 
 [![tests](https://github.com/tihomirveselinovic/Xmetrica/actions/workflows/tests.yml/badge.svg)](https://github.com/tihomirveselinovic/Xmetrica/actions/workflows/tests.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25615602.svg)](https://doi.org/10.5281/zenodo.25615602)
 
 Free statistics program for students and researchers, for the everyday analyses of a thesis or
 a research paper. Every analysis can run in **R** or in **Python**: you choose the engine, and the
@@ -94,10 +95,11 @@ Tests: `python tests/run_tests.py`.
 
 ## How to cite
 
-Veselinović, T. (2026). *Xmetrica* (Version 1.1.0) [Computer software].
-https://github.com/tihomirveselinovic/Xmetrica
+Veselinović, T. (2026). *Xmetrica* (Version 1.1.0) [Computer software]. Zenodo.
+https://doi.org/10.5281/zenodo.25615602
 
-Give the version you used; **Help > How to cite** has the reference with that version, ready to copy. GitHub's "Cite this repository" gives the same in BibTeX.
+Give the version you used; **Help > How to cite** has the reference with that version, ready to copy. This DOI
+stands for all versions; the DOI of a single version is on the Zenodo page it leads to.
 
 ## Licence
 

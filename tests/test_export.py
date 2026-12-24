@@ -133,7 +133,7 @@ def test_citation():
         cff = open(os.path.join(root, "CITATION.cff"), encoding="utf-8").read()
         assert f'version: "{__version__}"' in cff and f'date-released: "{citation.YEAR}-' in cff
         assert f"(Version {__version__})" in open(os.path.join(root, "README.md"), encoding="utf-8").read()
-        assert citation.URL in cff
+        assert citation.URL in cff and citation.DOI in cff
     assert citation.apa().startswith("Veselinović, T. (") and citation.bibtex().count("{") == citation.bibtex().count("}")
     if not os.environ.get("DISPLAY") and sys.platform.startswith("linux"):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")

@@ -1,5 +1,9 @@
 # Changes
 
+## 1.2 (in development)
+
+- **Help > How to cite** gives the DOI of Xmetrica (Zenodo), which stands for all versions.
+
 ## 1.1.0 (2026-12-24)
 
 - **Scale reliability** (step 3 "Check a scale", and the Analyze menu): Cronbach's alpha with Feldt's exact

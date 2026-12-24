@@ -9,6 +9,13 @@ authors:
     orcid: "https://orcid.org/0000-0002-6414-9547"
 version: "1.1.0"
 date-released: "2026-12-24"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25615602"
+    description: "All versions of Xmetrica (the latest one)"
+  - type: doi
+    value: "10.5281/zenodo.25615603"
+    description: "Version 1.1.0"
 license: GPL-3.0-or-later
 url: "https://tihomirveselinovic.github.io/Xmetrica/"
 repository-code: "https://github.com/tihomirveselinovic/Xmetrica"

@@ -2,8 +2,8 @@
 layout: start
 lang: en
 title: "Xmetrica: free statistics software with R and Python"
-description: "Free statistics software for students and researchers: t-tests, ANOVA, chi-square, correlation and regression, checked in R and Python, with APA 7 Word reports."
-version: 1.0.0
+description: "Free statistics software for students and researchers: t-tests, ANOVA, chi-square, correlation, regression and Cronbach's alpha, checked in R and Python, with APA 7 Word reports."
+version: 1.1.0
 permalink: /
 ---
 <header class="page top">
@@ -19,7 +19,7 @@ permalink: /
     <h1>Free statistics software that checks its own numbers</h1>
     <p class="lead">Xmetrica runs the everyday analyses of a thesis or research paper in R or in Python. You click; it computes, and the two engines can check each other.</p>
     <a class="get" href="https://github.com/tihomirveselinovic/Xmetrica/releases/latest">Download for Windows</a>
-    <p class="small">Version 1.0.0, free and open source. R is included, so there is nothing else to install.</p>
+    <p class="small">Version 1.1.0, free and open source. R is included, so there is nothing else to install.</p>
   </div>
   <div class="scroll">
     <table class="engines">
@@ -64,12 +64,13 @@ permalink: /
       <tr><th scope="row">Do groups differ?</th><td>One-sample, independent and paired t-tests; one-way ANOVA with Games-Howell and Tukey tests; Mann-Whitney U, Wilcoxon signed-rank, Kruskal-Wallis with Dunn’s test, Friedman</td></tr>
       <tr><th scope="row">Do two variables go together?</th><td>Pearson and Spearman correlations; cross tables with the chi-square test, Fisher’s exact test and Cramér’s V</td></tr>
       <tr><th scope="row">What explains an outcome?</th><td>Linear regression with blocks, dummy variables, robust standard errors and diagnostics; binary logistic regression with odds ratios</td></tr>
+      <tr><th scope="row">Do the items of a scale belong together?</th><td>Scale reliability: Cronbach’s alpha with a confidence interval, McDonald’s omega, item-total correlations, alpha if an item is deleted</td></tr>
     </tbody>
   </table>
   <p class="note"><a href="{{ '/analyses.html' | relative_url }}">What each analysis computes, assumes and reports</a></p>
 </div></section>
 <section class="wash"><div class="page split">
-  <div><h2>How the numbers are checked</h2><p>Every analysis is compared with published or certified reference values, among them data sets from NIST, and R is compared with Python. Version 1.0.0 passes all 73 checks.</p><p>You do not have to take that on trust: Help &gt; Validation report repeats the checks on your own computer.</p>
+  <div><h2>How the numbers are checked</h2><p>Every analysis is compared with published or certified reference values, among them data sets from NIST, and R is compared with Python. Version 1.1.0 passes all 79 checks.</p><p>You do not have to take that on trust: Help &gt; Validation report repeats the checks on your own computer.</p>
     <p><a href="{{ '/validation-report.html' | relative_url }}">Read the validation report</a></p></div>
   <div><h2>What you take to your paper</h2><p>A Word report in APA 7 style with tables you can edit, an Excel workbook with real numbers, charts at 300 dpi and a methods text.</p><p>For each analysis you can also save an R or Python script that gives the same result without Xmetrica, so others can repeat your work.</p></div>
 </div></section>
@@ -77,6 +78,11 @@ permalink: /
   <div><h2>Install it</h2><ol><li>Download the file that ends in <b>setup.exe</b> and run it.</li><li>If Windows shows “Windows protected your PC”, click More info, then Run anyway. The program is not digitally signed yet.</li><li>Start Xmetrica and click Open example data to try it.</li></ol>
     <a class="get" href="https://github.com/tihomirveselinovic/Xmetrica/releases/latest">Download for Windows</a></div>
   <div><h2>Which data it opens</h2><p>CSV and text files, Excel workbooks, SPSS (.sav) and Stata (.dta) files, with their labels and missing-value codes. The original file is never changed.</p><p>On macOS and Linux, Xmetrica runs from the source code; the <a href="{{ '/guide/01-installation.html' | relative_url }}">installation page</a> explains how.</p></div>
+</div></section>
+<section class="wash"><div class="page">
+  <h2>How to cite it</h2>
+  <p>Veselinović, T. (2026). <i>Xmetrica</i> (Version 1.1.0) [Computer software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.25615602">https://doi.org/10.5281/zenodo.25615602</a></p>
+  <p>Give the version you used. In the program, Help &gt; How to cite has the reference ready to copy.</p>
 </div></section>
 </main>
 <footer><div class="page">

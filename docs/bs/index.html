@@ -2,8 +2,8 @@
 layout: start
 lang: bs
 title: "Xmetrica: besplatan program za statistiku (R i Python)"
-description: "Besplatan program za statistiku za studente i istraživače: t-test, ANOVA, hi-kvadrat, korelacija i regresija, provjereni u R-u i Pythonu, s izvještajem u Wordu (APA 7)."
-version: 1.0.0
+description: "Besplatan program za statistiku za studente i istraživače: t-test, ANOVA, hi-kvadrat, korelacija, regresija i Cronbachova alfa, provjereni u R-u i Pythonu, s izvještajem u Wordu (APA 7)."
+version: 1.1.0
 permalink: /bs/
 ---
 <header class="page top">
@@ -19,7 +19,7 @@ permalink: /bs/
     <h1>Besplatan program za statistiku koji provjerava svoje rezultate</h1>
     <p class="lead">Xmetrica radi uobičajene analize za završni, master ili naučni rad u R-u ili u Pythonu. Vi birate klikom, program računa, a dva enginea mogu provjeriti jedan drugog.</p>
     <a class="get" href="https://github.com/tihomirveselinovic/Xmetrica/releases/latest">Preuzmi za Windows</a>
-    <p class="small">Verzija 1.0.0, besplatna i otvorenog koda. R je uključen, pa ne treba instalirati ništa drugo. Program je na engleskom jeziku.</p>
+    <p class="small">Verzija 1.1.0, besplatna i otvorenog koda. R je uključen, pa ne treba instalirati ništa drugo. Program je na engleskom jeziku.</p>
   </div>
   <div class="scroll">
     <table class="engines">
@@ -64,12 +64,13 @@ permalink: /bs/
       <tr><th scope="row">Razlikuju li se grupe?</th><td>T-test za jedan uzorak, nezavisne i uparene uzorke; jednofaktorska ANOVA s Games-Howell i Tukey testom; Mann-Whitney U, Wilcoxonov test, Kruskal-Wallis s Dunnovim testom, Friedmanov test</td></tr>
       <tr><th scope="row">Jesu li dvije varijable povezane?</th><td>Pearsonova i Spearmanova korelacija; tabele kontingencije s hi-kvadrat testom, Fisherovim egzaktnim testom i Cramérovim V</td></tr>
       <tr><th scope="row">Šta objašnjava ishod?</th><td>Linearna regresija s blokovima, dummy varijablama, robusnim standardnim greškama i dijagnostikom; binarna logistička regresija s omjerima šansi</td></tr>
+      <tr><th scope="row">Čine li pitanja iz upitnika jednu skalu?</th><td>Pouzdanost skale: Cronbachova alfa s intervalom povjerenja, McDonaldova omega, korelacija stavke s ostatkom skale, alfa ako se stavka izbaci</td></tr>
     </tbody>
   </table>
   <p class="note"><a href="{{ '/analyses.html' | relative_url }}">Šta svaka analiza računa, pretpostavlja i prikazuje (engleski)</a></p>
 </div></section>
 <section class="wash"><div class="page split">
-  <div><h2>Kako su rezultati provjereni</h2><p>Svaka analiza je upoređena s objavljenim ili certificiranim vrijednostima, između ostalog s podacima američkog instituta NIST, a R je upoređen s Pythonom. Verzija 1.0.0 prolazi sve 73 provjere.</p><p>Ne morate nam vjerovati na riječ: Help &gt; Validation report ponavlja provjere na vašem računaru.</p>
+  <div><h2>Kako su rezultati provjereni</h2><p>Svaka analiza je upoređena s objavljenim ili certificiranim vrijednostima, između ostalog s podacima američkog instituta NIST, a R je upoređen s Pythonom. Verzija 1.1.0 prolazi svih 79 provjera.</p><p>Ne morate nam vjerovati na riječ: Help &gt; Validation report ponavlja provjere na vašem računaru.</p>
     <p><a href="{{ '/validation-report.html' | relative_url }}">Pogledajte validacijski izvještaj</a></p></div>
   <div><h2>Šta nosite u svoj rad</h2><p>Izvještaj u Wordu u stilu APA 7 s tabelama koje možete uređivati, Excel datoteku s pravim brojevima, grafikone u 300 dpi i opis metoda.</p><p>Za svaku analizu možete snimiti i R ili Python skriptu koja daje isti rezultat bez Xmetrice, pa drugi mogu ponoviti vaš rad. Tekstovi izvještaja su na engleskom.</p></div>
 </div></section>
@@ -77,6 +78,11 @@ permalink: /bs/
   <div><h2>Instalacija</h2><ol><li>Preuzmite datoteku koja završava na <b>setup.exe</b> i pokrenite je.</li><li>Ako Windows prikaže „Windows protected your PC”, kliknite More info, pa Run anyway. Program još nije digitalno potpisan.</li><li>Pokrenite Xmetricu i kliknite Open example data da je isprobate.</li></ol>
     <a class="get" href="https://github.com/tihomirveselinovic/Xmetrica/releases/latest">Preuzmi za Windows</a></div>
   <div><h2>Koje podatke otvara</h2><p>CSV i tekstualne datoteke, Excel, SPSS (.sav) i Stata (.dta) datoteke, s oznakama i kodovima nedostajućih vrijednosti. Originalna datoteka se nikad ne mijenja.</p><p>Na macOS-u i Linuxu Xmetrica se pokreće iz izvornog koda; postupak je na <a href="{{ '/guide/01-installation.html' | relative_url }}">stranici o instalaciji</a>.</p></div>
+</div></section>
+<section class="wash"><div class="page">
+  <h2>Kako citirati</h2>
+  <p lang="en">Veselinović, T. (2026). <i>Xmetrica</i> (Version 1.1.0) [Computer software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.25615602">https://doi.org/10.5281/zenodo.25615602</a></p>
+  <p>Navedite verziju koju ste koristili. U programu je referenca spremna za kopiranje: Help &gt; How to cite.</p>
 </div></section>
 </main>
 <footer><div class="page">
