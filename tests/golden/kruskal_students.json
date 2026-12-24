@@ -1,0 +1,295 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "kruskal",
+ "title": "Kruskal-Wallis test",
+ "tables": [
+  {
+   "id": "descriptives",
+   "title": "Groups of Faculty",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "group",
+     "label": "Group",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "N",
+     "format": "int"
+    },
+    {
+     "key": "median",
+     "label": "Mdn",
+     "format": "f2"
+    },
+    {
+     "key": "mean_rank",
+     "label": "Mean rank",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "group": "Economics",
+     "code": 1,
+     "n": 44,
+     "median": 62.5,
+     "mean_rank": 56.477273
+    },
+    {
+     "variable": "",
+     "group": "Law",
+     "code": 2,
+     "n": 37,
+     "median": 63.0,
+     "mean_rank": 58.675676
+    },
+    {
+     "variable": "",
+     "group": "Engineering",
+     "code": 3,
+     "n": 36,
+     "median": 65.5,
+     "mean_rank": 62.416667
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "test",
+   "title": "Kruskal-Wallis test",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "h",
+     "label": "H",
+     "format": "f2"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "epsilon2",
+     "label": "epsilon2",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "name": "exam_score",
+     "groups": [
+      {
+       "code": 1,
+       "n": 44,
+       "median": 62.5,
+       "mean_rank": 56.477273
+      },
+      {
+       "code": 2,
+       "n": 37,
+       "median": 63.0,
+       "mean_rank": 58.675676
+      },
+      {
+       "code": 3,
+       "n": 36,
+       "median": 65.5,
+       "mean_rank": 62.416667
+      }
+     ],
+     "n": 117,
+     "k": 3,
+     "missing": 3,
+     "h": 0.61262016,
+     "df": 2,
+     "p": 0.73615832,
+     "epsilon2": 0.0052812082,
+     "dunn": [
+      {
+       "g1": 1,
+       "g2": 2,
+       "diff": 2.1984029,
+       "z": 0.29070368,
+       "p": 0.77127796,
+       "p_adj": 1.0
+      },
+      {
+       "g1": 1,
+       "g2": 3,
+       "diff": 5.9393939,
+       "z": 0.77953078,
+       "p": 0.43566711,
+       "p_adj": 1.0
+      },
+      {
+       "g1": 2,
+       "g2": 3,
+       "diff": 3.740991,
+       "z": 0.47134172,
+       "p": 0.63739673,
+       "p_adj": 1.0
+      }
+     ]
+    }
+   ],
+   "footnotes": [
+    "Chi-square approximation corrected for ties."
+   ]
+  },
+  {
+   "id": "dunn",
+   "title": "Post hoc comparisons: Dunn's test",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "pair",
+     "label": "Comparison",
+     "format": "text"
+    },
+    {
+     "key": "diff",
+     "label": "Mean rank diff.",
+     "format": "f2"
+    },
+    {
+     "key": "z",
+     "label": "z",
+     "format": "f2"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "p_adj",
+     "label": "p (Holm)",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "pair": "Law - Economics",
+     "g1": 1,
+     "g2": 2,
+     "diff": 2.1984029,
+     "z": 0.29070368,
+     "p": 0.77127796,
+     "p_adj": 1.0
+    },
+    {
+     "variable": "",
+     "pair": "Engineering - Economics",
+     "g1": 1,
+     "g2": 3,
+     "diff": 5.9393939,
+     "z": 0.77953078,
+     "p": 0.43566711,
+     "p_adj": 1.0
+    },
+    {
+     "variable": "",
+     "pair": "Engineering - Law",
+     "g1": 2,
+     "g2": 3,
+     "diff": 3.740991,
+     "z": 0.47134172,
+     "p": 0.63739673,
+     "p_adj": 1.0
+    }
+   ],
+   "footnotes": [
+    "Corrected for ties; p-values adjusted for all comparisons with Holm's method."
+   ]
+  }
+ ],
+ "interpretation": [
+  "Exam score (0-100): the groups of Faculty do not differ significantly, H(2) = 0.61, p = .736, epsilon2 = 0.005."
+ ],
+ "methods": "Exam score (0-100) was compared between the groups of Faculty (Economics, Law and Engineering) with the Kruskal-Wallis test, followed by Dunn's post hoc tests with Holm-adjusted p-values; the effect size is epsilon squared.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "tests": [
+   {
+    "name": "exam_score",
+    "groups": [
+     {
+      "code": 1,
+      "n": 44,
+      "median": 62.5,
+      "mean_rank": 56.47727272727273
+     },
+     {
+      "code": 2,
+      "n": 37,
+      "median": 63.0,
+      "mean_rank": 58.67567567567568
+     },
+     {
+      "code": 3,
+      "n": 36,
+      "median": 65.5,
+      "mean_rank": 62.416666666666664
+     }
+    ],
+    "n": 117,
+    "k": 3,
+    "missing": 3,
+    "h": 0.6126201555725029,
+    "df": 2,
+    "p": 0.7361583177207915,
+    "epsilon2": 0.00528120823769399,
+    "dunn": [
+     {
+      "g1": 1,
+      "g2": 2,
+      "diff": 2.1984029484029506,
+      "z": 0.29070367982432704,
+      "p": 0.7712779569994593,
+      "p_adj": 1.0
+     },
+     {
+      "g1": 1,
+      "g2": 3,
+      "diff": 5.939393939393938,
+      "z": 0.7795307783443194,
+      "p": 0.4356671142957298,
+      "p_adj": 1.0
+     },
+     {
+      "g1": 2,
+      "g2": 3,
+      "diff": 3.740990990990987,
+      "z": 0.4713417232352256,
+      "p": 0.637396725000703,
+      "p_adj": 1.0
+     }
+    ]
+   }
+  ]
+ }
+}

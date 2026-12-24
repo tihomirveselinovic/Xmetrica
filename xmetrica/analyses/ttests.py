@@ -64,6 +64,39 @@ class _TTestBase(AnalysisDef):
     def _name(self, n, ds):
         return ds.variable(n).label or n if n in ds else n
 
+    NONPARAMETRIC: tuple[str, str] | None = None     # (analysis id, title) of the rank-based alternative
+
+    def assumptions(self, spec, ds, raw=None):
+        checks = self._checks(spec, ds, raw)
+        return checks + self._alternative(spec, ds, checks, raw)
+
+    def nonparametric_spec(self, spec) -> dict | None:
+        """The same question asked with the rank-based test."""
+        if not self.NONPARAMETRIC:
+            return None
+        from . import get
+        alt = get(self.NONPARAMETRIC[0])
+        o = self.options(spec)
+        opts = {k: o[k] for k in ("groups", "alternative", "ci_level", "test_value") if k in o and k in alt.defaults}
+        return alt.new_spec(dict(spec["roles"]), opts)
+
+    def _alternative(self, spec, ds, checks, raw) -> list[Check]:
+        """Suggest the rank-based test when normality is doubtful in a small sample or an outcome is ordinal."""
+        if raw is None or not self.NONPARAMETRIC:
+            return []
+        names = [n for r in self.roles if r.name in ("outcomes", "variables", "first", "second")
+                 for n in spec["roles"].get(r.name, [])]
+        ordinal = [self._name(n, ds) for n in names if n in ds and ds.variable(n).measure == "ordinal"]
+        bad = [c for c in checks if c.title.startswith("Normality") and c.status == "warn"]
+        if not ordinal and not bad:
+            return []
+        why = ("the values are not normally distributed in a small sample" if bad else "")
+        if ordinal:
+            why += (" and " if why else "") + f"{_list(ordinal)} {'is' if len(ordinal) == 1 else 'are'} ordinal"
+        return [Check("Rank-based alternative", "info",
+                      f"Because {why}, the {self.NONPARAMETRIC[1]} may be the better choice: it compares ranks and "
+                      "does not assume normal distributions.", suggest=self.nonparametric_spec(spec))]
+
     def _normality_checks(self, cells, test_name: str) -> list[Check]:
         """cells: [(label, n, W, p)] -> checks with advice."""
         checks = []
@@ -81,13 +114,15 @@ class _TTestBase(AnalysisDef):
                          "is robust to this (central limit theorem).")
             else:
                 text += (f"The values are not normally distributed and the sample is small, so the {test_name} "
-                         "may be inaccurate. Consider the non-parametric alternative (coming in 0.7).")
+                         "may be inaccurate. A rank-based test is suggested below.")
             checks.append(Check(f"Normality: {label}", "ok" if ok or n >= SMALL_SAMPLE else "warn", text))
         return checks
 
 
 # ====================================================================== one sample
 class OneSampleTTest(_TTestBase):
+    NONPARAMETRIC = ("wilcoxon_one", "one-sample Wilcoxon signed-rank test")
+
     def __init__(self):
         super().__init__(
             id="ttest_one", title="One-sample t-test", question="compare", version=1, since="0.2",
@@ -128,7 +163,7 @@ class OneSampleTTest(_TTestBase):
             errors.append("Test value must be a number.")
         return errors
 
-    def assumptions(self, spec, ds, raw=None):
+    def _checks(self, spec, ds, raw=None):
         if raw is None:
             return [Check("Normality", "info", "Checked when the analysis is prepared.")]
         cells = [(self._name(t["name"], ds), t["n"], t.get("shapiro_w"), t.get("shapiro_p")) for t in raw["tests"]]
@@ -212,6 +247,8 @@ with pd.option_context("display.max_columns", None, "display.width", 200):
 
 # ====================================================================== independent samples
 class IndependentTTest(_TTestBase):
+    NONPARAMETRIC = ("mannwhitney", "Mann-Whitney U test")
+
     def __init__(self):
         super().__init__(
             id="ttest_independent", title="Independent-samples t-test", question="compare", version=1,
@@ -304,7 +341,7 @@ class IndependentTTest(_TTestBase):
             out.append(lab or _short(lv))
         return out
 
-    def assumptions(self, spec, ds, raw=None):
+    def _checks(self, spec, ds, raw=None):
         if raw is None:
             return [Check("Normality and variances", "info", "Checked when the analysis is prepared.")]
         labels = self.level_labels(spec, ds)
@@ -438,6 +475,8 @@ with pd.option_context("display.max_columns", None, "display.width", 250):
 
 # ====================================================================== paired samples
 class PairedTTest(_TTestBase):
+    NONPARAMETRIC = ("wilcoxon_paired", "Wilcoxon signed-rank test")
+
     def __init__(self):
         super().__init__(
             id="ttest_paired", title="Paired-samples t-test", question="compare", version=1, since="0.2",
@@ -490,7 +529,7 @@ class PairedTTest(_TTestBase):
                     cols.append(c)
         return cols
 
-    def assumptions(self, spec, ds, raw=None):
+    def _checks(self, spec, ds, raw=None):
         if raw is None:
             return [Check("Normality of the differences", "info", "Checked when the analysis is prepared.")]
         cells = [(f"{self._name(t['first'], ds)} - {self._name(t['second'], ds)}", t["n"], t.get("shapiro_w"),

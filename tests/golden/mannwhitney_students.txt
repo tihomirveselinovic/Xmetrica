@@ -1,0 +1,16 @@
+
+Mann-Whitney U test: Female vs Male
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Variable                      n (Female)  n (Male)  Mdn (Female)  Mdn (Male)  Mean rank (Female)  Mean rank (Male)       U     z     p    r  r (rank-biserial)  95% CI lower  95% CI upper
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Exam score (0-100)                    63        54         64.00       63.00               59.51             58.41  1733.0  0.18  .861  .02                .02          -.19           .23
+Satisfaction with the course          65        50          3.00        3.00               58.20             57.74  1638.0  0.08  .940  .01                .01          -.20           .22
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Note. U is the Mann-Whitney statistic of Female. Normal approximation corrected for ties, without a continuity correction. Rank-biserial r > 0: higher values in Female.
+
+In plain words:
+  - Exam score (0-100): no significant difference between Female (Mdn = 64.00) and Male (Mdn = 63.00), U = 1733.0, z = 0.18, p = .861, r = .02 (negligible), rank-biserial r = .02, 95% CI [-.19, .23].
+  - Satisfaction with the course: no significant difference between Female (Mdn = 3.00) and Male (Mdn = 3.00), U = 1638.0, z = 0.08, p = .940, r = .01 (negligible), rank-biserial r = .01, 95% CI [-.20, .22].
+
+Methods text:
+  Exam score (0-100) and Satisfaction with the course were compared between Female and Male with the Mann-Whitney U test (normal approximation with a correction for ties). Effect sizes are r = z / sqrt(N) and the rank-biserial correlation with a 95% confidence interval.

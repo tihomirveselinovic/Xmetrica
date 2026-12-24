@@ -1,0 +1,33 @@
+
+Groups of Faculty
+-----------------------------------------------------
+Variable                  Group   N    Mdn  Mean rank
+-----------------------------------------------------
+Exam score (0-100)    Economics  44  62.50      56.48
+                            Law  37  63.00      58.68
+                    Engineering  36  65.50      62.42
+-----------------------------------------------------
+
+Kruskal-Wallis test
+--------------------------------------------
+Variable               H  df     p  epsilon2
+--------------------------------------------
+Exam score (0-100)  0.61   2  .736     0.005
+--------------------------------------------
+Note. Chi-square approximation corrected for ties.
+
+Post hoc comparisons: Dunn's test
+----------------------------------------------------------------------------------
+Variable                         Comparison  Mean rank diff.     z     p  p (Holm)
+----------------------------------------------------------------------------------
+Exam score (0-100)          Law - Economics             2.20  0.29  .771     1.000
+                    Engineering - Economics             5.94  0.78  .436     1.000
+                          Engineering - Law             3.74  0.47  .637     1.000
+----------------------------------------------------------------------------------
+Note. Corrected for ties; p-values adjusted for all comparisons with Holm's method.
+
+In plain words:
+  - Exam score (0-100): the groups of Faculty do not differ significantly, H(2) = 0.61, p = .736, epsilon2 = 0.005.
+
+Methods text:
+  Exam score (0-100) was compared between the groups of Faculty (Economics, Law and Engineering) with the Kruskal-Wallis test, followed by Dunn's post hoc tests with Holm-adjusted p-values; the effect size is epsilon squared.

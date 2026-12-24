@@ -1,0 +1,177 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "mannwhitney",
+ "title": "Mann-Whitney U test",
+ "tables": [
+  {
+   "id": "test",
+   "title": "Mann-Whitney U test: Female vs Male",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "n1",
+     "label": "n (Female)",
+     "format": "int"
+    },
+    {
+     "key": "n2",
+     "label": "n (Male)",
+     "format": "int"
+    },
+    {
+     "key": "median1",
+     "label": "Mdn (Female)",
+     "format": "f2"
+    },
+    {
+     "key": "median2",
+     "label": "Mdn (Male)",
+     "format": "f2"
+    },
+    {
+     "key": "mean_rank1",
+     "label": "Mean rank (Female)",
+     "format": "f2"
+    },
+    {
+     "key": "mean_rank2",
+     "label": "Mean rank (Male)",
+     "format": "f2"
+    },
+    {
+     "key": "u",
+     "label": "U",
+     "format": "f1"
+    },
+    {
+     "key": "z",
+     "label": "z",
+     "format": "f2"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "r",
+     "label": "r",
+     "format": "r"
+    },
+    {
+     "key": "rank_biserial",
+     "label": "r (rank-biserial)",
+     "format": "r"
+    },
+    {
+     "key": "rb_ci_low",
+     "label": "95% CI lower",
+     "format": "r"
+    },
+    {
+     "key": "rb_ci_high",
+     "label": "95% CI upper",
+     "format": "r"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Exam score (0-100)",
+     "name": "exam_score",
+     "n1": 63,
+     "n2": 54,
+     "missing": 3,
+     "median1": 64.0,
+     "median2": 63.0,
+     "mean_rank1": 59.507937,
+     "mean_rank2": 58.407407,
+     "sum_rank1": 3749.0,
+     "u": 1733.0,
+     "u2": 1669.0,
+     "rank_biserial": 0.018812463,
+     "z": 0.17503879,
+     "p": 0.86104916,
+     "r": 0.016182342,
+     "rb_ci_low": -0.18960969,
+     "rb_ci_high": 0.22561235
+    },
+    {
+     "variable": "Satisfaction with the course",
+     "name": "satisfaction",
+     "n1": 65,
+     "n2": 50,
+     "missing": 5,
+     "median1": 3.0,
+     "median2": 3.0,
+     "mean_rank1": 58.2,
+     "mean_rank2": 57.74,
+     "sum_rank1": 3783.0,
+     "u": 1638.0,
+     "u2": 1612.0,
+     "rank_biserial": 0.008,
+     "z": 0.075529927,
+     "p": 0.93979309,
+     "r": 0.007043202,
+     "rb_ci_low": -0.20292723,
+     "rb_ci_high": 0.21821773
+    }
+   ],
+   "footnotes": [
+    "U is the Mann-Whitney statistic of Female. Normal approximation corrected for ties, without a continuity correction. Rank-biserial r > 0: higher values in Female."
+   ]
+  }
+ ],
+ "interpretation": [
+  "Exam score (0-100): no significant difference between Female (Mdn = 64.00) and Male (Mdn = 63.00), U = 1733.0, z = 0.18, p = .861, r = .02 (negligible), rank-biserial r = .02, 95% CI [-.19, .23].",
+  "Satisfaction with the course: no significant difference between Female (Mdn = 3.00) and Male (Mdn = 3.00), U = 1638.0, z = 0.08, p = .940, r = .01 (negligible), rank-biserial r = .01, 95% CI [-.20, .22]."
+ ],
+ "methods": "Exam score (0-100) and Satisfaction with the course were compared between Female and Male with the Mann-Whitney U test (normal approximation with a correction for ties). Effect sizes are r = z / sqrt(N) and the rank-biserial correlation with a 95% confidence interval.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "tests": [
+   {
+    "name": "exam_score",
+    "n1": 63,
+    "n2": 54,
+    "missing": 3,
+    "median1": 64.0,
+    "median2": 63.0,
+    "mean_rank1": 59.507936507936506,
+    "mean_rank2": 58.407407407407405,
+    "sum_rank1": 3749.0,
+    "u": 1733.0,
+    "u2": 1669.0,
+    "rank_biserial": 0.018812463256907774,
+    "z": 0.17503878703260412,
+    "p": 0.861049156388624,
+    "r": 0.016182341585668596,
+    "rb_ci_low": -0.18960969154257934,
+    "rb_ci_high": 0.22561234648020612
+   },
+   {
+    "name": "satisfaction",
+    "n1": 65,
+    "n2": 50,
+    "missing": 5,
+    "median1": 3.0,
+    "median2": 3.0,
+    "mean_rank1": 58.2,
+    "mean_rank2": 57.74,
+    "sum_rank1": 3783.0,
+    "u": 1638.0,
+    "u2": 1612.0,
+    "rank_biserial": 0.008000000000000007,
+    "z": 0.07552992701225779,
+    "p": 0.9397930872233667,
+    "r": 0.007043202010497035,
+    "rb_ci_low": -0.20292723004867036,
+    "rb_ci_high": 0.2182177343303937
+   }
+  ]
+ }
+}
