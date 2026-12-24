@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
 from .. import analyses
 from ..data import Dataset
 from .compare import group_values
-from .widgets import show_problem, spec_problem
+from .widgets import ds_state, show_problem, spec_problem
 
 MAX_BLOCKS = 6
 
@@ -65,9 +65,10 @@ class PredictPanel(QWidget):
 
     # ---- data
     def set_dataset(self, ds: Dataset | None):
-        if ds is self.ds and self.outcome.count():
+        state = ds_state(ds)
+        if state == getattr(self, "_state", None) and self.outcome.count():
             return
-        self.ds = ds
+        self.ds, self._state = ds, state
         self._fill()
 
     def _fill(self):

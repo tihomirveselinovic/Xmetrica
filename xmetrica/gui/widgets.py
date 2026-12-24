@@ -282,3 +282,9 @@ def spec_problem(spec: dict | None, ds: Dataset) -> str:
 
 def show_problem(label, text: str) -> None:
     label.setText(f"<span style='color:#b3261e'>{html.escape(text)}</span>".replace("\n", "<br>"))
+
+
+def ds_state(ds):
+    """Changes when other data are opened and when a variable is described differently (level, label, codes), so
+    that the panels of step 3 know when to fill their lists again."""
+    return None if ds is None else (id(ds), tuple(repr(v.to_dict()) for v in ds.variables))

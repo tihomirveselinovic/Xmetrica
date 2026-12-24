@@ -6,13 +6,44 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QDoubleSpinBox, QHBoxLayout, QLabel, QVBoxLayout,
                                QWidget)
 
 from .. import analyses
 from ..data import Dataset
 from .relate import _refill, category_list, checked
-from .widgets import show_problem, spec_problem
+from .widgets import ds_state, show_problem, spec_problem
+
+
+MAX_ANSWERS = 11              # a 0-10 answer scale
+
+
+def item_order(ds: Dataset, v) -> int:
+    """Where a variable goes in the list of possible items: 0 = looks like answers to an item (whole numbers, 3 to
+    11 different ones; read from a CSV file they are guessed as nominal), 1 = other numbers, 2 = labelled
+    categories, 3 = unlikely (a case number, two categories): shown last and greyed."""
+    x = ds.numeric_column(v.name).dropna()
+    whole = len(x) > 0 and bool((x % 1 == 0).all())
+    n = x.nunique()
+    if v.measure != "ordinal" and whole and n == len(x) and n > MAX_ANSWERS and (
+            x.is_monotonic_increasing or x.is_monotonic_decreasing):
+        return 3                                            # 1, 2, 3, ...: numbers of the cases
+    if whole and 3 <= n <= MAX_ANSWERS:
+        return 2 if v.measure == "nominal" and v.value_labels else 0
+    return 3 if v.measure == "nominal" else 1
+
+
+def item_list(ds: Dataset):
+    """All numeric variables, the ones that look like items first."""
+    order = {v.name: item_order(ds, v) for v in ds.variables if v.type == "numeric"}
+    lw = category_list(ds, ("nominal", "ordinal", "scale"), numeric_only=True)
+    items = [lw.takeItem(0) for _ in range(lw.count())]
+    for it in sorted(items, key=lambda it: order[it.data(Qt.UserRole)]):
+        if order[it.data(Qt.UserRole)] == 3:
+            it.setForeground(QColor("#9a9da3"))
+        lw.addItem(it)
+    return lw
 
 
 class ScalePanel(QWidget):
@@ -41,11 +72,12 @@ class ScalePanel(QWidget):
         lay.addLayout(row)
 
     def set_dataset(self, ds: Dataset | None):
-        if ds is self.ds and self.items.count():
+        state = ds_state(ds)
+        if state == getattr(self, "_state", None) and self.items.count():
             return
         old = set(checked(self.items))
-        self.ds = ds
-        _refill(self.items, category_list(ds, ("ordinal", "scale"), numeric_only=True))
+        self.ds, self._state = ds, state
+        _refill(self.items, item_list(ds) if ds is not None else category_list(None))
         for i in range(self.items.count()):
             it = self.items.item(i)
             if it.data(Qt.UserRole) in old:

@@ -30,6 +30,14 @@ def table(tid: str, title: str, columns: list[tuple[str, str, str]], rows: list[
             "rows": rows, "footnotes": list(footnotes or [])}
 
 
+def data_line(d: dict | None) -> str:
+    """'survey.csv, 120 cases' for result["data"] (which data a result was computed from)."""
+    if not d:
+        return ""
+    of = f" of {d['n_total']}" if d.get("filters") else ""
+    return f"{d['file']}, {d['n_cases']}{of} cases"
+
+
 # ---------------------------------------------------------------- formatting
 def fmt_value(v, fmt: str) -> str:
     if v is None or (isinstance(v, float) and math.isnan(v)):
@@ -65,6 +73,8 @@ def render_text(result: dict) -> str:
     eng = result.get("engine", {})
     if eng:
         out.append(f"Engine: {eng.get('label', eng.get('name', ''))}")
+    if result.get("data"):
+        out.append(f"Data: {data_line(result['data'])}")
     out.append("")
     for tab in result["tables"]:
         head, body = _cells(tab)
@@ -116,7 +126,8 @@ def render_html(result: dict, *, full_page: bool = True, charts: list | None = N
     parts = [f"<h2>{e(result['title'])}</h2>"]
     eng = result.get("engine", {})
     if eng:
-        parts.append(f"<div class='engine'>Computed with {e(eng.get('label', eng.get('name', '')))}</div>")
+        data = f". Data: {data_line(result['data'])}" if result.get("data") else ""
+        parts.append(f"<div class='engine'>Computed with {e(eng.get('label', eng.get('name', '')) + data)}</div>")
     for tab in result["tables"]:
         head, body = _cells(tab)
         rows = ["<tr>" + "".join(f"<th class='{'first' if i == 0 else ''}'>{e(h)}</th>"

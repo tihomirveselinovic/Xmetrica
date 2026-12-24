@@ -290,7 +290,10 @@ def run_gui_selftest() -> tuple[bool, str]:
             g_ok &= write_pdf(os.path.join(tmp, "guide.pdf")) > 10
         lines.append(f"user guide and PDF manual: {'ok' if g_ok else 'FAILED'}")
         ok &= g_ok
-        # reports: Word with figures, Excel
+        # reports: Word with figures, Excel (the data were changed above, so the plan is computed again first)
+        stale = sum(1 for i in w.session.plan if not w.session.is_current(i))
+        w.session.run_all()
+        ok &= stale > 0
         with tempfile.TemporaryDirectory() as tmp:
             from .chartimg import png_bytes
             n = w.session.report_docx(os.path.join(tmp, "r.docx"), png=png_bytes)

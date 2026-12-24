@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDia
 
 from .. import analyses
 from ..data import Dataset
-from .widgets import show_problem, spec_problem
+from .widgets import ds_state, show_problem, spec_problem
 
 CATEGORICAL = ("nominal", "ordinal")
 KINDS = [("correlation", "Numeric or ordinal variables", "correlation, e.g. study hours and exam score"),
@@ -164,9 +164,10 @@ class RelatePanel(QWidget):
     _filling = False
 
     def set_dataset(self, ds: Dataset | None):
-        if ds is self.ds and self.col.count():
+        state = ds_state(ds)
+        if state == getattr(self, "_state", None) and self.col.count():
             return
-        self.ds = ds
+        self.ds, self._state = ds, state
         self._fill()
 
     def _fill(self):
