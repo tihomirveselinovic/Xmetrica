@@ -62,7 +62,7 @@ class Descriptives(AnalysisDef):
             if n in ds and ds.variable(n).measure == "nominal":
                 checks.append(Check(f"{n} is nominal", "warn",
                                     "A mean of category codes usually has no meaning. "
-                                    "Use frequencies for nominal variables (coming in 0.2)."))
+                                    "Use frequencies for nominal variables."))
         return checks
 
     # ------------------------------------------------------------------ result

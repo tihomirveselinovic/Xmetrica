@@ -688,6 +688,9 @@ def _ols_block(y, X, cols, level, robust):
     q = stats.t.ppf(0.5 + level / 2, n - p)
     sy = y.std(ddof=1)
     coefs = []
+    if robust and (fit.get_influence().hat_matrix_diag > 1 - 1e-10).any():
+        raise ValueError("HC3 standard errors cannot be computed: a case is fitted exactly (for example,"
+                         " it is alone in its category); merge the category or turn HC3 off")
     hc3 = fit.HC3_se if robust else None
     for j, name in enumerate(["(Intercept)"] + cols):
         b, se = float(fit.params[j]), float(fit.bse[j])
@@ -749,12 +752,18 @@ def _regression(frame, options, roles):
     cooks = np.asarray(infl.cooks_distance[0], float)
     std = np.asarray(infl.resid_studentized_internal, float)
     lev = np.asarray(infl.hat_matrix_diag, float)
+    # a case with leverage 1 is fitted exactly: its standardized residual and Cook's distance are 0/0
+    exact = lev > 1 - 1e-10
+    std, cooks = np.where(exact, np.nan, std), np.where(exact, np.nan, cooks)
+    lev = np.where(exact, 1.0, lev)
     sw, sp = _shapiro(resid)
     lm, lmp, _, _ = het_breuschpagan(resid, X, robust=True)
     out["diagnostics"] = {k: clean(v) for k, v in {
         "shapiro_w": sw, "shapiro_p": sp, "bp_lm": lm, "bp_df": X.shape[1] - 1, "bp_p": lmp,
-        "dw": durbin_watson(resid), "cooks_max": cooks.max(), "n_cooks_large": int((cooks > 4 / n).sum()),
+        "dw": durbin_watson(resid), "cooks_max": np.nan if exact.all() else np.nanmax(cooks), "n_cooks_large": int((cooks > 4 / n).sum()),
         "n_std_resid_large": int((np.abs(std) > 3).sum()), "leverage_max": lev.max()}.items()}
+    if exact.any():
+        out["diagnostics"]["n_exact"] = int(exact.sum())
     out["cases"] = {"fitted": [clean(v) for v in fit.fittedvalues], "resid": [clean(v) for v in resid],
                     "std_resid": [clean(v) for v in std], "cooks": [clean(v) for v in cooks],
                     "leverage": [clean(v) for v in lev]}
