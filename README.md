@@ -6,10 +6,11 @@ Free statistics program for students and researchers, for the everyday analyses 
 a research paper. Every analysis can run in **R** or in **Python**: you choose the engine, and the
 two engines check each other.
 
-> Version 0.6 (development): descriptive statistics, frequencies, t-tests, one-way ANOVA with
+> Version 0.7 (development): descriptive statistics, frequencies, t-tests, one-way ANOVA with
 > post hoc tests, cross tables with the chi-square test, Fisher's exact test and Cramér's V, Pearson
 > and Spearman correlations, linear regression with blocks of predictors, dummy variables and robust
-> standard errors, and binary logistic regression with odds ratios. Results come with charts and are
+> standard errors, binary logistic regression with odds ratios, and the rank-based tests (Mann-Whitney U, Wilcoxon
+> signed-rank, Kruskal-Wallis with Dunn's test, Friedman). Results come with charts and are
 > exported as a Word report in APA 7 style (editable tables, figures) or an Excel workbook. Data can
 > be recoded, computed, scored and filtered; the steps are kept in the project and repeated by the
 > scripts, the data file is never changed. More analyses follow version by version (see below).
@@ -70,7 +71,7 @@ tested. See [VALIDATION.md](VALIDATION.md) and the table of analyses in
 | 0.4 | Linear regression (blocks, VIF, diagnostics, robust standard errors), charts (done) |
 | 0.5 | Word and Excel export (APA tables), data transformations (done) |
 | 0.6 | Logistic regression (done) |
-| 0.7 | Non-parametric tests |
+| 0.7 | Non-parametric tests (done) |
 | 1.0 | Stable package, manual, published validation |
 
 ## Installation

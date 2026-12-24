@@ -12,6 +12,11 @@ Written by `python -m xmetrica.catalog` from the definitions in the program; do 
 | Independent-samples t-test | Compare groups | yes | yes | yes | 0.2 |
 | Paired-samples t-test | Compare groups | yes | yes | yes | 0.2 |
 | One-way ANOVA | Compare groups | yes | yes | yes | 0.3 |
+| Mann-Whitney U test | Compare groups | yes | yes | yes | 0.7 |
+| Wilcoxon signed-rank test | Compare groups | yes | yes | yes | 0.7 |
+| One-sample Wilcoxon signed-rank test | Compare groups | yes | yes | yes | 0.7 |
+| Kruskal-Wallis test | Compare groups | yes | yes | yes | 0.7 |
+| Friedman test | Compare groups | yes | yes | yes | 0.7 |
 | Cross table and chi-square test | Relationship | yes | yes | yes | 0.2 |
 | Correlations | Relationship | yes | yes | yes | 0.3 |
 | Linear regression | Predict an outcome | yes | yes | yes | 0.4 |
@@ -278,6 +283,245 @@ Compares the means of two or more independent groups (e.g. three faculties).
 **Missing values:** Cases with a missing outcome or group are left out, outcome by outcome.
 
 **Specification:** roles `outcomes` (Outcome variables), `group` (Grouping variable); options `groups` = None, `ci_level` = 0.95.
+
+## Mann-Whitney U test (`mannwhitney`)
+
+Compares two independent groups when the outcome is ordinal or not normally distributed (the rank-based alternative to the independent-samples t-test).
+
+**Hypotheses**
+
+- H0: values in one group are not systematically higher than in the other.
+- H1: one group tends to have higher values (two-sided), or group 1 higher / lower (one-sided).
+
+**Assumptions**
+
+- Independent observations (design, not checked).
+- An ordinal or numeric outcome; no normal distribution is needed. To compare medians the distributions should have a similar shape; otherwise the test compares the distributions (which group tends to have higher values).
+
+**Reported**
+
+- n, median and mean rank per group
+- U, z, p
+- r = z / sqrt(N)
+- rank-biserial correlation with CI
+
+**Interpretation**
+
+- Significant when p < .05 (normal or chi-square approximation, corrected for ties, without a continuity correction).
+- r and the rank-biserial correlation: < .10 negligible, < .30 small, < .50 medium, otherwise large.
+
+**Validation**
+
+- Hollander & Wolfe's example (R's wilcox.test help page): published U
+- R's wilcox.test and SciPy's mannwhitneyu (normal approximation) reproduce z and p
+- R = Python on ties, missing values, text groups, one-sided tests
+
+**References**
+
+- Mann, H. B., & Whitney, D. R. (1947). Annals of Mathematical Statistics, 18, 50-60.
+- Wilcoxon, F. (1945). Biometrics Bulletin, 1, 80-83.
+- Kerby, D. S. (2014). The simple difference formula. Comprehensive Psychology, 3.
+- Hollander, M., Wolfe, D. A., & Chicken, E. (2014). Nonparametric statistical methods (3rd ed.).
+
+**Effect size:** r = z / sqrt(N) and the rank-biserial correlation (the difference between the share of pairs in which group 1 is higher and the share in which it is lower).
+
+**Intervals:** Confidence level 95% by default (option ci_level) for the rank-biserial correlation.
+
+**Missing values:** Cases with a missing value in the variables of a test are left out, test by test.
+
+**Specification:** roles `outcomes` (Outcome variables), `group` (Grouping variable); options `groups` = None, `alternative` = 'two-sided', `ci_level` = 0.95.
+
+## Wilcoxon signed-rank test (`wilcoxon_paired`)
+
+Compares two measurements of the same cases (e.g. before and after) when the differences are not normally distributed or the values are ordinal (the rank-based alternative to the paired t-test).
+
+**Hypotheses**
+
+- H0: positive and negative differences are equally likely and equally large.
+- H1: one measurement tends to be higher (two-sided), or the first higher / lower (one-sided).
+
+**Assumptions**
+
+- Independent observations (design, not checked).
+- An ordinal or numeric outcome; no normal distribution is needed. To compare medians the distributions should have a similar shape; otherwise the test compares the distributions (which group tends to have higher values).
+
+**Reported**
+
+- n, medians, median of the differences
+- W+ (sum of positive ranks), W-, z, p
+- r = z / sqrt(n)
+- rank-biserial correlation with CI
+
+**Interpretation**
+
+- Significant when p < .05 (normal or chi-square approximation, corrected for ties, without a continuity correction).
+- r and the rank-biserial correlation: < .10 negligible, < .30 small, < .50 medium, otherwise large.
+
+**Validation**
+
+- Hollander & Wolfe's example (R's wilcox.test help page): published V = W+
+- R's wilcox.test and SciPy's wilcoxon (normal approximation) reproduce z and p
+- R = Python on ties, zero differences, missing values, one-sided tests
+
+**References**
+
+- Mann, H. B., & Whitney, D. R. (1947). Annals of Mathematical Statistics, 18, 50-60.
+- Wilcoxon, F. (1945). Biometrics Bulletin, 1, 80-83.
+- Kerby, D. S. (2014). The simple difference formula. Comprehensive Psychology, 3.
+- Hollander, M., Wolfe, D. A., & Chicken, E. (2014). Nonparametric statistical methods (3rd ed.).
+
+**Effect size:** r = z / sqrt(n) (n = pairs with a non-zero difference) and the matched-pairs rank-biserial correlation (W+ - W-) / (W+ + W-).
+
+**Intervals:** Confidence level 95% by default (option ci_level) for the rank-biserial correlation.
+
+**Missing values:** Cases with a missing value in the variables of a test are left out, test by test.
+
+**Specification:** roles `first` (First measurement), `second` (Second measurement); options `alternative` = 'two-sided', `ci_level` = 0.95.
+
+## One-sample Wilcoxon signed-rank test (`wilcoxon_one`)
+
+Tests whether the values of a variable tend to lie above or below a given value (the rank-based alternative to the one-sample t-test).
+
+**Hypotheses**
+
+- H0: values above and below the test value are equally likely and equally far.
+- H1: the values tend to lie above or below it (two-sided), or above / below (one-sided).
+
+**Assumptions**
+
+- Independent observations (design, not checked).
+- An ordinal or numeric outcome; no normal distribution is needed. To compare medians the distributions should have a similar shape; otherwise the test compares the distributions (which group tends to have higher values).
+
+**Reported**
+
+- n, median
+- W+, z, p
+- r = z / sqrt(n)
+- rank-biserial correlation with CI
+
+**Interpretation**
+
+- Significant when p < .05 (normal or chi-square approximation, corrected for ties, without a continuity correction).
+- r and the rank-biserial correlation: < .10 negligible, < .30 small, < .50 medium, otherwise large.
+
+**Validation**
+
+- equals the paired test of the values against a constant
+- R's wilcox.test and SciPy's wilcoxon
+- R = Python on ties, values equal to the test value, missing values
+
+**References**
+
+- Mann, H. B., & Whitney, D. R. (1947). Annals of Mathematical Statistics, 18, 50-60.
+- Wilcoxon, F. (1945). Biometrics Bulletin, 1, 80-83.
+- Kerby, D. S. (2014). The simple difference formula. Comprehensive Psychology, 3.
+- Hollander, M., Wolfe, D. A., & Chicken, E. (2014). Nonparametric statistical methods (3rd ed.).
+
+**Effect size:** r = z / sqrt(n) (n = values different from the test value) and the matched-pairs rank-biserial correlation.
+
+**Intervals:** Confidence level 95% by default (option ci_level) for the rank-biserial correlation.
+
+**Missing values:** Cases with a missing value in the variables of a test are left out, test by test.
+
+**Specification:** roles `variables` (Test variables); options `test_value` = 0.0, `alternative` = 'two-sided', `ci_level` = 0.95.
+
+## Kruskal-Wallis test (`kruskal`)
+
+Compares two or more independent groups when the outcome is ordinal or not normally distributed (the rank-based alternative to the one-way ANOVA).
+
+**Hypotheses**
+
+- H0: the groups do not differ in their distributions.
+- H1: at least one group tends to have higher or lower values.
+
+**Assumptions**
+
+- Independent observations (design, not checked).
+- An ordinal or numeric outcome; no normal distribution is needed. To compare medians the distributions should have a similar shape; otherwise the test compares the distributions (which group tends to have higher values).
+
+**Reported**
+
+- n, median and mean rank per group
+- H, df, p
+- epsilon squared
+- post hoc: Dunn's test with Holm-adjusted p-values
+
+**Interpretation**
+
+- Significant when p < .05 (normal or chi-square approximation, corrected for ties, without a continuity correction).
+- r and the rank-biserial correlation: < .10 negligible, < .30 small, < .50 medium, otherwise large.
+
+**Validation**
+
+- Hollander & Wolfe's example (R's kruskal.test help page): published H = 0.7714
+- R's kruskal.test and SciPy's kruskal reproduce H and p
+- Dunn's test recomputed from its formula
+- R = Python on ties, text groups, chosen groups, a group with one case
+
+**References**
+
+- Mann, H. B., & Whitney, D. R. (1947). Annals of Mathematical Statistics, 18, 50-60.
+- Wilcoxon, F. (1945). Biometrics Bulletin, 1, 80-83.
+- Kerby, D. S. (2014). The simple difference formula. Comprehensive Psychology, 3.
+- Hollander, M., Wolfe, D. A., & Chicken, E. (2014). Nonparametric statistical methods (3rd ed.).
+- Kruskal, W. H., & Wallis, W. A. (1952). JASA, 47, 583-621.
+- Dunn, O. J. (1964). Technometrics, 6, 241-252.
+- Tomczak, M., & Tomczak, E. (2014). Trends in Sport Sciences, 1(21), 19-25.
+
+**Effect size:** Epsilon squared = H (N + 1) / (N^2 - 1).
+
+**Intervals:** Confidence level 95% by default (option ci_level) for the rank-biserial correlation.
+
+**Missing values:** Cases with a missing value in the variables of a test are left out, test by test.
+
+**Specification:** roles `outcomes` (Outcome variables), `group` (Grouping variable); options `groups` = None.
+
+## Friedman test (`friedman`)
+
+Compares three or more measurements of the same cases when the values are ordinal or not normally distributed (the rank-based alternative to the repeated-measures ANOVA).
+
+**Hypotheses**
+
+- H0: the measurements do not differ (within each case every order of values is equally likely).
+- H1: at least one measurement tends to be higher or lower.
+
+**Assumptions**
+
+- Independent observations (design, not checked).
+- An ordinal or numeric outcome; no normal distribution is needed. To compare medians the distributions should have a similar shape; otherwise the test compares the distributions (which group tends to have higher values).
+
+**Reported**
+
+- n, median and mean rank of each measurement
+- chi-square, df, p
+- Kendall's W
+
+**Interpretation**
+
+- Significant when p < .05 (normal or chi-square approximation, corrected for ties, without a continuity correction).
+- r and the rank-biserial correlation: < .10 negligible, < .30 small, < .50 medium, otherwise large.
+
+**Validation**
+
+- Hollander & Wolfe's rounding times (R's friedman.test help page): published chi-square 11.143
+- R's friedman.test and SciPy's friedmanchisquare reproduce chi-square and p
+- R = Python on ties within cases and missing values
+
+**References**
+
+- Mann, H. B., & Whitney, D. R. (1947). Annals of Mathematical Statistics, 18, 50-60.
+- Wilcoxon, F. (1945). Biometrics Bulletin, 1, 80-83.
+- Kerby, D. S. (2014). The simple difference formula. Comprehensive Psychology, 3.
+- Hollander, M., Wolfe, D. A., & Chicken, E. (2014). Nonparametric statistical methods (3rd ed.).
+- Friedman, M. (1937). JASA, 32, 675-701.
+
+**Effect size:** Kendall's W = chi-square / (n (k - 1)) (0 = no agreement in the order, 1 = complete).
+
+**Intervals:** Confidence level 95% by default (option ci_level) for the rank-biserial correlation.
+
+**Missing values:** Cases with a missing value in the variables of a test are left out, test by test.
+
+**Specification:** roles `measures` (Repeated measurements); options none.
 
 ## Cross table and chi-square test (`crosstab`)
 

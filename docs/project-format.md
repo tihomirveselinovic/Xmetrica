@@ -173,6 +173,21 @@ A UTF-8 JSON file.
 | `cutoff` | predicted probability from which a case is classified as the event | `0.5` |
 | `ci_level` | between 0.5 and 1 | `0.95` |
 
+### mannwhitney, wilcoxon_paired, wilcoxon_one, kruskal, friedman (version 1)
+
+The rank-based tests use the roles of the t-tests and the one-way ANOVA they replace.
+
+| Analysis | Roles | Options (defaults) |
+|---|---|---|
+| `mannwhitney` | `outcomes` (one or more), `group` (one) | `groups` (`null`: the two values present), `alternative` (`"two-sided"`), `ci_level` (`0.95`) |
+| `wilcoxon_paired` | `first`, `second` (lists of the same length, paired in order) | `alternative`, `ci_level` |
+| `wilcoxon_one` | `variables` (one or more) | `test_value` (`0`), `alternative`, `ci_level` |
+| `kruskal` | `outcomes`, `group` | `groups` (`null`: all values present) |
+| `friedman` | `measures` (three or more) | none |
+
+`alternative` is `"two-sided"`, `"greater"` or `"less"` (the first group, or the first measurement, is
+greater / smaller). `ci_level` is the level of the interval of the rank-biserial correlation.
+
 ## Transformations (`data.steps`)
 
 Since 0.5 the `data` object can hold `steps`: transformations applied in order each time the data

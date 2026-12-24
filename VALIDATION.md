@@ -147,3 +147,20 @@ Both engines iterate until the deviance changes by less than 1e-12 (relative), s
 are those at the converged estimates. R's `glm` with its default tolerance stops one iteration earlier;
 on the Challenger data its standard error of the intercept is 7.3786301 instead of 7.3786364. The
 scripts therefore set the tolerance as well.
+
+## Rank-based (non-parametric) tests (0.7)
+
+All p-values use the normal (chi-square) approximation, corrected for ties and without a continuity
+correction, as `wilcox.test(exact = FALSE, correct = FALSE)`, `kruskal.test` and `friedman.test` in R.
+
+| Check | Result |
+|---|---|
+| Mann-Whitney U on Hollander & Wolfe's example (R's `wilcox.test` help page): U = 35, p = .22067136192 | both engines, agreement to 1e-10 |
+| Wilcoxon signed-rank (paired), Hollander & Wolfe's depression data: V = W+ = 40, p = .0381517101734 | both engines, agreement to 1e-12 |
+| Kruskal-Wallis, Hollander & Wolfe's example (R's `kruskal.test` help page): H = 0.7714, df = 2 | agreement to 1e-12 |
+| Friedman, the rounding-times data (R's `friedman.test` help page, 22 x 3): chi-square = 11.143, p = .003805 | agreement to 1e-10 |
+| Tie-corrected z, r = z / sqrt(N), the rank-biserial correlation and its interval (Fisher z with the standard errors of `effectsize::rank_biserial`), epsilon squared, Kendall's W, Dunn's z with Holm-adjusted p recomputed from their definitions | agreement to 1e-12 |
+| The one-sample Wilcoxon test equals the paired test against a constant column | agreement to 1e-12 |
+| R (base R) = Python (NumPy/SciPy): many ties, zero differences, missing values, text groups, chosen groups in a chosen order, one-sided tests, 90% level | agreement to 1e-8 |
+| Scripts with R's `wilcox.test`, `kruskal.test`, `friedman.test` and SciPy's `mannwhitneyu`, `wilcoxon`, `kruskal`, `friedmanchisquare` reproduce the statistics and p-values | agreement to 1e-9 |
+| A rank-based test is suggested in "Check assumptions" for an ordinal outcome or for a small sample that is clearly not normal, and the suggested analysis keeps the variables and the one-sided hypothesis | as expected |
