@@ -30,3 +30,9 @@ def examples_dir() -> str:
     if base:
         return os.path.join(base, "examples")
     return os.path.join(app_base_dir(), "examples")
+
+
+def docs_dir() -> str:
+    """The documentation (docs/, with the user guide in docs/guide); VALIDATION.md is next to it."""
+    base = getattr(sys, "_MEIPASS", None)
+    return os.path.join(base or app_base_dir(), "docs")

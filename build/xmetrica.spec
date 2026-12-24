@@ -14,6 +14,8 @@ a = Analysis(
         (os.path.join(root, "xmetrica", "resources"), "xmetrica/resources"),
         (os.path.join(root, "examples"), "examples"),
         (os.path.join(root, "LICENSE"), "."),
+        (os.path.join(root, "docs"), "docs"),                 # user guide (Help > User guide, PDF)
+        (os.path.join(root, "VALIDATION.md"), "."),
     ],
     hiddenimports=collect_submodules("pyreadstat") + ["openpyxl", "scipy.stats", "statsmodels.api",
                                                       "statsmodels.stats.diagnostic", "statsmodels.stats.stattools",
