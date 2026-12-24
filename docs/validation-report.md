@@ -1,0 +1,227 @@
+# Xmetrica validation report
+
+Xmetrica 1.0.0rc1, made on 2026-12-24 06:21 on Linux 6.18.44-fc-v5705 (x86_64).
+
+**All checks passed**: 73 checks.
+
+Engines: R version 4.3.3 (2024-02-29); Python 3.13.18 (NumPy 2.1.3, SciPy 1.18.1, statsmodels 0.15.0).
+
+This report was computed by the program itself and can be repeated on any computer with **Help > Validation report** or `python -m xmetrica.validation`. A published value agrees when the result rounded to the published digits equals it; for certified data sets (NIST) the number of correct significant digits is given. The full test suite goes further (exact and high-precision computations, edge cases, the generated R and Python scripts); it is described in VALIDATION.md in the source code and runs on Windows and Linux for every change.
+
+## 1. Published and certified reference values
+
+### Descriptive statistics
+
+#### NIST StRD NumAcc1
+
+Source: NIST Statistical Reference Datasets, univariate summary statistics (certified values).
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| mean | 10000002.0 | 10000002 (15.0 digits) | 10000002 (15.0 digits) | agrees (at least 9 correct digits) |
+| SD | 1.0 | 1 (15.0 digits) | 1 (15.0 digits) | agrees (at least 9 correct digits) |
+
+#### NIST StRD NumAcc2
+
+Source: NIST Statistical Reference Datasets, univariate summary statistics (certified values).
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| mean | 1.2 | 1.2 (15.0 digits) | 1.2 (15.0 digits) | agrees (at least 9 correct digits) |
+| SD | 0.1 | 0.1 (15.0 digits) | 0.1 (15.0 digits) | agrees (at least 9 correct digits) |
+
+#### NIST StRD NumAcc3
+
+Source: NIST Statistical Reference Datasets, univariate summary statistics (certified values).
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| mean | 1000000.2 | 1000000.2 (15.0 digits) | 1000000.2 (15.0 digits) | agrees (at least 9 correct digits) |
+| SD | 0.1 | 0.100000000034925 (9.5 digits) | 0.100000000034925 (9.5 digits) | agrees (at least 9 correct digits) |
+
+#### NIST StRD NumAcc4
+
+Source: NIST Statistical Reference Datasets, univariate summary statistics (certified values).
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| mean | 10000000.2 | 10000000.2 (15.0 digits) | 10000000.2 (15.0 digits) | agrees (at least 9 correct digits) |
+| SD | 0.1 | 0.100000000558794 (8.3 digits) | 0.100000000558794 (8.3 digits) | agrees (at least 8 correct digits) |
+
+### Independent-samples t-test
+
+#### Student's sleep data, Welch's t-test
+
+Source: Student (1908), Biometrika 6, 1-25; values as in R's t.test help page.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| t | -1.8608 | -1.860813467 | -1.860813467 | agrees (every published digit) |
+| df | 17.776 | 17.77647352 | 17.77647352 | agrees (every published digit) |
+| p | 0.07939 | 0.07939414019 | 0.07939414019 | agrees (every published digit) |
+| 95% CI, lower | -3.3654832 | -3.365483231 | -3.365483231 | agrees (every published digit) |
+| 95% CI, upper | 0.2054832 | 0.2054832307 | 0.2054832307 | agrees (every published digit) |
+
+### Paired-samples t-test
+
+#### Student's sleep data, paired t-test
+
+Source: Student (1908); values as in R's t.test help page.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| t | -4.0621 | -4.062127683 | -4.062127683 | agrees (every published digit) |
+| p | 0.002833 | 0.002832890197 | 0.002832890197 | agrees (every published digit) |
+| 95% CI, lower | -2.4598858 | -2.459885763 | -2.459885763 | agrees (every published digit) |
+| 95% CI, upper | -0.7001142 | -0.7001142367 | -0.7001142367 | agrees (every published digit) |
+
+### Cross table and chi-square test
+
+#### Gender and party identification
+
+Source: Agresti (2007), An Introduction to Categorical Data Analysis, 2nd ed., Table 2.5.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| chi-square | 30.07 | 30.0701491 | 30.0701491 | agrees (every published digit) |
+| p | 2.954e-07 | 2.953589e-07 | 2.953589e-07 | agrees (every published digit) |
+
+#### Fisher's tea tasting
+
+Source: Agresti (2007), Table 2.8.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| Fisher's exact p, two-sided | 0.4857 | 0.4857142857 | 0.4857142857 | agrees (every published digit) |
+
+### Correlations
+
+#### Hollander & Wolfe, Pearson and Spearman
+
+Source: Hollander & Wolfe (1973), p. 187; values as in R's cor.test help page.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| r | 0.5711816 | 0.5711815576 | 0.5711815576 | agrees (every published digit) |
+| p | 0.1082 | 0.1081730543 | 0.1081730543 | agrees (every published digit) |
+| 95% CI, lower | -0.1497426 | -0.149742633 | -0.149742633 | agrees (every published digit) |
+| 95% CI, upper | 0.8955795 | 0.8955794618 | 0.8955794618 | agrees (every published digit) |
+| Spearman's rho | 0.6 | 0.6 | 0.6 | agrees (every published digit) |
+
+### One-way ANOVA
+
+#### Plant growth
+
+Source: Dobson (1983); R's PlantGrowth data, values of oneway.test, aov and TukeyHSD.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| classic F | 4.846088 | 4.846087862 | 4.846087862 | agrees (every published digit) |
+| classic p | 0.01590996 | 0.01590995833 | 0.01590995833 | agrees (every published digit) |
+| Welch's F | 5.181 | 5.180972408 | 5.180972408 | agrees (every published digit) |
+| Welch's p | 0.01739 | 0.01739282149 | 0.01739282149 | agrees (every published digit) |
+| Tukey p, trt1 - trt2 | 0.0120064 | 0.01200642398 | 0.01200642398 | agrees (every published digit) |
+
+### Linear regression
+
+#### NIST StRD Longley
+
+Source: NIST Statistical Reference Datasets, linear regression, Longley (1967), certified values.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| B0 | -3482258.63459582 | -3482258.63459582 (15.0 digits) | -3482258.63459794 (12.2 digits) | agrees (at least 8 correct digits) |
+| B1 | 15.0618722713733 | 15.0618722713749 (13.0 digits) | 15.0618722715499 (10.9 digits) | agrees (at least 8 correct digits) |
+| B2 | -0.0358191792925910 | -0.0358191792925914 (13.9 digits) | -0.0358191792926712 (11.6 digits) | agrees (at least 8 correct digits) |
+| B3 | -2.02022980381683 | -2.02022980381683 (15.0 digits) | -2.02022980381753 (12.5 digits) | agrees (at least 8 correct digits) |
+| B4 | -1.03322686717359 | -1.03322686717359 (15.0 digits) | -1.03322686717371 (12.9 digits) | agrees (at least 8 correct digits) |
+| B5 | -0.0511041056535807 | -0.0511041056535786 (13.4 digits) | -0.0511041056536499 (11.9 digits) | agrees (at least 8 correct digits) |
+| B6 | 1829.15146461355 | 1829.15146461355 (15.0 digits) | 1829.15146461465 (12.2 digits) | agrees (at least 8 correct digits) |
+| SE0 | 890420.383607373 | 890420.383607368 (14.3 digits) | 890420.383607935 (12.2 digits) | agrees (at least 8 correct digits) |
+| SE1 | 84.9149257747669 | 84.9149257747667 (14.6 digits) | 84.9149257748177 (12.2 digits) | agrees (at least 8 correct digits) |
+| SE2 | 0.0334910077722432 | 0.033491007772243 (14.2 digits) | 0.0334910077722651 (12.2 digits) | agrees (at least 8 correct digits) |
+| SE3 | 0.488399681651699 | 0.488399681651696 (14.2 digits) | 0.488399681651956 (12.3 digits) | agrees (at least 8 correct digits) |
+| SE4 | 0.214274163161675 | 0.214274163161674 (14.3 digits) | 0.214274163161792 (12.3 digits) | agrees (at least 8 correct digits) |
+| SE5 | 0.226073200069370 | 0.226073200069368 (14.1 digits) | 0.226073200069483 (12.3 digits) | agrees (at least 8 correct digits) |
+| SE6 | 455.478499142212 | 455.478499142209 (14.2 digits) | 455.478499142503 (12.2 digits) | agrees (at least 8 correct digits) |
+
+### Logistic regression
+
+#### Challenger O-rings
+
+Source: Dalal, Fowlkes & Hoadley (1989), JASA 84, 945-957.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| B, intercept | 15.043 | 15.04290165 | 15.04290165 | agrees (every published digit) |
+| B, temperature | -0.2322 | -0.2321627442 | -0.2321627442 | agrees (every published digit) |
+| SE, intercept | 7.379 | 7.378636385 | 7.378636385 | agrees (every published digit) |
+| SE, temperature | 0.1082 | 0.1082365216 | 0.1082365216 | agrees (every published digit) |
+| deviance | 20.315 | 20.31519269 | 20.31519269 | agrees (every published digit) |
+| null deviance | 28.267 | 28.26715273 | 28.26715273 | agrees (every published digit) |
+
+### Mann-Whitney U test
+
+#### Hollander & Wolfe, two samples
+
+Source: Hollander & Wolfe (1973), p. 69; R's wilcox.test help page (exact = FALSE, correct = FALSE).
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| U (R's W) | 35 | 35 | 35 | agrees (every published digit) |
+| p | 0.2207 | 0.2206713619 | 0.2206713619 | agrees (every published digit) |
+
+### Wilcoxon signed-rank test
+
+#### Hollander & Wolfe, depression scale
+
+Source: Hollander & Wolfe (1973), p. 29; R's wilcox.test help page (exact = FALSE, correct = FALSE).
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| V = W+ | 40 | 40 | 40 | agrees (every published digit) |
+| p | 0.03815 | 0.03815171017 | 0.03815171017 | agrees (every published digit) |
+
+### Kruskal-Wallis test
+
+#### Hollander & Wolfe, three groups
+
+Source: Hollander & Wolfe (1973), p. 116; R's kruskal.test help page.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| H | 0.7714 | 0.7714285714 | 0.7714285714 | agrees (every published digit) |
+| p | 0.68 | 0.6799647736 | 0.6799647736 | agrees (every published digit) |
+
+### Friedman test
+
+#### Rounding first base
+
+Source: Hollander & Wolfe (1973), p. 140; R's friedman.test help page.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| chi-square | 11.143 | 11.14285714 | 11.14285714 | agrees (every published digit) |
+| p | 0.003805 | 0.003805040776 | 0.003805040776 | agrees (every published digit) |
+
+## 2. R and Python give the same numbers
+
+Each analysis of the example data (120 students) computed by both engines; numbers must agree to a relative difference of 1e-08 (a little more for confidence limits found by root finding).
+
+| Analysis | Largest relative difference | Result |
+|---|---|---|
+| Descriptive statistics | 9.9e-16 | agree |
+| Frequencies | 0.0e+00 | agree |
+| One-sample t-test | 2.4e-12 | agree |
+| Independent-samples t-test | 1.2e-12 | agree |
+| Paired-samples t-test | 7.9e-13 | agree |
+| One-way ANOVA | 4.2e-09 | agree |
+| Mann-Whitney U test | 0.0e+00 | agree |
+| Wilcoxon signed-rank test | 2.4e-15 | agree |
+| One-sample Wilcoxon signed-rank test | 1.1e-15 | agree |
+| Kruskal-Wallis test | 6.0e-16 | agree |
+| Friedman test | 8.6e-15 | agree |
+| Cross table and chi-square test | 5.2e-16 | agree |
+| Correlations | 4.6e-14 | agree |
+| Linear regression | 1.8e-13 | agree |
+| Logistic regression | 5.0e-15 | agree |

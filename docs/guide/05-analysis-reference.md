@@ -1,0 +1,62 @@
+# 5. The analyses, one by one
+
+A short guide to when each analysis fits and what it reports. The full description of each one,
+with its assumptions, formulas, validation and references, is in the
+[list of analyses](../analyses.md).
+
+## Describe data
+
+**Descriptive statistics** - for scale variables. N, missing, mean (M) with its standard error,
+median, standard deviation, variance, minimum, maximum, range, sum, quartiles, skewness and kurtosis
+with standard errors. Two methods for percentiles are available.
+
+**Frequencies** - for nominal and ordinal variables. Frequency, percent, valid percent and
+cumulative percent; missing codes and empty cells are listed separately.
+
+## Compare groups
+
+| Analysis | When | Reported |
+|---|---|---|
+| One-sample t-test | The mean of one variable against a fixed value | t, df, p, mean difference with CI, Cohen's d and Hedges' g with CI |
+| Independent-samples t-test | Two independent groups | Welch's t (default) and Student's t, Levene's test, mean difference with CI, Cohen's d and Hedges' g with CI |
+| Paired-samples t-test | Two measurements of the same cases | t, df, p, correlation of the pair, mean difference with CI, Cohen's d_z and Hedges' g_z with CI |
+| One-way ANOVA | Three or more independent groups | Welch's F (default) and the classic F, Levene's test, eta squared and omega squared with CI, post hoc tests (Games-Howell by default, or Tukey-Kramer) |
+| Mann-Whitney U test | Two groups, ordinal outcome or a clearly non-normal small sample | U, z, p, r = z / sqrt(N), rank-biserial correlation with CI |
+| Wilcoxon signed-rank test | Two measurements of the same cases, rank-based | W+, z, p, r, rank-biserial correlation with CI |
+| One-sample Wilcoxon signed-rank test | One variable against a fixed value, rank-based | W+, z, p, r, rank-biserial correlation with CI |
+| Kruskal-Wallis test | Three or more groups, rank-based | H, df, p, epsilon squared, Dunn's post hoc tests with Holm-adjusted p |
+| Friedman test | Three or more measurements of the same cases | chi-square, df, p, Kendall's W |
+
+The rank-based tests use the normal (chi-square) approximation with a correction for ties, the
+same as R's `wilcox.test(exact = FALSE, correct = FALSE)`, `kruskal.test` and `friedman.test`.
+
+## Relationship
+
+**Correlations** - Pearson's r for scale variables or Spearman's rho for ordinal ones, with
+confidence intervals. When several correlations are tested, the p-values are adjusted (Holm by
+default; Bonferroni or none on request). Missing values can be handled pairwise or listwise.
+
+**Cross table and chi-square test** - for two categorical variables. Counts with row percentages
+(column and total percentages and expected counts on request), Pearson's chi-square, Fisher's
+exact test when expected counts are small, and Cramér's V with a confidence interval.
+
+## Predict an outcome
+
+**Linear regression** - for a scale outcome. Predictors can be entered in blocks; for each model
+R, R squared, adjusted R squared and F, and the change in R squared for each block. For each
+coefficient B, SE, beta, t, p, confidence interval and VIF. Optional HC3 robust standard errors.
+Diagnostics: normality of the residuals, Breusch-Pagan test, Durbin-Watson, Cook's distance,
+standardized residuals and leverage, with diagnostic charts.
+
+**Logistic regression** - for an outcome with two categories. B, SE, Wald z, p and the odds ratio
+with its confidence interval; the likelihood-ratio test of the model and of each block; Cox & Snell,
+Nagelkerke and McFadden R squared; the Hosmer-Lemeshow test and a classification table. When the
+outcome can be predicted perfectly (separation), Xmetrica warns and does not report coefficients
+that would be meaningless.
+
+## Every result also gives
+
+- a sentence **in plain words**, for example "Women scored higher than men, t(117.3) = 2.41,
+  p = .018, d = 0.44";
+- a **methods text** for the paper, naming the test and the options used;
+- the **number of cases** used and which cases were selected.

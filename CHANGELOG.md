@@ -1,0 +1,54 @@
+# Changes
+
+## 1.0.0 release candidate 1
+
+The first complete version. Everything planned for 1.0 is included; this release candidate is for
+testing before 1.0.0.
+
+- **User guide**: in the program (**Help > User guide**, F1), as a PDF (**Help > Save the user guide
+  as PDF...**, and with each release) and on the project website.
+- **Validation report**: every analysis against published and certified reference values, computed
+  in both engines, and R against Python on the example data. Made by the program itself
+  (**Help > Validation report...**), so it can be repeated on any computer; attached as a PDF to
+  each release.
+- Transformations can be changed after they were added (**Change...** on the Variables page).
+- **File > Save data as...** saves the data with all transformations applied, as CSV or Excel.
+- `python -m xmetrica` runs the command line from the source code.
+
+## 0.7 - rank-based tests
+
+Mann-Whitney U, Wilcoxon signed-rank (paired and one sample), Kruskal-Wallis with Dunn's post hoc
+tests (Holm), Friedman; r = z / sqrt(N), the rank-biserial correlation with a confidence interval,
+epsilon squared and Kendall's W. Step 4 suggests a rank-based test for an ordinal outcome or a small
+sample that is clearly not normal.
+
+## 0.6 - logistic regression
+
+Binary logistic regression with blocks, odds ratios with confidence intervals, likelihood-ratio
+tests, pseudo R squared, the Hosmer-Lemeshow test, a classification table and a warning on
+separation.
+
+## 0.5 - reports and transformations
+
+Word reports in APA 7 style (editable tables, figures) and Excel workbooks; recode, reverse items,
+compute, scale scores and select cases, stored as steps in the project and repeated by the scripts.
+
+## 0.4 - linear regression and charts
+
+Linear regression with blocks, dummy variables, standardized coefficients, VIF, HC3 robust standard
+errors and diagnostics; charts with the results, saved as PNG at 300 dpi.
+
+## 0.3 - correlations and ANOVA
+
+Pearson and Spearman correlations with confidence intervals and Holm adjustment; one-way ANOVA
+(Welch and classic), Levene's test, eta and omega squared with intervals, Games-Howell and Tukey.
+
+## 0.2 - t-tests and categorical data
+
+One-sample, independent and paired t-tests with effect sizes; frequencies; cross tables with the
+chi-square test, Fisher's exact test and Cramér's V; checking every result with both engines.
+
+## 0.1 - first version
+
+The guided steps, data import (CSV, Excel, SPSS, Stata), descriptive statistics in R and Python,
+project files, scripts and the command line.

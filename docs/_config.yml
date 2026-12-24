@@ -1,0 +1,8 @@
+title: Xmetrica
+description: Free statistics with R and Python engines
+theme: jekyll-theme-primer
+plugins:
+  - jekyll-relative-links
+relative_links:
+  enabled: true
+  collections: false

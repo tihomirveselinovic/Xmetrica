@@ -18,9 +18,12 @@ free disk space. Administrator rights are NOT needed.
    The first build takes 10-20 minutes. Later builds are faster because the
    downloads are kept in build\work.
 
-4. At the end the "dist" folder opens with two files:
-   - Xmetrica-x.y.z-setup.exe      -> the installer (share this one)
-   - Xmetrica-x.y.z-portable.zip   -> no installation: unzip, run Xmetrica.exe
+4. At the end the "dist" folder opens with these files:
+   - Xmetrica-x.y.z-setup.exe                  -> the installer (share this one)
+   - Xmetrica-x.y.z-portable.zip               -> no installation: unzip, run Xmetrica.exe
+   - Xmetrica-x.y.z-user-guide.pdf             -> the user guide
+   - Xmetrica-x.y.z-validation-report.pdf      -> the validation report, made by the built program
+   - validation-report.md                      -> the same report for the website (docs/)
 
 If Windows shows "Windows protected your PC" when running the installer,
 click "More info" -> "Run anyway". This happens with all programs that are not
