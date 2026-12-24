@@ -18,7 +18,7 @@ import numpy as np
 
 from ..results import fmt_value, new_result, table
 from .base import Check, Meta, Role, SpecError
-from .regression import LinearRegression
+from .regression import MAX_LEVELS, LinearRegression
 from .ttests import _list, _r_val, _rs, _rvec, _same, _short, p_text
 
 
@@ -124,6 +124,8 @@ class LogisticRegression(LinearRegression):
                     continue
                 if len(valid) < 2:
                     errors.append(f"'{name}' has fewer than two categories.")
+                elif len(valid) > MAX_LEVELS:
+                    errors.append(self.too_many_levels(ds, name, len(valid)))
         return errors
 
     def frame(self, spec, ds):
@@ -184,6 +186,7 @@ class LogisticRegression(LinearRegression):
                             f"{events} cases with '{ev}' and {n - events} with '{other}' for {k} predictor column(s)"
                             + (": fewer than 10 cases of the smaller category per predictor; the estimates may be "
                                "biased and unstable." if smaller < 10 * k else ".")))
+        checks += self.many_levels_checks(spec, ds, n)
         if raw["blocks"][-1]["separation"]:
             culprits = self.separating(spec, ds)
             checks.append(Check("Separation", "warn",

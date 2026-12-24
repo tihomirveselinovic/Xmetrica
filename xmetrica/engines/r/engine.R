@@ -449,6 +449,7 @@ analysis_regression_linear <- function(data, options, roles) {
     q <- qt(0.5 + level / 2, df2)
     h <- rowSums((X %*% XtXi) * X)
     if (robust) {
+      if (any(h > 1 - 1e-10)) stop("HC3 standard errors cannot be computed: a case is fitted exactly (for example, it is alone in its category); merge the category or turn HC3 off")
       meat <- t(X) %*% (X * (e^2 / (1 - h)^2))
       se3 <- sqrt(diag(XtXi %*% meat %*% XtXi))
     }
@@ -478,14 +479,19 @@ analysis_regression_linear <- function(data, options, roles) {
   # diagnostics of the final model
   std <- e / sqrt(mse * (1 - h))
   cooks <- std^2 * h / ((k + 1) * (1 - h))
+  # a case with leverage 1 is fitted exactly: its standardized residual and Cook's distance are 0/0
+  exact <- h > 1 - 1e-10
+  std[exact] <- NA; cooks[exact] <- NA; h[exact] <- 1
   sw <- shapiro_or_na(e)
   e2 <- e^2
   aux <- stats::lm.fit(X, e2)
   r2a <- 1 - sum(aux$residuals^2) / sum((e2 - mean(e2))^2)
   out$diagnostics <- list(shapiro_w = sw$w, shapiro_p = sw$p, bp_lm = n * r2a, bp_df = k,
                           bp_p = pchisq(n * r2a, k, lower.tail = FALSE),
-                          dw = sum(diff(e)^2) / sum(e^2), cooks_max = max(cooks), n_cooks_large = sum(cooks > 4 / n),
-                          n_std_resid_large = sum(abs(std) > 3), leverage_max = max(h))
+                          dw = sum(diff(e)^2) / sum(e^2), cooks_max = if (all(exact)) NA else max(cooks, na.rm = TRUE),
+                          n_cooks_large = sum(cooks > 4 / n, na.rm = TRUE),
+                          n_std_resid_large = sum(abs(std) > 3, na.rm = TRUE), leverage_max = max(h))
+  if (any(exact)) out$diagnostics$n_exact <- sum(exact)
   out$cases <- list(fitted = unname(fit$fitted.values), resid = unname(e), std_resid = unname(std),
                     cooks = unname(cooks), leverage = unname(h))
   out
