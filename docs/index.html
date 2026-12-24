@@ -1,0 +1,85 @@
+---
+layout: start
+lang: en
+title: "Xmetrica: free statistics software with R and Python"
+description: "Free statistics software for students and researchers: t-tests, ANOVA, chi-square, correlation and regression, checked in R and Python, with APA 7 Word reports."
+version: 1.0.0
+permalink: /
+---
+<header class="page top">
+  <a class="name" href="{{ '/' | relative_url }}"><img src="{{ '/assets/icon.png' | relative_url }}" alt="" width="32" height="32">Xmetrica</a>
+  <a href="{{ '/guide/' | relative_url }}">User guide</a>
+  <a href="{{ '/validation-report.html' | relative_url }}">Validation</a>
+  <a href="https://github.com/tihomirveselinovic/Xmetrica">GitHub</a>
+  <a href="{{ '/bs/' | relative_url }}" lang="bs" hreflang="bs">Bosanski</a>
+</header>
+<main>
+<div class="page hero">
+  <div>
+    <h1>Free statistics software that checks its own numbers</h1>
+    <p class="lead">Xmetrica runs the everyday analyses of a thesis or research paper in R or in Python. You click; it computes, and the two engines can check each other.</p>
+    <a class="get" href="https://github.com/tihomirveselinovic/Xmetrica/releases/latest">Download for Windows</a>
+    <p class="small">Version 1.0.0, free and open source. R is included, so there is nothing else to install.</p>
+  </div>
+  <div class="scroll">
+    <table class="engines">
+      <caption><b>Table 1</b><i>One regression, computed by both engines</i></caption>
+      <thead><tr><th scope="col">Statistic</th><th scope="col">R</th><th scope="col">Python</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><i>B</i></th><td>1.97508950654</td><td>1.97508950654</td></tr>
+        <tr><th scope="row"><i>SE</i></th><td>0.194819439412</td><td>0.194819439412</td></tr>
+        <tr><th scope="row"><i>t</i>(111)</th><td>10.1380514824</td><td>10.1380514824</td></tr>
+        <tr><th scope="row"><i>p</i></th><td>1.71994569048 × 10<sup>−17</sup></td><td>1.71994569048 × 10<sup>−17</sup></td></tr>
+        <tr><th scope="row">95% CI lower</th><td>1.58904178177</td><td>1.58904178177</td></tr>
+        <tr><th scope="row">95% CI upper</th><td>2.36113723131</td><td>2.36113723131</td></tr>
+      </tbody>
+    </table>
+    <p class="note"><i>Note.</i> Exam score predicted from weekly study hours in the example data that come with the program (<i>N</i> = 113). Shown to 12 significant digits.</p>
+  </div>
+</div>
+<section class="wash"><div class="page">
+  <h2>You say what you want to find out</h2>
+  <p>Xmetrica leads from the data to the report in six steps. It suggests the test, checks whether it fits your data, and explains the result in plain words. If you already know what you need, choose it from the Analyze menu.</p>
+  <figure class="wide">
+    <img src="{{ '/assets/xmetrica-regression-results.webp' | relative_url }}" width="2010" height="1200" alt="Xmetrica results page: linear regression with APA-style tables of the model, coefficients and diagnostics, and a scatter plot">
+    <figcaption><b>Figure 1</b><i>Results come as APA-style tables with charts.</i></figcaption>
+  </figure>
+  <div class="pair">
+    <figure>
+      <img src="{{ '/assets/xmetrica-choose-analysis.webp' | relative_url }}" width="2010" height="1200" loading="lazy" alt="Xmetrica question page: comparing three groups with one-way ANOVA">
+      <figcaption><b>Figure 2</b><i>Describe your design and choose the variables.</i></figcaption>
+    </figure>
+    <figure>
+      <img src="{{ '/assets/xmetrica-check-assumptions.webp' | relative_url }}" width="2010" height="1200" loading="lazy" alt="Xmetrica assumption checks: Shapiro-Wilk, Levene and a suggestion to run the Mann-Whitney U test">
+      <figcaption><b>Figure 3</b><i>An ordinal outcome, so Xmetrica offers a rank-based test.</i></figcaption>
+    </figure>
+  </div>
+</div></section>
+<section><div class="page">
+  <h2>Which analyses it has</h2>
+  <table class="what">
+    <thead><tr><th scope="col">Your question</th><th scope="col">Analyses</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">What do my data look like?</th><td>Descriptive statistics, frequencies, histograms and box plots</td></tr>
+      <tr><th scope="row">Do groups differ?</th><td>One-sample, independent and paired t-tests; one-way ANOVA with Games-Howell and Tukey tests; Mann-Whitney U, Wilcoxon signed-rank, Kruskal-Wallis with Dunn’s test, Friedman</td></tr>
+      <tr><th scope="row">Do two variables go together?</th><td>Pearson and Spearman correlations; cross tables with the chi-square test, Fisher’s exact test and Cramér’s V</td></tr>
+      <tr><th scope="row">What explains an outcome?</th><td>Linear regression with blocks, dummy variables, robust standard errors and diagnostics; binary logistic regression with odds ratios</td></tr>
+    </tbody>
+  </table>
+  <p class="note"><a href="{{ '/analyses.html' | relative_url }}">What each analysis computes, assumes and reports</a></p>
+</div></section>
+<section class="wash"><div class="page split">
+  <div><h2>How the numbers are checked</h2><p>Every analysis is compared with published or certified reference values, among them data sets from NIST, and R is compared with Python. Version 1.0.0 passes all 73 checks.</p><p>You do not have to take that on trust: Help &gt; Validation report repeats the checks on your own computer.</p>
+    <p><a href="{{ '/validation-report.html' | relative_url }}">Read the validation report</a></p></div>
+  <div><h2>What you take to your paper</h2><p>A Word report in APA 7 style with tables you can edit, an Excel workbook with real numbers, charts at 300 dpi and a methods text.</p><p>For each analysis you can also save an R or Python script that gives the same result without Xmetrica, so others can repeat your work.</p></div>
+</div></section>
+<section id="install"><div class="page split">
+  <div><h2>Install it</h2><ol><li>Download the file that ends in <b>setup.exe</b> and run it.</li><li>If Windows shows “Windows protected your PC”, click More info, then Run anyway. The program is not digitally signed yet.</li><li>Start Xmetrica and click Open example data to try it.</li></ol>
+    <a class="get" href="https://github.com/tihomirveselinovic/Xmetrica/releases/latest">Download for Windows</a></div>
+  <div><h2>Which data it opens</h2><p>CSV and text files, Excel workbooks, SPSS (.sav) and Stata (.dta) files, with their labels and missing-value codes. The original file is never changed.</p><p>On macOS and Linux, Xmetrica runs from the source code; the <a href="{{ '/guide/01-installation.html' | relative_url }}">installation page</a> explains how.</p></div>
+</div></section>
+</main>
+<footer><div class="page">
+  <p>Xmetrica is designed and maintained by Tihomir Veselinović. It is free software under the GNU General Public License, version 3 or later. Found a problem? <a href="https://github.com/tihomirveselinovic/Xmetrica/issues">Report it on GitHub</a>.</p>
+  <p>SPSS is a trademark of IBM; Stata is a trademark of StataCorp. Xmetrica is independent software and is not affiliated with them.</p>
+</div></footer>

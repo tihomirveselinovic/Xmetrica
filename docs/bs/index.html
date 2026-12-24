@@ -1,0 +1,85 @@
+---
+layout: start
+lang: bs
+title: "Xmetrica: besplatan program za statistiku (R i Python)"
+description: "Besplatan program za statistiku za studente i istraživače: t-test, ANOVA, hi-kvadrat, korelacija i regresija, provjereni u R-u i Pythonu, s izvještajem u Wordu (APA 7)."
+version: 1.0.0
+permalink: /bs/
+---
+<header class="page top">
+  <a class="name" href="{{ '/bs/' | relative_url }}"><img src="{{ '/assets/icon.png' | relative_url }}" alt="" width="32" height="32">Xmetrica</a>
+  <a href="{{ '/guide/' | relative_url }}">Vodič (engleski)</a>
+  <a href="{{ '/validation-report.html' | relative_url }}">Validacija (engleski)</a>
+  <a href="https://github.com/tihomirveselinovic/Xmetrica">GitHub</a>
+  <a href="{{ '/' | relative_url }}" lang="en" hreflang="en">English</a>
+</header>
+<main>
+<div class="page hero">
+  <div>
+    <h1>Besplatan program za statistiku koji provjerava svoje rezultate</h1>
+    <p class="lead">Xmetrica radi uobičajene analize za završni, master ili naučni rad u R-u ili u Pythonu. Vi birate klikom, program računa, a dva enginea mogu provjeriti jedan drugog.</p>
+    <a class="get" href="https://github.com/tihomirveselinovic/Xmetrica/releases/latest">Preuzmi za Windows</a>
+    <p class="small">Verzija 1.0.0, besplatna i otvorenog koda. R je uključen, pa ne treba instalirati ništa drugo. Program je na engleskom jeziku.</p>
+  </div>
+  <div class="scroll">
+    <table class="engines">
+      <caption><b>Tabela 1</b><i>Ista regresija, izračunata u oba enginea</i></caption>
+      <thead><tr><th scope="col">Pokazatelj</th><th scope="col">R</th><th scope="col">Python</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><i>B</i></th><td>1.97508950654</td><td>1.97508950654</td></tr>
+        <tr><th scope="row"><i>SE</i></th><td>0.194819439412</td><td>0.194819439412</td></tr>
+        <tr><th scope="row"><i>t</i>(111)</th><td>10.1380514824</td><td>10.1380514824</td></tr>
+        <tr><th scope="row"><i>p</i></th><td>1.71994569048 × 10<sup>−17</sup></td><td>1.71994569048 × 10<sup>−17</sup></td></tr>
+        <tr><th scope="row">95% CI, donja granica</th><td>1.58904178177</td><td>1.58904178177</td></tr>
+        <tr><th scope="row">95% CI, gornja granica</th><td>2.36113723131</td><td>2.36113723131</td></tr>
+      </tbody>
+    </table>
+    <p class="note"><i>Napomena.</i> Rezultat na ispitu predviđen iz sedmičnih sati učenja, na primjeru podataka koji dolazi s programom (<i>N</i> = 113). Prikazano na 12 značajnih cifara, s decimalnom tačkom kao u programu.</p>
+  </div>
+</div>
+<section class="wash"><div class="page">
+  <h2>Vi kažete šta želite saznati</h2>
+  <p>Xmetrica vodi od podataka do izvještaja u šest koraka. Predloži test, provjeri odgovara li vašim podacima i objasni rezultat jednostavnim riječima. Ako već znate šta vam treba, analizu izaberite u meniju Analyze.</p>
+  <figure class="wide">
+    <img src="{{ '/assets/xmetrica-regression-results.webp' | relative_url }}" width="2010" height="1200" alt="Stranica s rezultatima u programu Xmetrica: linearna regresija s APA tabelama i dijagramom raspršenja">
+    <figcaption><b>Slika 1</b><i>Rezultati su tabele u APA stilu, s grafikonima.</i></figcaption>
+  </figure>
+  <div class="pair">
+    <figure>
+      <img src="{{ '/assets/xmetrica-choose-analysis.webp' | relative_url }}" width="2010" height="1200" loading="lazy" alt="Izbor analize u programu Xmetrica: poređenje tri grupe jednofaktorskom ANOVA-om">
+      <figcaption><b>Slika 2</b><i>Opišete nacrt istraživanja i izaberete varijable.</i></figcaption>
+    </figure>
+    <figure>
+      <img src="{{ '/assets/xmetrica-check-assumptions.webp' | relative_url }}" width="2010" height="1200" loading="lazy" alt="Provjera pretpostavki u programu Xmetrica: Shapiro-Wilk, Levene i prijedlog Mann-Whitney U testa">
+      <figcaption><b>Slika 3</b><i>Ishod je ordinalan, pa Xmetrica nudi test zasnovan na rangovima.</i></figcaption>
+    </figure>
+  </div>
+</div></section>
+<section><div class="page">
+  <h2>Koje analize ima</h2>
+  <table class="what">
+    <thead><tr><th scope="col">Vaše pitanje</th><th scope="col">Analize</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Kakvi su moji podaci?</th><td>Deskriptivna statistika, frekvencije, histogrami i box-plot dijagrami</td></tr>
+      <tr><th scope="row">Razlikuju li se grupe?</th><td>T-test za jedan uzorak, nezavisne i uparene uzorke; jednofaktorska ANOVA s Games-Howell i Tukey testom; Mann-Whitney U, Wilcoxonov test, Kruskal-Wallis s Dunnovim testom, Friedmanov test</td></tr>
+      <tr><th scope="row">Jesu li dvije varijable povezane?</th><td>Pearsonova i Spearmanova korelacija; tabele kontingencije s hi-kvadrat testom, Fisherovim egzaktnim testom i Cramérovim V</td></tr>
+      <tr><th scope="row">Šta objašnjava ishod?</th><td>Linearna regresija s blokovima, dummy varijablama, robusnim standardnim greškama i dijagnostikom; binarna logistička regresija s omjerima šansi</td></tr>
+    </tbody>
+  </table>
+  <p class="note"><a href="{{ '/analyses.html' | relative_url }}">Šta svaka analiza računa, pretpostavlja i prikazuje (engleski)</a></p>
+</div></section>
+<section class="wash"><div class="page split">
+  <div><h2>Kako su rezultati provjereni</h2><p>Svaka analiza je upoređena s objavljenim ili certificiranim vrijednostima, između ostalog s podacima američkog instituta NIST, a R je upoređen s Pythonom. Verzija 1.0.0 prolazi sve 73 provjere.</p><p>Ne morate nam vjerovati na riječ: Help &gt; Validation report ponavlja provjere na vašem računaru.</p>
+    <p><a href="{{ '/validation-report.html' | relative_url }}">Pogledajte validacijski izvještaj</a></p></div>
+  <div><h2>Šta nosite u svoj rad</h2><p>Izvještaj u Wordu u stilu APA 7 s tabelama koje možete uređivati, Excel datoteku s pravim brojevima, grafikone u 300 dpi i opis metoda.</p><p>Za svaku analizu možete snimiti i R ili Python skriptu koja daje isti rezultat bez Xmetrice, pa drugi mogu ponoviti vaš rad. Tekstovi izvještaja su na engleskom.</p></div>
+</div></section>
+<section id="install"><div class="page split">
+  <div><h2>Instalacija</h2><ol><li>Preuzmite datoteku koja završava na <b>setup.exe</b> i pokrenite je.</li><li>Ako Windows prikaže „Windows protected your PC”, kliknite More info, pa Run anyway. Program još nije digitalno potpisan.</li><li>Pokrenite Xmetricu i kliknite Open example data da je isprobate.</li></ol>
+    <a class="get" href="https://github.com/tihomirveselinovic/Xmetrica/releases/latest">Preuzmi za Windows</a></div>
+  <div><h2>Koje podatke otvara</h2><p>CSV i tekstualne datoteke, Excel, SPSS (.sav) i Stata (.dta) datoteke, s oznakama i kodovima nedostajućih vrijednosti. Originalna datoteka se nikad ne mijenja.</p><p>Na macOS-u i Linuxu Xmetrica se pokreće iz izvornog koda; postupak je na <a href="{{ '/guide/01-installation.html' | relative_url }}">stranici o instalaciji</a>.</p></div>
+</div></section>
+</main>
+<footer><div class="page">
+  <p>Xmetricu je osmislio i održava Tihomir Veselinović. Slobodan je softver pod licencom GNU General Public License, verzija 3 ili novija. Našli ste problem? <a href="https://github.com/tihomirveselinovic/Xmetrica/issues">Prijavite ga na GitHubu</a>.</p>
+  <p>SPSS je zaštitni znak kompanije IBM, a Stata kompanije StataCorp. Xmetrica je nezavisan program i nije povezana s njima.</p>
+</div></footer>

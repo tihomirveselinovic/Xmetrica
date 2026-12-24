@@ -1,8 +1,30 @@
 title: Xmetrica
-description: Free statistics with R and Python engines
+description: Free statistics software for students and researchers, with R and Python engines that check each other.
+url: https://tihomirveselinovic.github.io
+baseurl: /Xmetrica
+author: Tihomir Veselinović
+lang: en
 theme: jekyll-theme-primer
 plugins:
   - jekyll-relative-links
+  - jekyll-seo-tag
+  - jekyll-sitemap
 relative_links:
   enabled: true
   collections: false
+# titles and descriptions for search engines; not in the pages themselves, because the program shows them too
+defaults:
+  - {scope: {path: "", type: pages}, values: {image: /assets/share.png}}
+  - {scope: {path: guide/index.md}, values: {title: Xmetrica user guide, description: "How to use Xmetrica, the free statistics program: data, transformations, choosing a test, results, Word and Excel reports."}}
+  - {scope: {path: guide/01-installation.md}, values: {title: Install Xmetrica on Windows, description: "Download and install Xmetrica, a free statistics program for Windows with R included; also from source on macOS and Linux."}}
+  - {scope: {path: guide/02-data.md}, values: {title: Open and prepare data in Xmetrica, description: "Open CSV, Excel, SPSS .sav and Stata .dta files, set measurement levels, value labels and missing-value codes."}}
+  - {scope: {path: guide/03-transformations.md}, values: {title: Recode and compute variables in Xmetrica, description: "Recode values, reverse questionnaire items, compute variables, make scale scores with Cronbach's alpha and select cases."}}
+  - {scope: {path: guide/04-analyses.md}, values: {title: Which statistical test to use, description: "Choose a statistical test step by step: t-test, ANOVA, Mann-Whitney, Kruskal-Wallis, chi-square, correlation or regression."}}
+  - {scope: {path: guide/05-analysis-reference.md}, values: {title: Statistical analyses in Xmetrica, description: "When each analysis fits and what it reports: t-tests, ANOVA, rank-based tests, chi-square, correlations, linear and logistic regression."}}
+  - {scope: {path: guide/06-results-reports.md}, values: {title: APA tables and Word reports from Xmetrica, description: "Results in APA style, charts at 300 dpi, a methods text, and reports in Word (APA 7) and Excel."}}
+  - {scope: {path: guide/07-engines-scripts.md}, values: {title: R and Python engines and scripts in Xmetrica, description: "Every analysis can run in R or Python, be checked with both, and be reproduced with an R or Python script."}}
+  - {scope: {path: guide/08-projects-cli.md}, values: {title: Xmetrica projects and command line, description: "Project files and the command line of Xmetrica."}}
+  - {scope: {path: analyses.md}, values: {title: Analyses in Xmetrica in detail, description: "Every analysis in Xmetrica: definitions, assumptions, missing values, effect sizes, intervals, validation and references."}}
+  - {scope: {path: validation-report.md}, values: {title: Xmetrica validation report, description: "Every analysis in Xmetrica against published and certified (NIST) reference values, and R against Python."}}
+  - {scope: {path: project-format.md}, values: {title: Xmetrica project file format, description: "The open JSON format of Xmetrica project files."}}
+  - {scope: {path: result-format.md}, values: {title: Xmetrica result format, description: "The open JSON format of results in Xmetrica."}}
