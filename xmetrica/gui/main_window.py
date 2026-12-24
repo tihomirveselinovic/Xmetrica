@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (QButtonGroup, QComboBox, QFileDialog, QFrame, QGr
                                QPushButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTableView, QTextBrowser,
                                QTextEdit, QVBoxLayout, QWidget)
 
-from .. import APP_NAME, __version__, analyses, charts, engines, results
+from .. import APP_NAME, __version__, analyses, engines, results
 from ..analyses import QUESTIONS
 from ..applog import get_logger
 from ..core import PlanItem, Session
@@ -305,7 +305,7 @@ class MainWindow(QMainWindow):
         self._data_loaded()
         self._set_modified()
         if any(i.result for i in self.session.plan):
-            message += " Re-run the plan to update the results."
+            message = message.rstrip(".") + ". Re-run the plan to update the results."
         self.statusBar().showMessage(message, 8000)
 
     def _refresh_steps(self):
@@ -611,7 +611,7 @@ class MainWindow(QMainWindow):
             imgs = []
             self.shown_charts = []
             if self.show_charts_action.isChecked():
-                self.shown_charts = charts.charts_for(item.result, item.spec, self.session.dataset)
+                self.shown_charts = self.session.charts(item)
                 doc = self.result_view.document()
                 ratio = max(1.0, self.devicePixelRatioF())
                 for i, c in enumerate(self.shown_charts):
@@ -620,7 +620,12 @@ class MainWindow(QMainWindow):
                                                                                         c.height * ratio, ratio))
                     imgs.append({"src": url, "title": c.title, "width": c.width, "height": c.height,
                                  "save": f"xmetrica:savechart/{i}"})
-            self.result_view.setHtml(results.render_html(item.result, charts=imgs))
+            page_html = results.render_html(item.result, charts=imgs)
+            if not self.session.is_current(item):
+                page_html = page_html.replace("<body>", "<body><p class='warn'>The data in use have changed since this "
+                                              "result was computed, so its charts are not shown. Run the analysis again "
+                                              "to update it.</p>", 1)
+            self.result_view.setHtml(page_html)
         else:
             self.result_view.setHtml(f"<p>Not run yet.</p><p>{item.error or ''}</p>")
 
@@ -847,6 +852,7 @@ class MainWindow(QMainWindow):
         self._act(h, "Analyses and engines", self.show_catalog)
         self._act(h, "Check engines (self-test)", self.run_selftest)
         self._act(h, "Validation report...", self.validation_report)
+        self._act(h, "How to cite...", self.how_to_cite)
         self._act(h, f"About {APP_NAME}", self.about)
 
     def _act(self, menu, text, fn, shortcut=None) -> QAction:
@@ -1003,6 +1009,8 @@ class MainWindow(QMainWindow):
         self.relate_panel.set_dataset(ds)
         self.predict_panel.set_dataset(ds)
         self.scale_panel.set_dataset(ds)
+        if self.shown_item in self.session.plan:
+            self.show_item(self.shown_item)          # says so if its result is from other data
         self._mark_steps()
 
     def new_project(self):
@@ -1181,6 +1189,11 @@ class MainWindow(QMainWindow):
         if not langs:
             QMessageBox.information(self, APP_NAME, "Run an analysis first.")
             return
+        try:
+            self.session.script(item, langs[0])
+        except analyses.SpecError as e:          # e.g. the result is from other data
+            QMessageBox.warning(self, APP_NAME, str(e))
+            return
         language = langs[0]
         if len(langs) > 1:   # checked with both engines: both scripts are available
             box = QMessageBox(self)
@@ -1319,6 +1332,12 @@ class MainWindow(QMainWindow):
         box.setText("All checks passed." if ok else "Some checks failed.")
         box.setDetailedText(report)
         box.exec()
+
+    def how_to_cite(self):
+        from .help import CitationDialog
+        dlg = CitationDialog(self)
+        dlg.exec()
+        dlg.deleteLater()
 
     def about(self):
         QMessageBox.about(self, f"About {APP_NAME}",
