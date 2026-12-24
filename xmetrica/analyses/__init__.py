@@ -12,6 +12,7 @@ from .anova import OneWayAnova
 from .categorical import Crosstab, Frequencies
 from .correlation import Correlation
 from .nonparametric import Friedman, KruskalWallis, MannWhitney, WilcoxonOne, WilcoxonPaired
+from .reliability import Reliability
 from .ttests import IndependentTTest, OneSampleTTest, PairedTTest
 
 _REGISTRY: dict[str, AnalysisDef] = {}
@@ -51,3 +52,4 @@ register(Crosstab())
 register(Correlation())
 register(LinearRegression())
 register(LogisticRegression())
+register(Reliability())

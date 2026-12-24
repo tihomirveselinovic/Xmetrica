@@ -17,6 +17,7 @@ QUESTIONS = {
     "compare": ("Compare groups", "Do groups differ on an outcome?"),
     "relate": ("Relationship", "Do two variables go together?"),
     "predict": ("Predict an outcome", "Which variables explain an outcome?"),
+    "scale": ("Check a scale", "Do the items of a questionnaire belong together?"),
 }
 
 

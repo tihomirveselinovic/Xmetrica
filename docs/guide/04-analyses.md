@@ -7,7 +7,7 @@ There are two ways to run an analysis: the guided steps, which help you choose, 
 
 ### Step 3: your question
 
-Choose one of four questions:
+Choose one of five questions:
 
 | Question | What it answers | Analyses |
 |---|---|---|
@@ -15,6 +15,7 @@ Choose one of four questions:
 | **Compare groups** | Do groups differ on an outcome? | t-tests, one-way ANOVA and their rank-based alternatives |
 | **Relationship** | Do two variables go together? | Correlations; cross table with the chi-square test |
 | **Predict an outcome** | Which variables explain an outcome? | Linear regression; logistic regression for an outcome with two categories |
+| **Check a scale** | Do the items of a questionnaire belong together? | Scale reliability: Cronbach's alpha and McDonald's omega |
 
 Then describe your design and choose the variables. For **Compare groups**:
 
@@ -60,7 +61,7 @@ See [Results, charts and reports](06-results-reports.md).
 
 The **Analyze** menu opens each analysis in a dialog where you choose the variables and options
 directly: descriptive statistics, frequencies, cross table and chi-square, correlations, linear or
-logistic regression, **Compare means** (t-tests and ANOVA) and **Rank-based (non-parametric)
+logistic regression, scale reliability, **Compare means** (t-tests and ANOVA) and **Rank-based (non-parametric)
 tests**. The analysis runs at once, without the checks of step 4; use the guided steps when you want
 them.
 

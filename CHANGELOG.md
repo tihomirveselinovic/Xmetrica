@@ -1,5 +1,12 @@
 # Changes
 
+## 1.1 (in development)
+
+- **Scale reliability** (step 3 "Check a scale", and the Analyze menu): Cronbach's alpha with Feldt's exact
+  confidence interval, standardized alpha, McDonald's omega, the Spearman-Brown coefficient for two items, and
+  for each item the item-total correlation, alpha if deleted and the loading. Step 4 points out items that must be
+  reversed. **Make the scale score...** under the result makes the score of the same items.
+
 ## 1.0.0
 
 The first stable version. Changes since release candidate 1:

@@ -54,6 +54,24 @@ Nagelkerke and McFadden R squared; the Hosmer-Lemeshow test and a classification
 outcome can be predicted perfectly (separation), Xmetrica warns and does not report coefficients
 that would be meaningless.
 
+## Check a scale
+
+**Scale reliability** - for the items of one scale of a questionnaire, before you make a score from them.
+Cronbach's alpha with Feldt's confidence interval, the standardized alpha and McDonald's omega (from three
+items on); for two items the Spearman-Brown coefficient. For each item: mean, SD, item-total correlation,
+alpha if the item is deleted and its loading.
+
+How to work:
+
+1. Reverse negatively worded items first (**Transform > Reverse items**). If you forget one, step 4 points
+   it out, because it correlates negatively with the rest of the scale.
+2. Check each scale of the questionnaire separately. A high alpha does not prove that the items measure one
+   thing, and many items alone make alpha high.
+3. When you are satisfied, click **Make the scale score...** under the result.
+
+Omega is not reported when the one-factor model has no proper solution; the result says so. Only cases
+that answered all items are used.
+
 ## Every result also gives
 
 - a sentence **in plain words**, for example "Women scored higher than men, t(117.3) = 2.41,

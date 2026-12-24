@@ -10,7 +10,8 @@ two engines check each other.
 > post hoc tests, cross tables with the chi-square test, Fisher's exact test and Cramér's V, Pearson
 > and Spearman correlations, linear regression with blocks of predictors, dummy variables and robust
 > standard errors, binary logistic regression with odds ratios, and the rank-based tests (Mann-Whitney U,
-> Wilcoxon signed-rank, Kruskal-Wallis with Dunn's test, Friedman). Results come with charts and are
+> Wilcoxon signed-rank, Kruskal-Wallis with Dunn's test, Friedman). In development for 1.1: scale
+> reliability (Cronbach's alpha, McDonald's omega). Results come with charts and are
 > exported as a Word report in APA 7 style (editable tables, figures) or an Excel workbook. Data can
 > be recoded, computed, scored and filtered; the steps are kept in the project, can be changed later
 > and are repeated by the scripts, the data file is never changed (the transformed data can be saved
