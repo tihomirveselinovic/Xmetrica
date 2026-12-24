@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import html
 import os
+import sys
 
-from PySide6.QtCore import QSettings, Qt, QUrl
+from PySide6.QtCore import QSettings, QStandardPaths, Qt, QUrl
 from PySide6.QtGui import (QAction, QActionGroup, QDesktopServices, QGuiApplication, QIcon, QKeySequence,
                            QTextDocument)
 from PySide6.QtWidgets import (QButtonGroup, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
@@ -21,7 +22,7 @@ from ..analyses import QUESTIONS
 from ..applog import get_logger
 from ..core import PlanItem, Session
 from ..data import FILE_FILTER, DataError
-from ..paths import examples_dir, resource_path
+from ..paths import app_base_dir, examples_dir, is_inside, resource_path
 from ..project import EXTENSION, DataFileMissing, ProjectError
 from ..transform import TransformError, describe as describe_step
 from .compare import KINDS, CompareDialog, ComparePanel
@@ -1169,7 +1170,13 @@ class MainWindow(QMainWindow):
 
     # ================================================================== misc
     def _last_dir(self) -> str:
-        return self.settings.value("last_dir", os.path.expanduser("~"))
+        """The folder used last; never the program's own folder (the example data are there)."""
+        last = str(self.settings.value("last_dir", "") or "")
+        own = [examples_dir()] + ([app_base_dir()] if getattr(sys, "frozen", False) else [])
+        if os.path.isdir(last) and not any(is_inside(last, d) for d in own):
+            return last
+        docs = QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation)
+        return docs if docs and os.path.isdir(docs) else os.path.expanduser("~")
 
     def _set_modified(self):
         self.modified = True
@@ -1232,7 +1239,7 @@ class MainWindow(QMainWindow):
         lay = QVBoxLayout(dlg)
         view = QTextBrowser()
         view.setOpenExternalLinks(True)
-        view.setMarkdown(markdown())
+        view.setMarkdown(markdown(for_program=True))
         lay.addWidget(view)
         bb = QDialogButtonBox(QDialogButtonBox.Close)
         bb.rejected.connect(dlg.reject)
@@ -1286,4 +1293,4 @@ class MainWindow(QMainWindow):
                           f"<b>{APP_NAME} {__version__}</b><br>Statistics for students and researchers, "
                           "with R and Python engines.<br><br>Copyright &copy; 2026 Tihomir Veselinović<br>"
                           "Free software under the GNU General Public License v3.<br>"
-                          "Engines: R (R Core Team) and Python (NumPy, SciPy).")
+                          "Engines: R (R Core Team) and Python (NumPy, SciPy, statsmodels).")
