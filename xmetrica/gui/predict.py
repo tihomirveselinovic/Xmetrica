@@ -43,7 +43,7 @@ class PredictPanel(QWidget):
         self.add_block.setToolTip("Hierarchical regression: the next block shows what its predictors add")
         self.add_block.clicked.connect(lambda: self._add_block())
         self.remove_block = QPushButton("- Remove the last block")
-        self.remove_block.clicked.connect(self._remove_block)
+        self.remove_block.clicked.connect(lambda: self._remove_block())
         brow.addWidget(self.add_block)
         brow.addWidget(self.remove_block)
         brow.addStretch()

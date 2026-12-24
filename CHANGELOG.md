@@ -1,5 +1,12 @@
 # Changes
 
+## 1.0.0 release candidate 2
+
+- Fixed: **Help > User guide** (and F1) did not open the guide in 1.0.0rc1.
+- A new test runs every menu command of the window, so an error of this kind is caught before a release.
+- The self-test (also run by the build) no longer changes your settings: charts, checking with both engines
+  and the last folder are as before afterwards; charts no longer need to be turned on for it to pass.
+
 ## 1.0.0 release candidate 1
 
 The first complete version. Everything planned for 1.0 is included; this release candidate is for

@@ -20,6 +20,11 @@ def run_gui_selftest() -> tuple[bool, str]:
     make_app()
     w = MainWindow()
     w.modified = False
+    # the self-test needs charts and changes the "check with both engines" setting: the user's own
+    # settings come back at the end
+    user_settings = {k: w.settings.value(k) for k in ("verify", "show_charts", "engine", "last_dir")}
+    w.show_charts_action.setChecked(True)
+    w.set_show_charts(True)
     try:
         w.show()
         w.open_data(os.path.join(examples_dir(), "students.sav"))
@@ -275,8 +280,11 @@ def run_gui_selftest() -> tuple[bool, str]:
         lines.append(f"save data: {'ok' if d_ok else 'FAILED'}")
         ok &= d_ok
         # the user guide: shown in the program and written as PDF
+        act = next(a for m in w.menuBar().actions() for a in m.menu().actions() if a.text() == "User guide")
+        act.trigger()                          # exactly what the menu does (it passes a "checked" flag)
+        g_ok = w._guide.isVisible() and "Xmetrica user guide" in w._guide.view.toPlainText()
         w.show_guide("02-data.md")
-        g_ok = "Data and variables" in w._guide.view.toPlainText()
+        g_ok &= "Data and variables" in w._guide.view.toPlainText()
         w._guide.close()
         with tempfile.TemporaryDirectory() as tmp:
             from ..manual import write_pdf
@@ -303,7 +311,11 @@ def run_gui_selftest() -> tuple[bool, str]:
             lines.append(f"project saved and reopened: {len(w.session.plan)} analyses")
             w.modified = False
     finally:
-        w.set_verify(False)
+        for k, v in user_settings.items():
+            if v is None:
+                w.settings.remove(k)
+            else:
+                w.settings.setValue(k, v)
         w.modified = False
         w.close()
     lines.append("GUI SELFTEST PASSED" if ok else "GUI SELFTEST FAILED")

@@ -49,7 +49,8 @@ def write_pdf(path: str, markdown: str | None = None, title: str = "Xmetrica use
     if QGuiApplication.instance() is None:
         if not os.environ.get("DISPLAY") and sys.platform.startswith("linux"):
             os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        write_pdf._app = QGuiApplication([])      # kept alive while printing
+        from PySide6.QtWidgets import QApplication   # a full application, so the window can start later
+        write_pdf._app = QApplication([])          # kept alive while printing
     doc = QTextDocument()
     doc.setDefaultFont(QFont("Segoe UI" if sys.platform == "win32" else "DejaVu Sans", 10))
     doc.setDefaultStyleSheet("h1 { font-size: 20pt; } h2 { font-size: 14pt; } h3 { font-size: 12pt; } "
