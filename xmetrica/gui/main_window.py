@@ -30,6 +30,7 @@ from .chartimg import png_bytes, save_png, svg_to_image
 from .predict import PredictDialog, PredictPanel
 from .transform_dialogs import DIALOGS as TRANSFORM_DIALOGS, TITLES as TRANSFORM_TITLES
 from .relate import RelateDialog, RelatePanel
+from .scale import ReliabilityDialog, ScalePanel
 from .widgets import DataModel, VariablePicker, VariablesTable, start_worker, stop_all_workers
 
 log = get_logger()
@@ -255,11 +256,13 @@ class MainWindow(QMainWindow):
         return w
 
     # ------------------------------------------------------------------ transformations
-    def add_transform(self, kind: str):
+    def add_transform(self, kind: str, items: list[str] | None = None):
         if self.session.dataset is None:
             QMessageBox.information(self, APP_NAME, "Open a data file first.")
             return
         dlg = TRANSFORM_DIALOGS[kind](self, self.session.dataset)
+        if items:
+            dlg.choose(items)
         if not dlg.exec() or dlg.result_step is None:
             return
         try:
@@ -367,6 +370,9 @@ class MainWindow(QMainWindow):
         self.predict_panel = PredictPanel()
         self.predict_panel.changed.connect(self._update_suggestion)
         dl.addWidget(self.predict_panel)
+        self.scale_panel = ScalePanel()
+        self.scale_panel.changed.connect(self._update_suggestion)
+        dl.addWidget(self.scale_panel)
         self.suggest = QFrame()
         self.suggest.setObjectName("suggest")
         sl = QVBoxLayout(self.suggest)
@@ -405,13 +411,14 @@ class MainWindow(QMainWindow):
         self.compare_panel.setVisible(qid == "compare")
         self.relate_panel.setVisible(qid == "relate")
         self.predict_panel.setVisible(qid == "predict")
+        self.scale_panel.setVisible(qid == "scale")
         self._refresh_question()
 
     def _refresh_question(self):
         ds = self.session.dataset
         if ds is None or self.question is None:
             return
-        if self.question in ("compare", "relate", "predict"):
+        if self.question in ("compare", "relate", "predict", "scale"):
             self._panel().set_dataset(ds)
             self._update_suggestion()
             return
@@ -433,7 +440,8 @@ class MainWindow(QMainWindow):
                 if self.q_vars.item(i).checkState() == Qt.Checked]
 
     def _panel(self):
-        return {"compare": self.compare_panel, "relate": self.relate_panel, "predict": self.predict_panel}[self.question]
+        return {"compare": self.compare_panel, "relate": self.relate_panel, "predict": self.predict_panel,
+                "scale": self.scale_panel}[self.question]
 
     def _describe_split(self) -> tuple[list[str], list[str]]:
         """Ticked variables: (numbers to describe with means, categories to count)."""
@@ -445,7 +453,7 @@ class MainWindow(QMainWindow):
         return nums, cats
 
     def _update_suggestion(self):
-        if self.question in ("compare", "relate", "predict"):
+        if self.question in ("compare", "relate", "predict", "scale"):
             title, text = self._panel().summary()
             self.suggest_title.setText(title)
             self.suggest_text.setText(text)
@@ -467,7 +475,7 @@ class MainWindow(QMainWindow):
         if self.question == "compare":
             s = self.compare_panel.spec()
             return [s] if s else []
-        if self.question in ("relate", "predict"):
+        if self.question in ("relate", "predict", "scale"):
             s = self._panel().spec()
             return [s] if s else []
         if self.question != "describe" or self.session.dataset is None:
@@ -581,6 +589,11 @@ class MainWindow(QMainWindow):
         cp.clicked.connect(lambda: QGuiApplication.clipboard().setText(
             results.render_text(self.shown_item.result) if self.shown_item and self.shown_item.result else ""))
         row.addWidget(cp)
+        self.score_button = QPushButton("Make the scale score...")
+        self.score_button.setToolTip("A new variable: the mean or sum of these items for each case")
+        self.score_button.clicked.connect(lambda: self.score_from_result())
+        self.score_button.setVisible(False)
+        row.addWidget(self.score_button)
         row.addStretch()
         new = QPushButton("New analysis")
         new.clicked.connect(lambda: self.go(2))
@@ -593,6 +606,7 @@ class MainWindow(QMainWindow):
 
     def show_item(self, item: PlanItem):
         self.shown_item = item
+        self.score_button.setVisible(bool(item.result) and item.spec["analysis"] == "reliability")
         if item.result:
             imgs = []
             self.shown_charts = []
@@ -792,6 +806,7 @@ class MainWindow(QMainWindow):
         self._act(a, "Cross table and chi-square...", self.free_crosstab)
         self._act(a, "Correlations...", self.free_correlation)
         self._act(a, "Linear or logistic regression...", self.free_regression)
+        self._act(a, "Scale reliability...", self.free_reliability)
         cm = a.addMenu("Compare means")
         for kid, title, _hint in KINDS:
             if kid != "friedman":
@@ -919,6 +934,22 @@ class MainWindow(QMainWindow):
         if dlg.exec():
             self.run_spec(dlg.panel.spec())
 
+    def free_reliability(self):
+        ds = self.session.dataset
+        if ds is None:
+            QMessageBox.information(self, APP_NAME, "Open a data file first.")
+            return
+        dlg = ReliabilityDialog(self, ds)
+        if dlg.exec():
+            self.run_spec(dlg.panel.spec())
+
+    def score_from_result(self):
+        """After a reliability analysis: the Scale score dialog with the same items ticked."""
+        item = self.shown_item
+        if item is None or item.spec["analysis"] != "reliability" or self.session.dataset is None:
+            return
+        self.add_transform("scale", items=[n for n in item.spec["roles"]["items"] if n in self.session.dataset])
+
     def free_correlation(self):
         ds = self.session.dataset
         if ds is None:
@@ -971,6 +1002,7 @@ class MainWindow(QMainWindow):
         self.compare_panel.set_dataset(ds)
         self.relate_panel.set_dataset(ds)
         self.predict_panel.set_dataset(ds)
+        self.scale_panel.set_dataset(ds)
         self._mark_steps()
 
     def new_project(self):
