@@ -706,6 +706,96 @@ analysis_friedman <- function(data, options, roles) {
   out
 }
 
+# ---------------------------------------------------------------- scale reliability
+# One-factor maximum likelihood model of a correlation matrix. stats::factanal() finds the solution (its
+# optimiser stops at about 6 digits); Fisher scoring then takes it to full precision.
+one_factor <- function(R) {
+  k <- nrow(R)
+  e <- eigen(R, symmetric = TRUE)
+  if (e$values[k] < 1e-10) return(list(status = "failed"))
+  start <- tryCatch(stats::factanal(covmat = R, factors = 1, rotation = "none"), error = function(e) NULL)
+  if (!is.null(start)) {
+    if (min(start$uniquenesses) < 0.00501) return(list(status = "heywood"))
+    lam <- as.numeric(start$loadings); psi <- as.numeric(start$uniquenesses)
+  } else {
+    lam <- e$vectors[, 1] * sqrt(e$values[1]) * 0.9; psi <- pmax(1 - lam^2, 0.1)
+  }
+  if (sum(lam) < 0) lam <- -lam
+  fit <- function(l, p) { S <- tcrossprod(l) + diag(p); as.numeric(determinant(S)$modulus) + sum(diag(solve(S, R))) }
+  f <- fit(lam, psi)
+  for (iter in 1:2000) {
+    S <- tcrossprod(lam) + diag(psi)
+    W <- solve(S)
+    G <- W %*% (S - R) %*% W
+    g <- c(2 * G %*% lam, diag(G))
+    wl <- as.numeric(W %*% lam)
+    ll <- 2 * (tcrossprod(wl) + W * sum(lam * wl))
+    lp <- 2 * sweep(W, 2, wl, "*")
+    step <- tryCatch(-solve(rbind(cbind(ll, lp), cbind(t(lp), W^2)), g), error = function(e) NULL)
+    if (is.null(step)) return(list(status = "failed"))
+    t <- 1
+    repeat {
+      l2 <- lam + t * step[1:k]; p2 <- psi + t * step[(k + 1):(2 * k)]
+      if (min(p2) > 0) { f2 <- fit(l2, p2); if (f2 <= f + 1e-12) break }
+      t <- t / 2
+      if (t < 1e-10) return(list(status = if (min(psi) < 0.005) "heywood" else "failed"))
+    }
+    lam <- l2; psi <- p2; f <- f2
+    if (min(psi) < 0.0005) return(list(status = "heywood"))
+    if (max(abs(step)) < 1e-13) break
+  }
+  if (max(abs(step)) > 1e-9) return(list(status = "failed"))
+  if (min(psi) < 0.005) return(list(status = "heywood"))
+  list(status = "ok", loadings = if (sum(lam) < 0) -lam else lam)
+}
+
+alpha_of <- function(C) {
+  k <- nrow(C); total <- sum(C)
+  if (k > 1 && total > 0) k / (k - 1) * (1 - sum(diag(C)) / total) else NA
+}
+
+analysis_reliability <- function(data, options, roles) {
+  names <- unlist(roles$items)
+  level <- opt_level(options)
+  d <- data[stats::complete.cases(data[, names, drop = FALSE]), names, drop = FALSE]
+  n <- nrow(d); k <- ncol(d)
+  if (n < 3) stop("fewer than 3 cases answered all items")
+  for (v in names) if (max(d[[v]]) == min(d[[v]])) stop("'", v, "' has the same value in all cases used; leave it out")
+  C <- unname(cov(d)); s <- sqrt(diag(C)); R <- unname(cor(d))
+  off <- R[upper.tri(R)]
+  total <- rowSums(d)
+  a <- alpha_of(C)
+  out <- list(n = n, k = k, n_missing = nrow(data) - n, alpha = num_or_na(a),
+              alpha_std = num_or_na(k * mean(off) / (1 + (k - 1) * mean(off))),
+              mean_r = mean(off), min_r = min(off), max_r = max(off), scale_mean = mean(total), scale_sd = sd(total))
+  if (!is.na(a)) {
+    df1 <- n - 1; df2 <- (n - 1) * (k - 1)
+    out$alpha_ci_low <- 1 - (1 - a) * qf((1 - level) / 2, df1, df2, lower.tail = FALSE)
+    out$alpha_ci_high <- 1 - (1 - a) * qf((1 - level) / 2, df1, df2)
+  }
+  lam <- NULL
+  if (k == 2) {
+    out$spearman_brown <- num_or_na(2 * off[1] / (1 + off[1]))
+    status <- "two_items"
+  } else {
+    m <- one_factor(R)
+    status <- m$status; lam <- m$loadings
+  }
+  if (status == "ok") {
+    s1 <- sum(lam * s)^2
+    out$omega <- s1 / (s1 + sum((1 - lam^2) * s^2))
+  }
+  out$omega_status <- status
+  out$items <- lapply(seq_len(k), function(i) {
+    vr <- sum(C[-i, -i])
+    list(name = names[i], mean = mean(d[[i]]), sd = s[i],
+         r_drop = if (vr > 0) sum(C[i, -i]) / (s[i] * sqrt(vr)) else NA,
+         alpha_drop = if (k > 2) num_or_na(alpha_of(C[-i, -i, drop = FALSE])) else NA,
+         loading = if (is.null(lam)) NA else lam[i])
+  })
+  out
+}
+
 # ---------------------------------------------------------------- run
 result <- tryCatch({
   # the data file is written by Xmetrica: numbers only, missing values as NA
