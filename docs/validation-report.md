@@ -1,8 +1,8 @@
 # Xmetrica validation report
 
-Xmetrica 1.0.0, made on 2026-12-24 19:25 on Windows 11 (AMD64).
+Xmetrica 1.1.0, made on 2026-12-24 22:57 on Windows 11 (AMD64).
 
-**All checks passed**: 73 checks.
+**All checks passed**: 79 checks.
 
 Engines: R version 4.5.1 (2025-06-13 ucrt); Python 3.12.8 (NumPy 2.1.3, SciPy 1.14.1, statsmodels 0.14.4).
 
@@ -204,6 +204,20 @@ Source: Hollander & Wolfe (1973), p. 140; R's friedman.test help page.
 | chi-square | 11.143 | 11.14285714 | 11.14285714 | agrees (every published digit) |
 | p | 0.003805 | 0.003805040776 | 0.003805040776 | agrees (every published digit) |
 
+### Scale reliability
+
+#### Attitude survey of 30 departments
+
+Source: Data: Chatterjee & Price (1977); alpha, Feldt's interval and item statistics of the psych package, omega from a one-factor model in lavaan.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| Cronbach's alpha | 0.8431427696 | 0.8431427696 | 0.8431427696 | agrees (every published digit) |
+| 95% CI, lower | 0.7393757 | 0.7393756856 | 0.7393756856 | agrees (every published digit) |
+| 95% CI, upper | 0.9157731 | 0.9157730722 | 0.9157730722 | agrees (every published digit) |
+| standardized alpha | 0.8390838030 | 0.839083803 | 0.839083803 | agrees (every published digit) |
+| McDonald's omega | 0.8563268 | 0.856326793 | 0.856326793 | agrees (every published digit) |
+
 ## 2. R and Python give the same numbers
 
 Each analysis of the example data (120 students) computed by both engines; numbers must agree to a relative difference of 1e-08 (a little more for confidence limits found by root finding).
@@ -225,4 +239,5 @@ Each analysis of the example data (120 students) computed by both engines; numbe
 | Correlations | 3.1e-14 | agree |
 | Linear regression | 6.4e-10 | agree |
 | Logistic regression | 2.7e-15 | agree |
+| Scale reliability | 0.0e+00 | agree |
 
