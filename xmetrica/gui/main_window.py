@@ -824,7 +824,7 @@ class MainWindow(QMainWindow):
         s.addSeparator()
         self._act(s, "Path to R...", self.choose_rscript)
         h = mb.addMenu("&Help")
-        self._act(h, "User guide", self.show_guide, QKeySequence.HelpContents)
+        self._act(h, "User guide", lambda: self.show_guide(), QKeySequence.HelpContents)   # not the "checked" flag as page
         self._act(h, "Save the user guide as PDF...", self.save_manual_pdf)
         h.addSeparator()
         self._act(h, "Analyses and engines", self.show_catalog)
