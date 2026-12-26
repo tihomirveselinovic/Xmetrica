@@ -9,12 +9,12 @@ import sys
 
 def make_app():
     from PySide6.QtWidgets import QApplication
-    from .style import STYLE
+    from . import style
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName("Xmetrica")
     app.setOrganizationName("Xmetrica")
     app.setStyle("Fusion")
-    app.setStyleSheet(STYLE)
+    style.use(app)
     return app
 
 

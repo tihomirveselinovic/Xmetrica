@@ -8,14 +8,126 @@ import html
 import threading
 
 import pandas as pd
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, Qt, QThread, Signal, Slot
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QSize, Qt, QThread, Signal, Slot
+from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout,
                                QHeaderView, QLabel, QListWidget, QListWidgetItem, QPushButton,
-                               QTableWidget, QTableWidgetItem, QVBoxLayout)
+                               QStyledItemDelegate, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from .. import analyses
 from ..data import MEASURES, Dataset, Variable
+from ..i18n import N_, tr
+from .icons import icon, pixmap
+from .style import color
+
+
+def measure_name(measure: str) -> str:
+    return {"nominal": tr("nominal"), "ordinal": tr("ordinal"), "scale": tr("scale")}.get(measure, measure)
+
+
+def variable_text(v: Variable) -> str:
+    """How a variable is shown in the lists: 'Exam score (exam_score)   [scale]'."""
+    return f"{v.display_name()}   [{measure_name(v.measure)}]"
+
+
+def make_primary(button: QPushButton, on: bool = True) -> QPushButton:
+    """The one button of a page that leads on is filled with the accent colour."""
+    name = "primary" if on else ""
+    if button.objectName() != name:
+        button.setObjectName(name)
+        button.style().unpolish(button)
+        button.style().polish(button)
+    shape = button.property("shape")
+    if shape:
+        side = "left" if button.layoutDirection() == Qt.RightToLeft else "right"
+        button.setIconSize(QSize(23, 18))
+        button.setIcon(icon(shape, "on_accent" if on else "soft", gap=5, gap_side=side))
+    return button
+
+
+def action_button(text: str, shape: str = "", fn=None, tip: str = "", primary: bool = False,
+                  icon_right: bool = False) -> QPushButton:
+    b = QPushButton(text)
+    if shape:
+        b.setProperty("shape", shape)
+    if icon_right:
+        b.setLayoutDirection(Qt.RightToLeft)
+    if tip:
+        b.setToolTip(tip)
+    if fn is not None:
+        b.clicked.connect(lambda _=False: fn())
+    return make_primary(b, primary)
+
+
+def dress(box: QDialogButtonBox, ok_text: str = "") -> QDialogButtonBox:
+    """The buttons of a dialog: the first one is the main one; the texts are in the language of the program."""
+    ok = box.button(QDialogButtonBox.Ok)
+    if ok is not None:
+        if ok_text:
+            ok.setText(ok_text)
+        make_primary(ok)
+    for which, text in ((QDialogButtonBox.Cancel, tr("Cancel")), (QDialogButtonBox.Close, tr("Close"))):
+        if box.button(which) is not None:
+            box.button(which).setText(text)
+    for b in box.buttons():
+        b.setIcon(QIcon())                      # no icons of the system's own style
+    return box
+
+
+class Card(QPushButton):
+    """A choice with an icon, a title and a line of explanation."""
+
+    def __init__(self, title: str, text: str, shape: str, parent=None):
+        super().__init__(parent)
+        self.setObjectName("card")
+        self.setCheckable(True)
+        self.setAccessibleName(title)
+        self.setAccessibleDescription(text)
+        self.setToolTip(f"{title}: {text}")
+        self.shape = shape
+        row = QHBoxLayout(self)
+        row.setContentsMargins(14, 10, 14, 10)
+        row.setSpacing(12)
+        self.picture = QLabel()
+        self.picture.setFixedSize(24, 24)
+        words = QVBoxLayout()
+        words.setSpacing(1)
+        self.title, self.text_label = QLabel(title), QLabel(text)
+        self.title.setObjectName("strong")
+        self.text_label.setObjectName("small")
+        self.text_label.setWordWrap(True)
+        words.addStretch()
+        words.addWidget(self.title)
+        words.addWidget(self.text_label)
+        words.addStretch()
+        row.addWidget(self.picture)
+        row.addLayout(words, 1)
+        for w in (self.picture, self.title, self.text_label):
+            w.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.toggled.connect(self._draw)
+        self._draw(False)
+
+    def _draw(self, on: bool):
+        self.picture.setPixmap(pixmap(self.shape, "accent" if on else "soft", 24, max(1.0, self.devicePixelRatioF())))
+
+    def sizeHint(self):
+        return self.layout().sizeHint()
+
+    def minimumSizeHint(self):
+        return self.layout().minimumSize()
+
+
+class StepDelegate(QStyledItemDelegate):
+    """A step on the left; a finished one has a check mark at the right end."""
+    DONE = Qt.UserRole + 1
+
+    def paint(self, painter, option, index):
+        super().paint(painter, option, index)
+        if index.data(self.DONE):
+            size = 16
+            r = option.rect
+            pm = pixmap("check", "ok", size, painter.device().devicePixelRatioF())
+            painter.drawPixmap(r.right() - size - 8, r.center().y() - size // 2 + 1, pm)
 
 
 # ------------------------------------------------------------------ data view
@@ -50,7 +162,7 @@ class DataModel(QAbstractTableModel):
             label = var.value_labels.get(value)
             return f"{value} ({label})" if label else str(value)
         if role == Qt.ForegroundRole and not pd.isna(value) and value in var.missing_values:
-            return QColor("#a0a4aa")
+            return QColor(color("faint"))
         if role == Qt.TextAlignmentRole:
             return int(Qt.AlignRight | Qt.AlignVCenter) if var.type == "numeric" else int(Qt.AlignLeft | Qt.AlignVCenter)
         return None
@@ -67,16 +179,19 @@ class DataModel(QAbstractTableModel):
 class VariablesTable(QTableWidget):
     """One row per variable: name, label, type, measure, value labels, missing codes."""
     changed = Signal(object)   # Variable
-    COLS = ["Name", "Label", "Type", "Measure", "Value labels", "Missing codes"]
+    COLS = [N_("Name"), N_("Label"), N_("Type"), N_("Measure"), N_("Value labels"), N_("Missing codes")]
 
     def __init__(self, parent=None):
         super().__init__(0, len(self.COLS), parent)
-        self.setHorizontalHeaderLabels(self.COLS)
+        self.setHorizontalHeaderLabels([tr(c) for c in self.COLS])
         self.verticalHeader().setVisible(False)
+        self.verticalHeader().setDefaultSectionSize(34)
+        self.setWordWrap(False)
+        self.setSelectionMode(QAbstractItemView.SingleSelection)
         h = self.horizontalHeader()
         h.setSectionResizeMode(QHeaderView.Interactive)
         h.setStretchLastSection(True)
-        for col, width in enumerate((110, 200, 75, 105, 200)):
+        for col, width in enumerate((110, 200, 80, 115, 200)):
             self.setColumnWidth(col, width)
         self.ds: Dataset | None = None
         self._loading = False
@@ -99,11 +214,13 @@ class VariablesTable(QTableWidget):
             return it
         self.setItem(r, 0, ro(v.name))
         self.setItem(r, 1, QTableWidgetItem(v.label))
-        self.setItem(r, 2, ro(v.type))
+        self.setItem(r, 2, ro(tr("numeric") if v.type == "numeric" else tr("text")))
         combo = QComboBox()
-        combo.addItems(MEASURES)
-        combo.setCurrentText(v.measure)
-        combo.currentTextChanged.connect(lambda text, row=r: self._measure_changed(row, text))
+        combo.setObjectName("cell")
+        for m in MEASURES:
+            combo.addItem(measure_name(m), m)
+        combo.setCurrentIndex(combo.findData(v.measure))
+        combo.currentIndexChanged.connect(lambda _, row=r, cb=combo: self._measure_changed(row, cb.currentData()))
         self.setCellWidget(r, 3, combo)
         labels = "; ".join(f"{_short(k)} = {lab}" for k, lab in v.value_labels.items())
         self.setItem(r, 4, ro(labels))
@@ -230,11 +347,13 @@ class VariablePicker(QDialog):
             it = QListWidgetItem(v.display_name())
             it.setData(Qt.UserRole, v.name)
             if v.measure not in allowed_measures:
-                it.setForeground(QColor("#9a9da3"))
-                it.setToolTip(f"{v.measure} variable")
+                it.setForeground(QColor(color("faint")))
+                it.setToolTip(tr("Measured as: {measure}", measure=measure_name(v.measure)))
             (self.selected if v.name in (preselected or []) else self.available).addItem(it)
         mid = QVBoxLayout()
-        b_add, b_rem = QPushButton("Add  >"), QPushButton("<  Remove")
+        b_add, b_rem = QPushButton(tr("Add")), QPushButton(tr("Remove"))
+        b_add.setIcon(icon("arrow-right"))
+        b_rem.setIcon(icon("arrow-left"))
         b_add.clicked.connect(lambda: self._move(self.available, self.selected))
         b_rem.clicked.connect(lambda: self._move(self.selected, self.available))
         self.available.itemDoubleClicked.connect(lambda _: self._move(self.available, self.selected))
@@ -244,9 +363,9 @@ class VariablePicker(QDialog):
         mid.addWidget(b_rem)
         mid.addStretch()
         left, right = QVBoxLayout(), QVBoxLayout()
-        left.addWidget(QLabel("Variables"))
+        left.addWidget(QLabel(tr("Variables")))
         left.addWidget(self.available)
-        right.addWidget(QLabel("Analyse"))
+        right.addWidget(QLabel(tr("Analyse")))
         right.addWidget(self.selected)
         lists.addLayout(left, 3)
         lists.addLayout(mid, 1)
@@ -255,7 +374,7 @@ class VariablePicker(QDialog):
         if extra is not None:
             lay.addWidget(extra)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        bb.button(QDialogButtonBox.Ok).setText("Run")
+        dress(bb, tr("Run"))
         bb.accepted.connect(self.accept)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
@@ -281,7 +400,7 @@ def spec_problem(spec: dict | None, ds: Dataset) -> str:
 
 
 def show_problem(label, text: str) -> None:
-    label.setText(f"<span style='color:#b3261e'>{html.escape(text)}</span>".replace("\n", "<br>"))
+    label.setText(f"<span style='color:{color("error")}'>{html.escape(text)}</span>".replace("\n", "<br>"))
 
 
 def ds_state(ds):
