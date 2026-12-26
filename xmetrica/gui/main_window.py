@@ -309,13 +309,15 @@ class MainWindow(HelpCommands, ResultsAndReport, QMainWindow):
         return w
 
     # ------------------------------------------------------------------ transformations
-    def add_transform(self, kind: str, items: list[str] | None = None):
+    def add_transform(self, kind: str, items: list[str] | None = None, start: dict | None = None):
         if self.session.dataset is None:
             QMessageBox.information(self, APP_NAME, tr("Open a data file first."))
             return
         dlg = TRANSFORM_DIALOGS[kind](self, self.session.dataset)
         if items:
             dlg.choose(items)
+        if start:
+            dlg.load(start)
         if not dlg.exec() or dlg.result_step is None:
             return
         try:
@@ -832,7 +834,8 @@ class MainWindow(HelpCommands, ResultsAndReport, QMainWindow):
         self._act(a, tr("Cross table and chi-square..."), self.free_crosstab)
         self._act(a, tr("Correlations..."), self.free_correlation)
         self._act(a, tr("Linear or logistic regression..."), self.free_regression)
-        self._act(a, tr("Scale reliability..."), self.free_reliability)
+        self._act(a, tr("Scale reliability..."), lambda: self.free_reliability())
+        self._act(a, tr("Exploratory factor analysis..."), lambda: self.free_reliability("factor"))
         cm = a.addMenu(tr("Compare means"))
         for kid, title, _hint in KINDS:
             if kid != "friedman":
@@ -958,21 +961,14 @@ class MainWindow(HelpCommands, ResultsAndReport, QMainWindow):
         if dlg.exec():
             self.run_spec(dlg.panel.spec())
 
-    def free_reliability(self):
+    def free_reliability(self, kind: str = "reliability", items=(), note: str = ""):
         ds = self.session.dataset
         if ds is None:
             QMessageBox.information(self, APP_NAME, tr("Open a data file first."))
             return
-        dlg = ReliabilityDialog(self, ds)
+        dlg = ReliabilityDialog(self, ds, kind, items, note)
         if dlg.exec():
             self.run_spec(dlg.panel.spec())
-
-    def score_from_result(self):
-        """After a reliability analysis: the Scale score dialog with the same items ticked."""
-        item = self.shown_item
-        if item is None or item.spec["analysis"] != "reliability" or self.session.dataset is None:
-            return
-        self.add_transform("scale", items=[n for n in item.spec["roles"]["items"] if n in self.session.dataset])
 
     def free_correlation(self):
         ds = self.session.dataset
