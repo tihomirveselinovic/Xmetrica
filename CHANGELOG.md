@@ -4,6 +4,8 @@
 
 - **New look, part 1**: one palette, clearer controls (lists, check boxes, fields), icons for the steps, questions and
   buttons, and on every page one main button that leads on. Steps that are done have a check mark.
+- **New look, part 2**: the analysis plan is on the left below the steps, so data and results have the whole width.
+  The first page lists the last projects and data files (also **File > Open recent**).
 - The texts of the windows are ready for translation (`xmetrica/i18n.py`, `tools/collect_texts.py`); English is still
   the only language.
 - **Help > How to cite** gives the DOI of Xmetrica (Zenodo), which stands for all versions.

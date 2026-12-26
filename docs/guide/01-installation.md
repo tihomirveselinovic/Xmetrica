@@ -24,7 +24,9 @@ If R is installed in an unusual place, choose **Settings > Path to R...** and po
 
 ## First start
 
-The window shows the six steps on the left. Click **Open example data** on the first page to try
+The window shows the six steps on the left. From version 1.2, the first page lists your
+last projects and data files (also **File > Open recent**); the list is kept on your computer only and
+**Clear the list** empties it. Click **Open example data** on the first page to try
 the program with a small data set of 120 students (faculty, gender, age, study hours, exam score
 and satisfaction with the course).
 

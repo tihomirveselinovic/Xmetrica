@@ -64,13 +64,12 @@ QMenu::indicator {{ width: 14px; height: 14px; left: 6px; border: 1px solid {c['
 QMenu::indicator:exclusive {{ border-radius: 7px; }}
 QMenu::indicator:checked {{ background: {c['accent']}; border-color: {c['accent']}; image: url({img}check.svg); }}
 
-QListWidget#steps {{ background: {c['side']}; border: none; border-right: 1px solid {c['line']}; border-radius: 0;
-                     padding: 14px 8px; outline: none; }}
+QWidget#side {{ background: {c['side']}; border-right: 1px solid {c['line']}; }}
+QWidget#side QLabel {{ background: transparent; }}
+QListWidget#steps {{ background: transparent; border: none; border-radius: 0; padding: 12px 8px; outline: none; }}
 QListWidget#steps::item {{ padding: 9px 10px; border-radius: 8px; margin: 1px 0; color: {c['soft']}; }}
 QListWidget#steps::item:selected {{ background: {c['accent_soft']}; color: {c['accent']}; }}
 QListWidget#steps::item:hover:!selected {{ background: {c['hover']}; }}
-QWidget#plan {{ background: {c['side']}; border-left: 1px solid {c['line']}; }}
-QWidget#plan QLabel {{ background: transparent; }}
 QListWidget#planList {{ background: transparent; border: none; outline: none; }}
 QListWidget#planList::item {{ padding: 8px; border-radius: 8px; margin: 1px 0; }}
 QListWidget#planList::item:hover:!selected {{ background: {c['hover']}; }}
@@ -100,6 +99,10 @@ QPushButton#primary {{ background: {c['accent']}; color: {c['on_accent']}; borde
 QPushButton#primary:hover, QPushButton#primary:pressed {{ background: {c['accent_dark']}; border-color: {c['accent_dark']}; }}
 QPushButton#primary:focus {{ border-color: {c['text']}; }}
 QPushButton#primary:disabled {{ color: {c['faint']}; background: {c['off']}; border-color: {c['line']}; }}
+QPushButton#quiet {{ background: transparent; border: 1px solid transparent; padding: 4px 8px; color: {c['soft']};
+                     font-size: {SIZES['small']}; }}
+QPushButton#quiet:hover {{ background: {c['hover']}; }}
+QPushButton#quiet:focus {{ border-color: {c['accent']}; }}
 QPushButton#card {{ text-align: left; padding: 0; border-radius: 10px; border: 1px solid {c['line']}; }}
 QPushButton#card:hover {{ background: {c['page']}; border-color: {c['field_line']}; }}
 QPushButton#card:focus {{ border-color: {c['accent']}; }}

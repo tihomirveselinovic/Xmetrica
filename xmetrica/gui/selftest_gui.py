@@ -22,7 +22,7 @@ def run_gui_selftest() -> tuple[bool, str]:
     w.modified = False
     # the self-test needs charts and changes the "check with both engines" setting: the user's own
     # settings come back at the end
-    user_settings = {k: w.settings.value(k) for k in ("verify", "show_charts", "engine", "last_dir")}
+    user_settings = {k: w.settings.value(k) for k in ("verify", "show_charts", "engine", "last_dir", "recent")}
     w.show_charts_action.setChecked(True)
     w.set_show_charts(True)
     try:

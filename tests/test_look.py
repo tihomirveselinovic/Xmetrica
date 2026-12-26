@@ -129,9 +129,11 @@ def test_every_text_of_the_windows_is_translated():
         w._data_loaded()
         ds = w.session.dataset
         data = {v.display_name() for v in ds.variables} | {"R", "Python"}
+        names = {t for i in range(w.start.files.count()) for t in (w.start.files.item(i).text(),
+                                                                   w.start.files.item(i).toolTip())}
 
         def check(where, text):
-            if any(c.isalpha() for c in text) and "~" not in text and "[" not in text and text not in data:
+            if any(c.isalpha() for c in text) and "~" not in text and "[" not in text and text not in data | names:
                 left.setdefault(text, where)
 
         def scan(root, where):
@@ -147,6 +149,7 @@ def test_every_text_of_the_windows_is_translated():
                 if not isinstance(x, QTextEdit):
                     check(where, x.toolTip())
             check(where, root.windowTitle() if root is not w else "")
+        w.recent_menu.clear()                         # names of files
         for a in w.findChildren(QAction):
             check("menu", a.text())
         for q, card in w.q_cards.items():
@@ -179,13 +182,75 @@ def test_main_buttons_and_steps():
     w = MainWindow()
     try:
         assert w.open_button.objectName() == "primary" and w.next_from_data.objectName() == ""
-        assert not w.rerun_button.isEnabled() and not w.remove_button.isEnabled()
+        assert w.plan_box.isHidden() and not w.start.isHidden() and w.data_view.isHidden()
         w.session.open_data(os.path.join(examples_dir(), "students.sav"))
         w._data_loaded()
         assert w.open_button.objectName() == "" and w.next_from_data.objectName() == "primary"
         assert w.steps.item(0).data(StepDelegate.DONE) and not w.steps.item(4).data(StepDelegate.DONE)
         assert w.data_info.text() == "students.sav, 120 cases, 7 variables"
+        assert w.start.isHidden() and not w.data_view.isHidden()
+        from xmetrica import analyses
+        items = [w.session.add_and_run(analyses.get("descriptives").new_spec({"variables": [v]}))
+                 for v in ("age", "exam_score")]
+        w._refresh_plan()
+        assert not w.plan_box.isHidden() and w.plan_list.count() == 2
+        w.show_item(items[0])
+        assert w.plan_list.currentRow() == 0
+        w.modified = False
+        w.new_project()
+        assert w.plan_box.isHidden() and not w.start.isHidden() and w.open_button.objectName() == "primary"
     finally:
+        w.modified = False
+        w.close()
+        w.deleteLater()
+
+
+def test_recent_files():
+    """The list on the first page and in the File menu: newest first, no doubles, examples left out."""
+    _offscreen()
+    from PySide6.QtWidgets import QMessageBox
+    from xmetrica.gui import make_app, start
+    from xmetrica.gui.main_window import MainWindow
+    from xmetrica.paths import examples_dir
+    make_app()
+    w = MainWindow()
+    old = w.settings.value(start.KEY)
+    said = []
+    info = QMessageBox.information
+    QMessageBox.information = staticmethod(lambda *a, **k: said.append(a[2]))
+    try:
+        w.settings.setValue(start.KEY, "not a list")
+        assert start.recent(w.settings) == []
+        w._refresh_recent()
+        assert w.start.box.isHidden() and not w.start.first.isHidden() and not w.recent_menu.isEnabled()
+        with tempfile.TemporaryDirectory() as tmp:
+            data = [os.path.join(tmp, f"d{i}.csv") for i in range(start.MOST + 2)]
+            for p in data:
+                with open(p, "w") as f:
+                    f.write("x,y\n1,2\n3,5\n4,4\n")
+                w.modified = False
+                w.open_data(p)
+            w.open_data(os.path.join(examples_dir(), "students.sav"))
+            w.open_data(data[5])
+            got = start.recent(w.settings)
+            assert got[0] == data[5] and len(got) == len(set(got)) == start.MOST and got[1] == data[-1], got
+            project = os.path.join(tmp, "p.xmetrica")
+            w._save(project)
+            assert start.recent(w.settings)[0] == project
+            w.new_project()
+            assert w.start.files.count() == start.MOST == len(w.recent_menu.actions())
+            w.start.files.itemClicked.emit(w.start.files.item(0))
+            assert w.session.path == project and w.session.dataset.n_cases == 3
+            w.modified = False
+            w.new_project()
+            os.remove(data[5])
+            w.recent_menu.actions()[1].trigger()
+            assert len(said) == 1 and "d5.csv" in said[0] and data[5] not in start.recent(w.settings)
+            w.start._clear()
+            assert start.recent(w.settings) == [] and w.start.box.isHidden() and os.path.isfile(data[0])
+    finally:
+        QMessageBox.information = info
+        w.settings.setValue(start.KEY, old) if old is not None else w.settings.remove(start.KEY)
         w.modified = False
         w.close()
         w.deleteLater()

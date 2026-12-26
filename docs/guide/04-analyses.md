@@ -67,6 +67,6 @@ them.
 
 ## The analysis plan
 
-Every analysis you run is added to the **analysis plan**, shown on the Report page. The plan is
-saved in the project and can be re-run at any time with **Re-run all**, for example after you
+Every analysis you run is added to the **analysis plan**, shown on the left below the
+steps (on the right before version 1.2); click one to see its result again. The plan is saved in the project and can be re-run at any time with **Re-run all**, for example after you
 corrected the data or added a transformation. Remove an analysis from the plan with **Remove**.

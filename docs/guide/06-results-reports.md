@@ -20,18 +20,18 @@ image at 300 dpi, ready for a paper. Charts can be turned off in
 
 ## The Report page
 
-The Report page shows the **analysis plan** (all analyses run so far), the combined **methods
-text** of all of them, and these buttons:
+The Report page shows the results of the whole **analysis plan** (all analyses run so far), the combined
+**methods text** of all of them, and these buttons:
 
 | Button | What it does |
 |---|---|
 | Export report... | All results of the plan in one file (see below). Also **File > Export report...** (Ctrl+E). |
 | Save script... | An R or Python script that reproduces the selected analysis without Xmetrica (see [Engines, checks and scripts](07-engines-scripts.md)). |
 | Save project... | Saves the project with the data reference, variables, transformations, plan and results. |
-| Re-run all | Runs every analysis of the plan again, for example after the data have changed. |
-| Remove | Removes the selected analysis from the plan. |
 
-Click an analysis in the plan to show its result again.
+The plan itself is on the left below the steps (on the right before version 1.2). Click an analysis to show its result again. **Re-run all**
+runs every analysis of the plan again, for example after the data have changed; **Remove** takes the selected
+one off the plan.
 
 ## Report formats
 
