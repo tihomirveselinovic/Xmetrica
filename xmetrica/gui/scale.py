@@ -13,7 +13,9 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QDoubleSpinBox, QHBoxL
 from .. import analyses
 from ..data import Dataset
 from .relate import _refill, category_list, checked
-from .widgets import ds_state, show_problem, spec_problem
+from ..i18n import ntr, tr
+from .style import color
+from .widgets import dress, ds_state, show_problem, spec_problem
 
 
 MAX_ANSWERS = 11              # a 0-10 answer scale
@@ -41,7 +43,7 @@ def item_list(ds: Dataset):
     items = [lw.takeItem(0) for _ in range(lw.count())]
     for it in sorted(items, key=lambda it: order[it.data(Qt.UserRole)]):
         if order[it.data(Qt.UserRole)] == 3:
-            it.setForeground(QColor("#9a9da3"))
+            it.setForeground(QColor(color("faint")))
         lw.addItem(it)
     return lw
 
@@ -54,13 +56,13 @@ class ScalePanel(QWidget):
         self.ds: Dataset | None = None
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(QLabel("Items of one scale (tick at least two):"))
+        lay.addWidget(QLabel(tr("Items of one scale (tick at least two):")))
         self.items = category_list(None)
         self.items.setMaximumHeight(300)
         self.items.itemChanged.connect(lambda _: self.changed.emit())
         lay.addWidget(self.items, 1)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Confidence level:"))
+        row.addWidget(QLabel(tr("Confidence level:")))
         self.level = QDoubleSpinBox()
         self.level.setRange(50, 99.9)
         self.level.setDecimals(1)
@@ -96,18 +98,19 @@ class ScalePanel(QWidget):
     def summary(self) -> tuple[str, str]:
         k = len(checked(self.items))
         if k < 2:
-            return "Suggested: scale reliability", "Tick the items of one scale, for example the answers to five " \
-                   "statements about the same thing. Check each scale of a questionnaire separately."
-        what = ("Cronbach's alpha and the Spearman-Brown coefficient for 2 items" if k == 2 else
-                f"Cronbach's alpha with its confidence interval and McDonald's omega for {k} items")
-        return "Suggested: scale reliability", (what + ", and how well each item fits the scale. Step 4 points out "
-                                                "items that must be reversed first.")
+            return tr("Suggested: scale reliability"), tr("Tick the items of one scale, for example the answers to five " \
+                   "statements about the same thing. Check each scale of a questionnaire separately.")
+        what = (tr("Cronbach's alpha and the Spearman-Brown coefficient for two items.") if k == 2 else
+                ntr("Cronbach's alpha with its confidence interval and McDonald's omega for {n} item.",
+                    "Cronbach's alpha with its confidence interval and McDonald's omega for {n} items.", k))
+        return tr("Suggested: scale reliability"), what + " " + tr(
+            "You also see how well each item fits the scale. Step 4 points out items that must be reversed first.")
 
 
 class ReliabilityDialog(QDialog):
     def __init__(self, parent, ds: Dataset):
         super().__init__(parent)
-        self.setWindowTitle("Scale reliability")
+        self.setWindowTitle(tr("Scale reliability"))
         self.resize(620, 520)
         self.ds = ds
         lay = QVBoxLayout(self)
@@ -120,7 +123,7 @@ class ReliabilityDialog(QDialog):
         self.hint.setObjectName("small")
         lay.addWidget(self.hint)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        bb.button(QDialogButtonBox.Ok).setText("Run")
+        dress(bb, tr("Run"))
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)

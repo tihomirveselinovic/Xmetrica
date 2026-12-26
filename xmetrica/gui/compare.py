@@ -13,13 +13,15 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDia
 
 from .. import analyses
 from ..data import Dataset
-from .widgets import ds_state, show_problem, spec_problem
+from ..i18n import N_, tr
+from .style import color
+from .widgets import dress, ds_state, variable_text, show_problem, spec_problem
 
-KINDS = [("ttest_independent", "Two groups of cases", "e.g. women and men, two faculties"),
-         ("anova_oneway", "Three or more groups of cases", "e.g. three faculties"),
-         ("ttest_paired", "The same cases measured twice", "e.g. before and after, two conditions"),
-         ("ttest_one", "One group against a fixed value", "e.g. the scale midpoint, a norm"),
-         ("friedman", "The same cases measured three or more times", "e.g. before, after, follow-up (rank-based)")]
+KINDS = [("ttest_independent", N_("Two groups of cases"), N_("e.g. women and men, two faculties")),
+         ("anova_oneway", N_("Three or more groups of cases"), N_("e.g. three faculties")),
+         ("ttest_paired", N_("The same cases measured twice"), N_("e.g. before and after, two conditions")),
+         ("ttest_one", N_("One group against a fixed value"), N_("e.g. the scale midpoint, a norm")),
+         ("friedman", N_("The same cases measured three or more times"), N_("e.g. before, after and follow-up; rank-based test"))]
 RANK_BASED = {"ttest_independent": "mannwhitney", "anova_oneway": "kruskal", "ttest_paired": "wilcoxon_paired",
               "ttest_one": "wilcoxon_one", "friedman": "friedman"}
 BASE_OF = {v: k for k, v in RANK_BASED.items()}
@@ -63,12 +65,12 @@ def checklist(ds: Dataset, measures=("scale", "ordinal")) -> QListWidget:
     for v in ds.variables if ds else []:
         if v.type != "numeric":
             continue
-        it = QListWidgetItem(f"{v.display_name()}   [{v.measure}]")
+        it = QListWidgetItem(variable_text(v))
         it.setData(Qt.UserRole, v.name)
         it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
         it.setCheckState(Qt.Unchecked)
         if v.measure not in measures:
-            it.setForeground(QColor("#9a9da3"))
+            it.setForeground(QColor(color("faint")))
         lw.addItem(it)
     return lw
 
@@ -103,7 +105,7 @@ class ComparePanel(QWidget):
         self.kind_group = QButtonGroup(self)
         self.kind_buttons = {}
         for kid, title, hint in KINDS:
-            rb = QRadioButton(f"{title}  -  {hint}")
+            rb = QRadioButton(f"{tr(title)}  ({tr(hint)})")
             self.kind_group.addButton(rb)
             self.kind_buttons[kid] = rb
             rb.toggled.connect(lambda on, k=kid: on and self._kind(k))
@@ -113,15 +115,15 @@ class ComparePanel(QWidget):
         self.pages: dict[str, QWidget] = {}
         lay.addWidget(self.stack)
         opts = QHBoxLayout()
-        self.alternative_label = QLabel("Test:")
+        self.alternative_label = QLabel(tr("Test:"))
         opts.addWidget(self.alternative_label)
         self.alternative = QComboBox()
-        self.alternative.addItem("two-sided (any difference)", "two-sided")
-        self.alternative.addItem("one-sided: first is greater", "greater")
-        self.alternative.addItem("one-sided: first is smaller", "less")
+        self.alternative.addItem(tr("two-sided (any difference)"), "two-sided")
+        self.alternative.addItem(tr("one-sided: first is greater"), "greater")
+        self.alternative.addItem(tr("one-sided: first is smaller"), "less")
         self.alternative.currentIndexChanged.connect(self.changed)
         opts.addWidget(self.alternative)
-        self.level_label = QLabel("Confidence level:")
+        self.level_label = QLabel(tr("Confidence level:"))
         opts.addWidget(self.level_label)
         self.level = QDoubleSpinBox()
         self.level.setRange(50, 99.9)
@@ -130,9 +132,9 @@ class ComparePanel(QWidget):
         self.level.setSuffix(" %")
         self.level.valueChanged.connect(self.changed)
         opts.addWidget(self.level)
-        self.ranks = QCheckBox("Rank-based (non-parametric) test")
-        self.ranks.setToolTip("Mann-Whitney U, Wilcoxon, Kruskal-Wallis or Friedman: for ordinal values or "
-                              "values that are not normally distributed")
+        self.ranks = QCheckBox(tr("Rank-based (non-parametric) test"))
+        self.ranks.setToolTip(tr("Mann-Whitney U, Wilcoxon, Kruskal-Wallis or Friedman: for ordinal values or "
+                              "values that are not normally distributed"))
         self.ranks.toggled.connect(self.changed)
         self.changed.connect(self._show_options)
         opts.addWidget(self.ranks)
@@ -183,20 +185,20 @@ class ComparePanel(QWidget):
         f = QFormLayout(w)
         self.ind_outcomes = checklist(self.ds)
         self.ind_outcomes.itemChanged.connect(lambda _: self.changed.emit())
-        f.addRow("Outcomes:", self.ind_outcomes)
-        self.ind_group = var_combo(self.ds, ("nominal", "ordinal"), numeric_only=False, empty="choose...")
+        f.addRow(tr("Outcomes:"), self.ind_outcomes)
+        self.ind_group = var_combo(self.ds, ("nominal", "ordinal"), numeric_only=False, empty=tr("choose..."))
         self.ind_group.currentIndexChanged.connect(self._group_changed)
-        f.addRow("Groups from:", self.ind_group)
+        f.addRow(tr("Groups from:"), self.ind_group)
         row = QHBoxLayout()
         self.ind_a, self.ind_b = QComboBox(), QComboBox()
         for cb in (self.ind_a, self.ind_b):
             cb.setMinimumWidth(180)
             cb.currentIndexChanged.connect(lambda _: self.changed.emit())
         row.addWidget(self.ind_a)
-        row.addWidget(QLabel("vs"))
+        row.addWidget(QLabel(tr("vs")))
         row.addWidget(self.ind_b)
         row.addStretch()
-        f.addRow("Compare:", row)
+        f.addRow(tr("Compare:"), row)
         return w
 
     def _group_changed(self):
@@ -220,14 +222,14 @@ class ComparePanel(QWidget):
         f = QFormLayout(w)
         self.an_outcomes = checklist(self.ds)
         self.an_outcomes.itemChanged.connect(lambda _: self.changed.emit())
-        f.addRow("Outcomes:", self.an_outcomes)
-        self.an_group = var_combo(self.ds, ("nominal", "ordinal"), numeric_only=False, empty="choose...")
+        f.addRow(tr("Outcomes:"), self.an_outcomes)
+        self.an_group = var_combo(self.ds, ("nominal", "ordinal"), numeric_only=False, empty=tr("choose..."))
         self.an_group.currentIndexChanged.connect(self._an_group_changed)
-        f.addRow("Groups from:", self.an_group)
+        f.addRow(tr("Groups from:"), self.an_group)
         self.an_levels = QListWidget()
         self.an_levels.setMaximumHeight(130)
         self.an_levels.itemChanged.connect(lambda _: self.changed.emit())
-        f.addRow("Groups compared:", self.an_levels)
+        f.addRow(tr("Groups compared:"), self.an_levels)
         return w
 
     def _an_group_changed(self):
@@ -253,18 +255,18 @@ class ComparePanel(QWidget):
         self.pair_b = var_combo(self.ds, ("scale", "ordinal"))
         if self.pair_b.count() > 1:
             self.pair_b.setCurrentIndex(1)
-        add = QPushButton("Add pair")
+        add = QPushButton(tr("Add pair"))
         add.clicked.connect(self._add_pair)
-        row.addWidget(QLabel("First:"))
+        row.addWidget(QLabel(tr("First:")))
         row.addWidget(self.pair_a, 1)
-        row.addWidget(QLabel("Second:"))
+        row.addWidget(QLabel(tr("Second:")))
         row.addWidget(self.pair_b, 1)
         row.addWidget(add)
         v.addLayout(row)
         self.pairs = QListWidget()
         self.pairs.setMaximumHeight(120)
         v.addWidget(self.pairs)
-        rem = QPushButton("Remove pair")
+        rem = QPushButton(tr("Remove pair"))
         rem.clicked.connect(self._remove_pair)
         r2 = QHBoxLayout()
         r2.addWidget(rem)
@@ -291,12 +293,12 @@ class ComparePanel(QWidget):
         f = QFormLayout(w)
         self.one_vars = checklist(self.ds)
         self.one_vars.itemChanged.connect(lambda _: self.changed.emit())
-        f.addRow("Variables:", self.one_vars)
+        f.addRow(tr("Variables:"), self.one_vars)
         self.one_value = QDoubleSpinBox()
         self.one_value.setRange(-1e9, 1e9)
         self.one_value.setDecimals(3)
         self.one_value.valueChanged.connect(self.changed)
-        f.addRow("Test value:", self.one_value)
+        f.addRow(tr("Test value:"), self.one_value)
         return w
 
     def _page_friedman(self):
@@ -304,7 +306,7 @@ class ComparePanel(QWidget):
         f = QFormLayout(w)
         self.fr_measures = checklist(self.ds)
         self.fr_measures.itemChanged.connect(lambda _: self.changed.emit())
-        f.addRow("Measurements:", self.fr_measures)
+        f.addRow(tr("Measurements:"), self.fr_measures)
         return w
 
     # ---------------------------------------------------------------- result
@@ -361,35 +363,35 @@ class ComparePanel(QWidget):
 
     def summary(self) -> tuple[str, str]:
         if self.kind is None:
-            return ("Choose what you compare",
-                    "Two groups, three or more groups, the same cases twice, or one group against a value.")
+            return (tr("Choose what you compare"),
+                    tr("Two groups, three or more groups, the same cases twice, or one group against a value."))
         ranks = self.ranks.isChecked()
-        title = analyses.get(RANK_BASED[self.kind] if ranks else self.kind).title
+        suggested = tr("Suggested: {title}", title=tr(analyses.get(RANK_BASED[self.kind] if ranks else self.kind).title))
         if self.spec() is None:
-            need = {"ttest_independent": "Tick the outcomes, choose the grouping variable and two different groups.",
-                    "anova_oneway": "Tick the outcomes, choose the grouping variable and at least two groups.",
-                    "ttest_paired": "Add at least one pair of variables (first and second measurement).",
-                    "ttest_one": "Tick at least one variable and set the test value.",
-                    "friedman": "Tick three or more measurements of the same cases."}[self.kind]
-            return f"Suggested: {title}", need
+            need = {"ttest_independent": tr("Tick the outcomes, choose the grouping variable and two different groups."),
+                    "anova_oneway": tr("Tick the outcomes, choose the grouping variable and at least two groups."),
+                    "ttest_paired": tr("Add at least one pair of variables (first and second measurement)."),
+                    "ttest_one": tr("Tick at least one variable and set the test value."),
+                    "friedman": tr("Tick three or more measurements of the same cases.")}[self.kind]
+            return suggested, need
         if ranks:
-            extra = {"ttest_independent": "Compares the ranks of two groups: U, z, p, medians, r and the rank-biserial "
-                                          "correlation with its confidence interval.",
-                     "anova_oneway": "Compares the ranks of the groups: H, p, epsilon squared and Dunn's post hoc "
-                                     "tests (Holm).",
-                     "ttest_paired": "Signed ranks of the differences: W+, z, p, medians, r and the rank-biserial "
-                                     "correlation.",
-                     "ttest_one": "Signed ranks of the differences from the test value: W+, z, p, r and the "
-                                  "rank-biserial correlation.",
-                     "friedman": "Ranks within each case: chi-square, p, mean ranks and Kendall's W."}[self.kind]
-            return f"Suggested: {title}", extra + " No normal distribution is needed."
-        extra = {"ttest_independent": "Welch's t-test (does not assume equal variances), with Student's t, "
-                                      "Levene's test, Cohen's d and Hedges' g.",
-                 "anova_oneway": "Welch's F (does not assume equal variances) with the classic F, Levene's test, "
-                                 "eta squared and omega squared, and Games-Howell and Tukey post hoc comparisons.",
-                 "ttest_paired": "Paired t-test on the differences, with Cohen's d_z and Hedges' g_z.",
-                 "ttest_one": "t-test of the mean against the test value, with Cohen's d and Hedges' g."}[self.kind]
-        return f"Suggested: {title}", extra + " Step 4 checks normality first."
+            extra = {"ttest_independent": tr("Compares the ranks of two groups: U, z, p, medians, r and the rank-biserial "
+                                          "correlation with its confidence interval."),
+                     "anova_oneway": tr("Compares the ranks of the groups: H, p, epsilon squared and Dunn's post hoc "
+                                     "tests (Holm)."),
+                     "ttest_paired": tr("Signed ranks of the differences: W+, z, p, medians, r and the rank-biserial "
+                                     "correlation."),
+                     "ttest_one": tr("Signed ranks of the differences from the test value: W+, z, p, r and the "
+                                  "rank-biserial correlation."),
+                     "friedman": tr("Ranks within each case: chi-square, p, mean ranks and Kendall's W.")}[self.kind]
+            return suggested, extra + " " + tr("No normal distribution is needed.")
+        extra = {"ttest_independent": tr("Welch's t-test (does not assume equal variances), with Student's t, "
+                                      "Levene's test, Cohen's d and Hedges' g."),
+                 "anova_oneway": tr("Welch's F (does not assume equal variances) with the classic F, Levene's test, "
+                                 "eta squared and omega squared, and Games-Howell and Tukey post hoc comparisons."),
+                 "ttest_paired": tr("Paired t-test on the differences, with Cohen's d_z and Hedges' g_z."),
+                 "ttest_one": tr("t-test of the mean against the test value, with Cohen's d and Hedges' g.")}[self.kind]
+        return suggested, extra + " " + tr("Step 4 checks normality first.")
 
 
 class CompareDialog(QDialog):
@@ -397,7 +399,7 @@ class CompareDialog(QDialog):
 
     def __init__(self, parent, ds: Dataset, kind: str):
         super().__init__(parent)
-        self.setWindowTitle(analyses.get(kind).title)
+        self.setWindowTitle(tr(analyses.get(kind).title))
         ranks = kind in BASE_OF
         kind = BASE_OF.get(kind, kind)
         self.resize(680, 520)
@@ -416,7 +418,7 @@ class CompareDialog(QDialog):
         self.hint.setObjectName("small")
         lay.addWidget(self.hint)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        bb.button(QDialogButtonBox.Ok).setText("Run")
+        dress(bb, tr("Run"))
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)

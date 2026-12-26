@@ -10,7 +10,10 @@ from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication, QTextDocument
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QTextBrowser, QTextEdit, QVBoxLayout
 
+from ..i18n import tr
 from ..paths import docs_dir
+from .icons import icon
+from .widgets import action_button
 
 
 class GuideBrowser(QTextBrowser):
@@ -39,23 +42,24 @@ class CitationDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         from .. import __version__, citation
-        self.setWindowTitle("How to cite Xmetrica")
+        self.setWindowTitle(tr("How to cite Xmetrica"))
         self.resize(640, 420)
         lay = QVBoxLayout(self)
-        lead = QLabel("Name the program and its version in your paper, so that others can repeat the analyses.")
+        lead = QLabel(tr("Name the program and its version in your paper, so that others can repeat the analyses."))
         lead.setWordWrap(True)
         lay.addWidget(lead)
         self.texts = {}
         for key, head, plain, rich in (
-                ("apa", "Reference (APA 7)", citation.apa(), citation.apa_html()),
-                ("text", "Sentence for the methods section", citation.sentence(), None),
+                ("apa", tr("Reference (APA 7)"), citation.apa(), citation.apa_html()),
+                ("text", tr("Sentence for the methods section"), citation.sentence(), None),
                 ("bibtex", "BibTeX", citation.bibtex(), None)):
             row = QHBoxLayout()
             lab = QLabel(head)
             lab.setObjectName("section")
             row.addWidget(lab)
             row.addStretch()
-            b = QPushButton("Copy")
+            b = QPushButton(tr("Copy"))
+            b.setIcon(icon("copy"))
             b.setAccessibleName(f"Copy: {head}")
             b.clicked.connect(lambda _=False, p=plain, r=rich, b=b: self.copy(p, r, b))
             row.addWidget(b)
@@ -71,12 +75,12 @@ class CitationDialog(QDialog):
             lay.addWidget(t)
             self.texts[key] = (plain, b)
         if "dev" in __version__ or "rc" in __version__:
-            note = QLabel(f"This is a test version ({__version__}). For a paper use a released version.")
+            note = QLabel(tr("This is a test version ({version}). For a paper use a released version.", version=__version__))
             note.setWordWrap(True)
             note.setObjectName("small")
             lay.addWidget(note)
         lay.addStretch()
-        close = QPushButton("Close")
+        close = QPushButton(tr("Close"))
         close.clicked.connect(self.reject)
         row = QHBoxLayout()
         row.addStretch()
@@ -92,17 +96,18 @@ class CitationDialog(QDialog):
         else:
             QGuiApplication.clipboard().setText(plain)
         for _plain, b in self.texts.values():
-            b.setText("Copied" if b is button else "Copy")
+            b.setText(tr("Copied") if b is button else tr("Copy"))
 
 
 class GuideDialog(QDialog):
     def __init__(self, parent=None, page: str = "index.md"):
         super().__init__(parent)
-        self.setWindowTitle("Xmetrica user guide")
+        self.setWindowTitle(tr("Xmetrica user guide"))
         self.resize(900, 720)
         lay = QVBoxLayout(self)
         row = QHBoxLayout()
-        self.back, self.fwd, home = QPushButton("<  Back"), QPushButton("Forward  >"), QPushButton("Contents")
+        self.back, home = action_button(tr("Back"), "arrow-left"), QPushButton(tr("Contents"))
+        self.fwd = action_button(tr("Forward"), "arrow-right", icon_right=True)
         row.addWidget(self.back)
         row.addWidget(self.fwd)
         row.addWidget(home)
@@ -124,7 +129,6 @@ class GuideDialog(QDialog):
     def open_page(self, page: str):
         path = os.path.join(docs_dir(), "guide", page)
         if not os.path.isfile(path):
-            self.missing.setText(f"The guide was not found ({path}). It is also on "
-                                 "https://github.com/tihomirveselinovic/Xmetrica/tree/main/docs/guide")
+            self.missing.setText(tr("The guide was not found ({path}). It is also on https://github.com/tihomirveselinovic/Xmetrica/tree/main/docs/guide", path=path))
             return
         self.view.setSource(QUrl.fromLocalFile(path), QTextDocument.MarkdownResource)

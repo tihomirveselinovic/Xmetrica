@@ -13,7 +13,8 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
 from .. import analyses
 from ..data import Dataset
 from .compare import group_values
-from .widgets import ds_state, show_problem, spec_problem
+from ..i18n import ntr, tr
+from .widgets import dress, ds_state, variable_text, show_problem, spec_problem
 
 MAX_BLOCKS = 6
 
@@ -33,19 +34,19 @@ class PredictPanel(QWidget):
         top.setContentsMargins(0, 0, 0, 0)
         self.outcome = QComboBox()
         self.outcome.currentIndexChanged.connect(self._outcome_changed)
-        top.addRow("Outcome:", self.outcome)
+        top.addRow(tr("Outcome:"), self.outcome)
         self.event = QComboBox()
         self.event.currentIndexChanged.connect(self.changed)
-        self.event_label = QLabel("Event (coded 1):")
+        self.event_label = QLabel(tr("Event (coded 1):"))
         top.addRow(self.event_label, self.event)
         lay.addLayout(top)
         self.blocks_box = QVBoxLayout()
         lay.addLayout(self.blocks_box, 1)
         brow = QHBoxLayout()
-        self.add_block = QPushButton("+ Add a block")
-        self.add_block.setToolTip("Hierarchical regression: the next block shows what its predictors add")
+        self.add_block = QPushButton(tr("Add a block"))
+        self.add_block.setToolTip(tr("Hierarchical regression: the next block shows what its predictors add"))
         self.add_block.clicked.connect(lambda: self._add_block())
-        self.remove_block = QPushButton("- Remove the last block")
+        self.remove_block = QPushButton(tr("Remove the last block"))
         self.remove_block.clicked.connect(lambda: self._remove_block())
         brow.addWidget(self.add_block)
         brow.addWidget(self.remove_block)
@@ -55,7 +56,7 @@ class PredictPanel(QWidget):
         self.ref_form.setContentsMargins(0, 0, 0, 0)
         lay.addLayout(self.ref_form)
         self.refs: dict[str, QComboBox] = {}
-        self.robust = QCheckBox("HC3 robust standard errors (when the spread of the residuals is not constant)")
+        self.robust = QCheckBox(tr("HC3 robust standard errors (when the spread of the residuals is not constant)"))
         self.robust.toggled.connect(self.changed)
         lay.addWidget(self.robust)
         self.lists: list[QListWidget] = []
@@ -75,12 +76,12 @@ class PredictPanel(QWidget):
         old = self.outcome.currentData()
         self.outcome.blockSignals(True)
         self.outcome.clear()
-        self.outcome.addItem("choose...", None)
+        self.outcome.addItem(tr("choose..."), None)
         for v in (self.ds.variables if self.ds else []):
             if v.type == "numeric" and v.measure == "scale":
-                self.outcome.addItem(f"{v.display_name()}   [numeric: linear regression]", v.name)
+                self.outcome.addItem(f"{v.display_name()}   [" + tr("numeric: linear regression") + "]", v.name)
             elif len(self.ds.categories(v.name)[1]) == 2:
-                self.outcome.addItem(f"{v.display_name()}   [two categories: logistic regression]", v.name)
+                self.outcome.addItem(f"{v.display_name()}   [" + tr("two categories: logistic regression") + "]", v.name)
         i = self.outcome.findData(old)
         self.outcome.setCurrentIndex(max(0, i))
         self.outcome.blockSignals(False)
@@ -97,7 +98,7 @@ class PredictPanel(QWidget):
         lw.setMaximumHeight(self.list_height)
         for v in self._candidates():
             cat = self.reg.is_categorical(self.ds, v.name)
-            it = QListWidgetItem(f"{v.display_name()}   [{v.measure}]" + ("  - dummy variables" if cat else ""))
+            it = QListWidgetItem(variable_text(v) + ("  -  " + tr("dummy variables") if cat else ""))
             it.setData(Qt.UserRole, v.name)
             it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
             it.setCheckState(Qt.Unchecked)
@@ -108,7 +109,7 @@ class PredictPanel(QWidget):
     def _add_block(self):
         if len(self.lists) >= MAX_BLOCKS:
             return
-        lab = QLabel(f"Block {len(self.lists) + 1}:" if self.lists else "Predictors (block 1):")
+        lab = QLabel(tr("Block {n}:", n=len(self.lists) + 1) if self.lists else tr("Predictors (block 1):"))
         lab.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         lw = self._make_list()
         self.blocks_box.addWidget(lab)
@@ -133,7 +134,7 @@ class PredictPanel(QWidget):
     def _update_block_labels(self):
         many = len(self.lists) > 1
         for i, lab in enumerate(self.labels):
-            lab.setText(f"Block {i + 1}:" if many else "Predictors:")
+            lab.setText(tr("Block {n}:", n=i + 1) if many else tr("Predictors:"))
         self.remove_block.setEnabled(many)
         self.add_block.setEnabled(len(self.lists) < MAX_BLOCKS)
 
@@ -196,7 +197,7 @@ class PredictPanel(QWidget):
                 cb.setCurrentIndex(max(0, cb.findData(keep[name])))
             cb.currentIndexChanged.connect(self.changed)
             self.refs[name] = cb
-            self.ref_form.addRow(f"Reference category of {self.ds.variable(name).display_name()}:", cb)
+            self.ref_form.addRow(tr("Reference category of {variable}:", variable=self.ds.variable(name).display_name()), cb)
 
     # ---- result
     def blocks(self) -> list[list[str]]:
@@ -228,32 +229,35 @@ class PredictPanel(QWidget):
 
     def summary(self) -> tuple[str, str]:
         logistic = self.is_logistic()
-        title = "Suggested: logistic regression" if logistic else "Suggested: linear regression"
+        title = tr("Suggested: logistic regression") if logistic else tr("Suggested: linear regression")
         if not self.outcome.currentData():
-            return ("Suggested: regression", "Choose the outcome - a numeric variable (linear regression) or one "
-                    "with two categories (logistic regression) - and tick the predictors.")
+            return (tr("Suggested: regression"), tr("Choose the outcome - a numeric variable (linear regression) or one "
+                    "with two categories (logistic regression) - and tick the predictors."))
         blocks = [b for b in self.blocks() if b]
         if not blocks:
-            return title, "Tick one or more predictors. Categories (e.g. faculty) become dummy variables."
+            return title, tr("Tick one or more predictors. Categories (e.g. faculty) become dummy variables.")
         n = sum(len(b) for b in blocks)
+        parts = [ntr("{n} predictor.", "{n} predictors.", n)]
         if logistic:
-            txt = (f"{n} predictor(s)" + (f" in {len(blocks)} blocks (chi-square change of each block)"
-                                           if len(blocks) > 1 else "")
-                   + ": odds ratios with confidence intervals, likelihood-ratio tests, Nagelkerke R2, the "
-                     "Hosmer-Lemeshow test and a classification table; step 4 checks events per predictor and "
-                     "separation.")
-            return title, txt
-        txt = (f"{n} predictor(s)" + (f" in {len(blocks)} blocks (hierarchical regression: R2 change of each block)"
-                                       if len(blocks) > 1 else "")
-               + ": R2, F, B, beta, confidence intervals and VIF; step 4 checks the residuals (normality, constant "
-                 "variance), multicollinearity and unusual cases.")
-        return title, txt
+            if len(blocks) > 1:
+                parts.append(ntr("{n} block, with the chi-square change of each block.",
+                                 "{n} blocks, with the chi-square change of each block.", len(blocks)))
+            parts.append(tr("You get odds ratios with confidence intervals, likelihood-ratio tests, Nagelkerke R2, the "
+                            "Hosmer-Lemeshow test and a classification table. Step 4 checks events per predictor and "
+                            "separation."))
+        else:
+            if len(blocks) > 1:
+                parts.append(ntr("{n} block (hierarchical regression), with the R2 change of each block.",
+                                 "{n} blocks (hierarchical regression), with the R2 change of each block.", len(blocks)))
+            parts.append(tr("You get R2, F, B, beta, confidence intervals and VIF. Step 4 checks the residuals (normality, "
+                            "constant variance), multicollinearity and unusual cases."))
+        return title, " ".join(parts)
 
 
 class PredictDialog(QDialog):
     def __init__(self, parent, ds: Dataset):
         super().__init__(parent)
-        self.setWindowTitle("Linear or logistic regression")
+        self.setWindowTitle(tr("Linear or logistic regression"))
         self.resize(680, 620)
         lay = QVBoxLayout(self)
         self.ds = ds
@@ -266,7 +270,7 @@ class PredictDialog(QDialog):
         self.hint.setObjectName("small")
         lay.addWidget(self.hint)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        bb.button(QDialogButtonBox.Ok).setText("Run")
+        dress(bb, tr("Run"))
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)

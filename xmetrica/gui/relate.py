@@ -13,11 +13,13 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDia
 
 from .. import analyses
 from ..data import Dataset
-from .widgets import ds_state, show_problem, spec_problem
+from ..i18n import N_, ntr, tr
+from .style import color
+from .widgets import dress, ds_state, variable_text, show_problem, spec_problem
 
 CATEGORICAL = ("nominal", "ordinal")
-KINDS = [("correlation", "Numeric or ordinal variables", "correlation, e.g. study hours and exam score"),
-         ("crosstab", "Categories", "cross table, e.g. faculty and gender")]
+KINDS = [("correlation", N_("Numeric or ordinal variables"), N_("correlation, e.g. study hours and exam score")),
+         ("crosstab", N_("Categories"), N_("cross table, e.g. faculty and gender"))]
 
 
 def category_list(ds: Dataset | None, measures=CATEGORICAL, numeric_only=False) -> QListWidget:
@@ -30,12 +32,12 @@ def category_list(ds: Dataset | None, measures=CATEGORICAL, numeric_only=False) 
     for v in sorted(ds.variables, key=lambda v: v.measure not in measures):
         if numeric_only and v.type != "numeric":
             continue
-        it = QListWidgetItem(f"{v.display_name()}   [{v.measure}]")
+        it = QListWidgetItem(variable_text(v))
         it.setData(Qt.UserRole, v.name)
         it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
         it.setCheckState(Qt.Unchecked)
         if v.measure not in measures:
-            it.setForeground(QColor("#9a9da3"))
+            it.setForeground(QColor(color("faint")))
         lw.addItem(it)
     return lw
 
@@ -67,7 +69,7 @@ class RelatePanel(QWidget):
         for kid, title, hint in KINDS:
             if kid not in kinds:
                 continue
-            rb = QRadioButton(f"{title}  -  {hint}")
+            rb = QRadioButton(f"{tr(title)}  ({tr(hint)})")
             self.kind_group.addButton(rb)
             self.kind_buttons[kid] = rb
             rb.toggled.connect(lambda on, k=kid: on and self._set_kind(k))
@@ -82,34 +84,34 @@ class RelatePanel(QWidget):
         f.setContentsMargins(0, 6, 0, 0)
         self.cor_vars = category_list(None, ("scale", "ordinal"), numeric_only=True)
         self.cor_vars.itemChanged.connect(self._cor_vars_changed)
-        f.addRow("Variables:", self.cor_vars)
+        f.addRow(tr("Variables:"), self.cor_vars)
         mrow = QHBoxLayout()
         self.methods = {}
-        for key, text in (("pearson", "Pearson's r"), ("spearman", "Spearman's rho")):
+        for key, text in (("pearson", tr("Pearson's r")), ("spearman", tr("Spearman's rho"))):
             cb = QCheckBox(text)
             cb.setChecked(key == "pearson")
             cb.toggled.connect(self._method_touched)
             self.methods[key] = cb
             mrow.addWidget(cb)
         mrow.addStretch()
-        f.addRow("Coefficient:", mrow)
+        f.addRow(tr("Coefficient:"), mrow)
         self._methods_touched = False
         orow = QHBoxLayout()
         self.adjust = QComboBox()
-        self.adjust.addItem("Holm", "holm")
-        self.adjust.addItem("Bonferroni", "bonferroni")
-        self.adjust.addItem("none", "none")
+        self.adjust.addItem(tr("Holm"), "holm")
+        self.adjust.addItem(tr("Bonferroni"), "bonferroni")
+        self.adjust.addItem(tr("none"), "none")
         self.adjust.currentIndexChanged.connect(self.changed)
-        orow.addWidget(QLabel("Adjust p for several tests:"))
+        orow.addWidget(QLabel(tr("Adjust p for several tests:")))
         orow.addWidget(self.adjust)
         self.missing = QComboBox()
-        self.missing.addItem("pairwise", "pairwise")
-        self.missing.addItem("listwise", "listwise")
+        self.missing.addItem(tr("pairwise"), "pairwise")
+        self.missing.addItem(tr("listwise"), "listwise")
         self.missing.currentIndexChanged.connect(self.changed)
-        orow.addWidget(QLabel("Missing values:"))
+        orow.addWidget(QLabel(tr("Missing values:")))
         orow.addWidget(self.missing)
         orow.addStretch()
-        f.addRow("Options:", orow)
+        f.addRow(tr("Options:"), orow)
         self.stack.addWidget(w)
         self.pages["correlation"] = w
         # ---- cross table
@@ -118,23 +120,23 @@ class RelatePanel(QWidget):
         f.setContentsMargins(0, 6, 0, 0)
         self.rows = category_list(None)
         self.rows.itemChanged.connect(lambda _: self.changed.emit())
-        f.addRow("Rows:", self.rows)
+        f.addRow(tr("Rows:"), self.rows)
         self.col = QComboBox()
         self.col.currentIndexChanged.connect(lambda _: self.changed.emit())
-        f.addRow("Columns:", self.col)
+        f.addRow(tr("Columns:"), self.col)
         opts = QHBoxLayout()
         self.pct = {}
-        for key, text in (("row", "row %"), ("column", "column %"), ("total", "total %")):
+        for key, text in (("row", tr("row %")), ("column", tr("column %")), ("total", tr("total %"))):
             cb = QCheckBox(text)
             cb.setChecked(key == "row")
             cb.toggled.connect(self.changed)
             self.pct[key] = cb
             opts.addWidget(cb)
-        self.expected = QCheckBox("expected counts")
+        self.expected = QCheckBox(tr("expected counts"))
         self.expected.toggled.connect(self.changed)
         opts.addWidget(self.expected)
         opts.addStretch()
-        f.addRow("Show:", opts)
+        f.addRow(tr("Show:"), opts)
         self.stack.addWidget(w)
         self.pages["crosstab"] = w
         self.kind_buttons[kinds[0]].setChecked(True)
@@ -175,9 +177,9 @@ class RelatePanel(QWidget):
         _refill(self.rows, category_list(self.ds))
         self.col.blockSignals(True)
         self.col.clear()
-        self.col.addItem("choose...", None)
+        self.col.addItem(tr("choose..."), None)
         for v in (self.ds.variables if self.ds else []):
-            self.col.addItem(f"{v.display_name()}   [{v.measure}]", v.name)
+            self.col.addItem(variable_text(v), v.name)
         self.col.blockSignals(False)
         self.changed.emit()
 
@@ -206,26 +208,28 @@ class RelatePanel(QWidget):
         if self.kind == "correlation":
             n = len(checked(self.cor_vars))
             if n < 2:
-                return ("Suggested: correlations",
-                        "Tick two or more numeric or ordinal variables; every pair is correlated.")
+                return (tr("Suggested: correlations"),
+                        tr("Tick two or more numeric or ordinal variables; every pair is correlated."))
             m = n * (n - 1) // 2
-            meth = " and ".join(cb.text() for cb in self.methods.values() if cb.isChecked()) or "no coefficient"
-            return ("Suggested: correlations",
-                    f"{m} correlation(s) with {meth}: N, confidence interval, p and the p adjusted for "
-                    "several tests, a correlation matrix and a sentence for each pair.")
+            meth = " + ".join(cb.text() for cb in self.methods.values() if cb.isChecked()) or tr("no coefficient")
+            return (tr("Suggested: correlations"),
+                    ntr("{n} correlation ({method}): N, confidence interval, p and the p adjusted for several tests, a "
+                        "correlation matrix and a sentence for the pair.",
+                        "{n} correlations ({method}): N, confidence interval, p and the p adjusted for several tests, a "
+                        "correlation matrix and a sentence for each pair.", m, method=meth))
         if self.spec() is None:
-            return ("Suggested: cross table and chi-square test",
-                    "Tick the row variable(s) and choose the column variable - both should be categories "
-                    "(nominal or ordinal).")
-        return ("Suggested: cross table and chi-square test",
-                "Counts and percentages, Pearson's chi-square (Fisher's exact test when expected counts are "
-                "small) and Cramer's V with its confidence interval. Step 4 checks the expected counts.")
+            return (tr("Suggested: cross table and chi-square test"),
+                    tr("Tick the row variable(s) and choose the column variable - both should be categories "
+                    "(nominal or ordinal)."))
+        return (tr("Suggested: cross table and chi-square test"),
+                tr("Counts and percentages, Pearson's chi-square (Fisher's exact test when expected counts are "
+                "small) and Cramer's V with its confidence interval. Step 4 checks the expected counts."))
 
 
 class RelateDialog(QDialog):
     def __init__(self, parent, ds: Dataset, kind: str = "crosstab"):
         super().__init__(parent)
-        self.setWindowTitle(dict(correlation="Correlations", crosstab="Cross table and chi-square test")[kind])
+        self.setWindowTitle(dict(correlation=tr("Correlations"), crosstab=tr("Cross table and chi-square test"))[kind])
         self.resize(640, 480)
         lay = QVBoxLayout(self)
         self.ds = ds
@@ -237,7 +241,7 @@ class RelateDialog(QDialog):
         self.hint.setObjectName("small")
         lay.addWidget(self.hint)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        bb.button(QDialogButtonBox.Ok).setText("Run")
+        dress(bb, tr("Run"))
         bb.accepted.connect(self._ok)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
