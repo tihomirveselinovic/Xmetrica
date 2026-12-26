@@ -11,8 +11,8 @@ import pandas as pd
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QEvent, QObject, QSize, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout,
-                               QHeaderView, QLabel, QListWidget, QListWidgetItem, QPushButton,
-                               QStyledItemDelegate, QTableWidget, QTableWidgetItem, QVBoxLayout)
+                               QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
+                               QStyledItemDelegate, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from .. import analyses
 from ..data import MEASURES, Dataset, Variable
@@ -157,6 +157,15 @@ class Card(QPushButton):
         self.toggled.connect(self._draw)
         self._draw(False)
 
+    def set_compact(self, on: bool):
+        """Only the icon and the title, once the choice is made."""
+        self.text_label.setVisible(not on)
+        self.title.setWordWrap(on)
+        self.layout().setContentsMargins(*((10, 4, 8, 4) if on else (14, 10, 14, 10)))
+        self.setMinimumHeight(46 if on else 0)          # a title may need two lines in a narrow window
+        self.layout().setSpacing(8 if on else 12)
+        self.updateGeometry()
+
     def _draw(self, on: bool):
         self.picture.setPixmap(pixmap(self.shape, "accent" if on else "soft", 24, max(1.0, self.devicePixelRatioF())))
 
@@ -165,6 +174,94 @@ class Card(QPushButton):
 
     def minimumSizeHint(self):
         return self.layout().minimumSize()
+
+
+class SearchList(QWidget):
+    """A list of variables with a search field over it. The field is there from SHOW_FROM variables on; the
+    number of ticked ones is always shown, because the search can hide them."""
+    SHOW_FROM = 9
+
+    def __init__(self, listing: QListWidget, parent=None):
+        super().__init__(parent)
+        self.listing = listing
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(6)
+        self.field = QLineEdit()
+        self.field.setPlaceholderText(tr("Search variables"))
+        self.field.setAccessibleName(tr("Search variables"))
+        self.field.setClearButtonEnabled(True)
+        self.field.addAction(icon("search"), QLineEdit.LeadingPosition)
+        self.field.textChanged.connect(self._filter)
+        self.field.returnPressed.connect(self._tick_only_one)
+        self.count = QLabel()
+        self.count.setObjectName("small")
+        lay.addWidget(self.field)
+        lay.addWidget(listing, 1)
+        lay.addWidget(self.count)
+        model = listing.model()
+        for signal in (model.rowsInserted, model.rowsRemoved, model.modelReset):
+            signal.connect(self._filter)
+        model.dataChanged.connect(self._count)
+        self._filter()
+
+    def _filter(self, *_):
+        n = self.listing.count()
+        self.field.setVisible(n >= self.SHOW_FROM)
+        words = self.field.text().casefold().split() if n >= self.SHOW_FROM else []
+        for i in range(n):
+            it = self.listing.item(i)
+            if it is not None:
+                it.setHidden(not all(w in it.text().casefold() for w in words))
+        self._count()
+
+    def _count(self, *_):
+        items = [self.listing.item(i) for i in range(self.listing.count())]
+        self.count.setText(tr("{n} of {total} ticked", n=sum(it is not None and it.checkState() == Qt.Checked for it in items),
+                              total=len(items)))
+
+    def _tick_only_one(self):
+        """Enter ticks (or unticks) the variable when the search leaves just one."""
+        shown = [self.listing.item(i) for i in range(self.listing.count()) if not self.listing.item(i).isHidden()]
+        if self.field.text() and len(shown) == 1:
+            on = shown[0].checkState() == Qt.Checked
+            shown[0].setCheckState(Qt.Unchecked if on else Qt.Checked)
+            self.field.selectAll()
+
+
+def side_by_side(left_title: str, left: QWidget, right: list[tuple[str, QWidget]], wide_right: bool = False) -> QWidget:
+    """The variables on the left, the other choices in a column on the right: all in sight without scrolling."""
+    w = QWidget()
+    row = QHBoxLayout(w)
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(24)
+    columns = []
+    for parts in ([(left_title, left)], right):
+        col = QVBoxLayout()
+        col.setSpacing(6)
+        for title, part in parts:
+            if title:
+                col.addWidget(QLabel(title))
+            col.addWidget(part, 1 if part is left or isinstance(part, (QListWidget, SearchList)) else 0)
+            col.addSpacing(4)
+        columns.append(col)
+    if not any(isinstance(p, (QListWidget, SearchList)) for _, p in right):
+        columns[1].addStretch(1)
+    row.addLayout(columns[0], 2 if wide_right else 3)
+    if right:
+        row.addLayout(columns[1], 3 if wide_right else 2)
+    return w
+
+
+def stacked(*parts: QWidget) -> QWidget:
+    """Small controls one below the other, as one part of a form."""
+    w = QWidget()
+    lay = QVBoxLayout(w)
+    lay.setContentsMargins(0, 0, 0, 0)
+    lay.setSpacing(6)
+    for p in parts:
+        lay.addWidget(p)
+    return w
 
 
 class StepDelegate(QStyledItemDelegate):
@@ -377,6 +474,18 @@ def start_worker(parent, fn, on_done, on_failed) -> tuple[QThread, Worker]:
 
 
 # ------------------------------------------------------------------ variable picker
+class PickSearch(SearchList):
+    """The search over a list whose items are moved, not ticked."""
+
+    def _count(self, *_):
+        self.count.setVisible(False)
+
+    def _tick_only_one(self):
+        shown = [self.listing.item(i) for i in range(self.listing.count()) if not self.listing.item(i).isHidden()]
+        if self.field.text() and len(shown) == 1:
+            self.listing.itemDoubleClicked.emit(shown[0])
+
+
 class VariablePicker(QDialog):
     """Free mode (Analyze menu): choose variables for an analysis from two lists."""
 
@@ -414,7 +523,7 @@ class VariablePicker(QDialog):
         mid.addStretch()
         left, right = QVBoxLayout(), QVBoxLayout()
         left.addWidget(QLabel(tr("Variables")))
-        left.addWidget(self.available)
+        left.addWidget(PickSearch(self.available))
         right.addWidget(QLabel(tr("Analyse")))
         right.addWidget(self.selected)
         lists.addLayout(left, 3)
