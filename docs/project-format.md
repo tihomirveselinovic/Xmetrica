@@ -195,6 +195,21 @@ Role `items` (two or more numeric variables). Option `ci_level` (`0.95`): the le
 In the raw numbers `omega_status` is `"ok"`, `"two_items"`, `"heywood"` (no proper solution) or `"failed"`; `omega` is
 present only when it is `"ok"`.
 
+### factor (version 1)
+
+Role `items` (three or more numeric variables). Since 1.2.
+
+| Option | Values | Default |
+|---|---|---|
+| `n_factors` | whole number, or `null` = suggested by parallel analysis | `null` |
+| `extraction` | `paf` (principal axis factoring) or `ml` (maximum likelihood) | `paf` |
+| `rotation` | `oblimin`, `varimax` or `none` | `oblimin` |
+| `correlation` | `pearson` or `polychoric` | `pearson` |
+| `cutoff` | loadings below it are left blank in the table; from 0 to below 1 | `0.30` |
+
+In the raw numbers `status` is `"ok"`, `"heywood"` (no proper solution) or `"failed"`; loadings, communalities and
+weights are present only when it is `"ok"`. `phi` is `null` when the factors are not correlated.
+
 ## Transformations (`data.steps`)
 
 Since 0.5 the `data` object can hold `steps`: transformations applied in order each time the data
@@ -209,6 +224,7 @@ Variables made by the steps are described in `data.variables` like the others.
 | `reverse` | `variables`, `min`, `max`, `suffix` | new value = `min` + `max` - old value; the new variables are named old name + `suffix` (`""`: the variables themselves) |
 | `compute` | `target`, `expression` | a new variable from a formula (see below) |
 | `scale` | `target`, `items`, `method` (`mean` or `sum`), `min_items` | the mean of the answered items if at least `min_items` are answered; `sum` = that mean times the number of items |
+| `scores` | `targets`, `items`, `means`, `sds`, `weights` (one list per target), `labels` | factor scores: the sum of weight * (item - mean) / sd, for cases that answered all items (since 1.2) |
 | `filter` | `expression` | only the cases for which the condition is true are used from here on (missing: left out) |
 
 `recode`, `compute` and `scale` may also have `label` and `measure` for the new variable.

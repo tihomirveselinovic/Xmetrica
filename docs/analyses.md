@@ -22,6 +22,7 @@ Written by `python -m xmetrica.catalog` from the definitions in the program; do 
 | Linear regression | Predict an outcome | yes | yes | yes | 0.4 |
 | Logistic regression | Predict an outcome | yes | yes | yes | 0.6 |
 | Scale reliability | Check a scale | yes | yes | yes | 1.1 |
+| Exploratory factor analysis | Check a scale | yes | yes | yes | 1.2 |
 
 ## Descriptive statistics (`descriptives`)
 
@@ -779,3 +780,60 @@ Measures how consistently the items of a questionnaire scale measure the same th
 **Missing values:** Only cases that answered all items; the number left out is reported.
 
 **Specification:** roles `items` (Items); options `ci_level` = 0.95.
+
+## Exploratory factor analysis (`factor`)
+
+Finds out how many different things (factors) the items of a questionnaire measure, and which items belong together.
+
+**Hypotheses**
+
+- Bartlett's test - H0: the items are not correlated at all.
+- Maximum likelihood, test of fit - H0: the chosen number of factors is enough.
+
+**Assumptions**
+
+- The items are related: KMO of at least .50 (better .70) and a significant Bartlett test. Checked.
+- Enough cases: Xmetrica warns below 100 cases or 5 cases per item.
+- Relationships between items are linear. For items with a few ordered answers, polychoric correlations can be chosen.
+- Maximum likelihood also assumes normally distributed items (for its test of fit); principal axis factoring does not.
+
+**Reported**
+
+- Kaiser-Meyer-Olkin measure (KMO), overall and for each item, and Bartlett's test of sphericity
+- eigenvalues with those of random data (parallel analysis) and a scree plot
+- rotated loadings, communalities, variance explained, correlations of the factors, structure matrix
+- root mean square of the residual correlations (RMSR); for maximum likelihood also chi-square, RMSEA and TLI
+- factor scores (regression method), saved as new variables
+
+**Interpretation**
+
+- KMO: below .50 unacceptable, .50 poor, .60 mediocre, .70 acceptable, .80 good, .90 excellent (after Kaiser, 1974). These are conventions, not tests.
+- Number of factors: factors are kept while their eigenvalue is larger than the 95th percentile of the eigenvalues of 500 random data sets of the same size (Horn, 1965; Glorfeld, 1995). The user can choose another number.
+- An item belongs to the factor on which its loading is largest, if it reaches the cut-off (.30 by default, option cutoff).
+
+**Validation**
+
+- stats::factanal, psych and GPArotation in R (bfi data: 25 items, 2436 cases)
+- principal axis factoring against a plain iteration to convergence
+- polychoric correlations against direct maximisation of the likelihood
+- parallel analysis against simulated raw data
+- R = Python to about 12 digits
+- scripts with other algorithms (factanal, GPArotation, SciPy) reproduce the loadings
+
+**References**
+
+- Horn, J. L. (1965). Psychometrika, 30, 179-185.
+- Glorfeld, L. W. (1995). Educational and Psychological Measurement, 55, 377-393.
+- Kaiser, H. F. (1974). Psychometrika, 39, 31-36.
+- Joreskog, K. G. (1967). Psychometrika, 32, 443-482.
+- Jennrich, R. I. (2002). Psychometrika, 67, 7-19.
+- Olsson, U. (1979). Psychometrika, 44, 443-460.
+- Fabrigar, L. R., Wegener, D. T., MacCallum, R. C., & Strahan, E. J. (1999). Psychological Methods, 4, 272-299.
+
+**Effect size:** Loadings and communalities; the share of the variance of the items that the factors explain.
+
+**Intervals:** None.
+
+**Missing values:** Only cases that answered all items; the number left out is reported.
+
+**Specification:** roles `items` (Items); options `n_factors` = None, `extraction` = 'paf', `rotation` = 'oblimin', `correlation` = 'pearson', `cutoff` = 0.3.

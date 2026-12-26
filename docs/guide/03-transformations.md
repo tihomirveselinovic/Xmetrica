@@ -57,6 +57,12 @@ answered at least the given number of items. The **sum** is that mean times the 
 a case with one unanswered item is not punished. The dialog shows Cronbach's alpha of the chosen
 items. Reverse negatively worded items first.
 
+## Factor scores
+
+**Save factor scores...** under the result of a factor analysis (from version 1.2) makes a new variable for each
+factor. The step keeps the weights, so the scores do not change when the analysis is run again; only the names can be
+changed. Cases with a missing answer get no score.
+
 ## Select cases
 
 Only the cases for which a condition is true are used, from now on. Examples: `faculty == 2`,

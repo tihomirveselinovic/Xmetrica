@@ -15,7 +15,7 @@ Choose one of five questions:
 | **Compare groups** | Do groups differ on an outcome? | t-tests, one-way ANOVA and their rank-based alternatives |
 | **Relationship** | Do two variables go together? | Correlations; cross table with the chi-square test |
 | **Predict an outcome** | Which variables explain an outcome? | Linear regression; logistic regression for an outcome with two categories |
-| **Check a scale** | Do the items of a questionnaire belong together? | Scale reliability: Cronbach's alpha and McDonald's omega |
+| **Check a scale** | Do the items of a questionnaire belong together? | Scale reliability: Cronbach's alpha and McDonald's omega; exploratory factor analysis (from version 1.2) |
 
 Then describe your design and choose the variables. When the data have nine or more variables, a search field
 above the list finds them by name or label (from version 1.2); Enter ticks the only match. For **Compare groups**:
@@ -62,7 +62,7 @@ See [Results, charts and reports](06-results-reports.md).
 
 The **Analyze** menu opens each analysis in a dialog where you choose the variables and options
 directly: descriptive statistics, frequencies, cross table and chi-square, correlations, linear or
-logistic regression, scale reliability, **Compare means** (t-tests and ANOVA) and **Rank-based (non-parametric)
+logistic regression, scale reliability, exploratory factor analysis, **Compare means** (t-tests and ANOVA) and **Rank-based (non-parametric)
 tests**. The analysis runs at once, without the checks of step 4; use the guided steps when you want
 them.
 

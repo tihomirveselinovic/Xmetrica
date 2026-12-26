@@ -73,6 +73,34 @@ How to work:
 Omega is not reported when the one-factor model has no proper solution; the result says so. Only cases
 that answered all items are used.
 
+**Exploratory factor analysis** (from version 1.2) - which items of a questionnaire belong together, and how many
+different things (factors) they measure. Choose "Which items belong together?" and tick all items.
+
+| Choice | Meaning |
+|---|---|
+| Number of factors | *suggested*: parallel analysis keeps the factors whose eigenvalue is larger than that of random data of the same size (95th percentile). The scree plot shows both lines. You can enter another number, for example the one your theory expects. |
+| Extraction | Principal axis factoring needs no normal distribution and suits questionnaires. Maximum likelihood also tests the fit (chi-square, RMSEA, TLI). |
+| Rotation | Oblimin lets the factors be related, which is usual in the social sciences, and reports their correlations. Varimax keeps them unrelated. |
+| Correlations | Pearson, or polychoric for items with up to ten ordered answers. |
+| Hide loadings below | Smaller loadings are left blank in the table (.30 by default); 0 shows all. |
+
+How to read the result:
+
+1. **KMO** of at least .60 and a significant Bartlett test: the items are suitable.
+2. The **loadings** show how strongly each item goes with each factor. Items with high loadings on the same factor
+   measure something in common; you give the factor its name. A negative loading means that the item is worded in the
+   opposite direction.
+3. **Communality** is the share of an item that the factors explain. Items with a low one, or with no loading above
+   the cut-off, do not fit the others.
+4. If an item loads on two factors, or a factor has fewer than three items, Xmetrica points it out.
+
+Next steps from the result: **Reliability of a factor** computes Cronbach's alpha for its items (reverse items with
+opposite signs first). **Save factor scores...** adds a new variable for each factor (regression method). A simple
+mean of the items (**Transform > Scale score**) is easier to explain and to compare between studies.
+
+When a solution is not possible (a unique variance of zero, called a Heywood case), Xmetrica says so and does not
+report loadings.
+
 ## Every result also gives
 
 - a sentence **in plain words**, for example "Women scored higher than men, t(117.3) = 2.41,
