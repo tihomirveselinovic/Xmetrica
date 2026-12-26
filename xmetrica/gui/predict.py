@@ -14,34 +14,40 @@ from .. import analyses
 from ..data import Dataset
 from .compare import group_values
 from ..i18n import ntr, tr
-from .widgets import dress, ds_state, variable_text, show_problem, spec_problem
+from .widgets import SearchList, dress, ds_state, variable_text, show_problem, spec_problem
 
 MAX_BLOCKS = 6
 
 
 class PredictPanel(QWidget):
     changed = Signal()
-    list_height = 170             # the dialog of the Analyze menu lets the lists fill the window
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.ds: Dataset | None = None
         self.reg = analyses.get("regression_linear")
         self.logit = analyses.get("regression_logistic")
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        top = QFormLayout()
-        top.setContentsMargins(0, 0, 0, 0)
+        columns = QHBoxLayout(self)
+        columns.setContentsMargins(0, 0, 0, 0)
+        columns.setSpacing(24)
+        lay, right = QVBoxLayout(), QVBoxLayout()
+        columns.addLayout(lay, 2)
+        columns.addLayout(right, 3)
+        lay.setSpacing(6)
+        right.setSpacing(6)
         self.outcome = QComboBox()
         self.outcome.currentIndexChanged.connect(self._outcome_changed)
-        top.addRow(tr("Outcome:"), self.outcome)
+        self.outcome.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.outcome.setMinimumContentsLength(20)
+        lay.addWidget(QLabel(tr("Outcome:")))
+        lay.addWidget(self.outcome)
         self.event = QComboBox()
         self.event.currentIndexChanged.connect(self.changed)
         self.event_label = QLabel(tr("Event (coded 1):"))
-        top.addRow(self.event_label, self.event)
-        lay.addLayout(top)
+        lay.addWidget(self.event_label)
+        lay.addWidget(self.event)
         self.blocks_box = QVBoxLayout()
-        lay.addLayout(self.blocks_box, 1)
+        right.addLayout(self.blocks_box, 1)
         brow = QHBoxLayout()
         self.add_block = QPushButton(tr("Add a block"))
         self.add_block.setToolTip(tr("Hierarchical regression: the next block shows what its predictors add"))
@@ -51,14 +57,17 @@ class PredictPanel(QWidget):
         brow.addWidget(self.add_block)
         brow.addWidget(self.remove_block)
         brow.addStretch()
-        lay.addLayout(brow)
+        right.addLayout(brow)
         self.ref_form = QFormLayout()
         self.ref_form.setContentsMargins(0, 0, 0, 0)
+        self.ref_form.setRowWrapPolicy(QFormLayout.WrapAllRows)
         lay.addLayout(self.ref_form)
         self.refs: dict[str, QComboBox] = {}
-        self.robust = QCheckBox(tr("HC3 robust standard errors (when the spread of the residuals is not constant)"))
+        self.robust = QCheckBox(tr("HC3 robust standard errors"))
+        self.robust.setToolTip(tr("For when the spread of the residuals is not constant (step 4 checks it)"))
         self.robust.toggled.connect(self.changed)
         lay.addWidget(self.robust)
+        lay.addStretch(1)
         self.lists: list[QListWidget] = []
         self.labels: list[QLabel] = []
         self._busy = False
@@ -79,9 +88,9 @@ class PredictPanel(QWidget):
         self.outcome.addItem(tr("choose..."), None)
         for v in (self.ds.variables if self.ds else []):
             if v.type == "numeric" and v.measure == "scale":
-                self.outcome.addItem(f"{v.display_name()}   [" + tr("numeric: linear regression") + "]", v.name)
+                self.outcome.addItem(f"{v.display_name()}   [" + tr("linear regression") + "]", v.name)
             elif len(self.ds.categories(v.name)[1]) == 2:
-                self.outcome.addItem(f"{v.display_name()}   [" + tr("two categories: logistic regression") + "]", v.name)
+                self.outcome.addItem(f"{v.display_name()}   [" + tr("logistic regression") + "]", v.name)
         i = self.outcome.findData(old)
         self.outcome.setCurrentIndex(max(0, i))
         self.outcome.blockSignals(False)
@@ -95,7 +104,6 @@ class PredictPanel(QWidget):
     def _make_list(self) -> QListWidget:
         lw = QListWidget()
         lw.setMinimumHeight(80)
-        lw.setMaximumHeight(self.list_height)
         for v in self._candidates():
             cat = self.reg.is_categorical(self.ds, v.name)
             it = QListWidgetItem(variable_text(v) + ("  -  " + tr("dummy variables") if cat else ""))
@@ -112,8 +120,9 @@ class PredictPanel(QWidget):
         lab = QLabel(tr("Block {n}:", n=len(self.lists) + 1) if self.lists else tr("Predictors (block 1):"))
         lab.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         lw = self._make_list()
+        box = SearchList(lw)
         self.blocks_box.addWidget(lab)
-        self.blocks_box.addWidget(lw)
+        self.blocks_box.addWidget(box, 1)
         self.labels.append(lab)
         self.lists.append(lw)
         self._update_block_labels()
@@ -123,7 +132,7 @@ class PredictPanel(QWidget):
         if len(self.lists) <= (0 if force else 1):
             return
         lw, lab = self.lists.pop(), self.labels.pop()
-        for wdg in (lw, lab):
+        for wdg in (lw.parentWidget(), lab):
             self.blocks_box.removeWidget(wdg)
             wdg.hide()
             wdg.deleteLater()
@@ -262,7 +271,6 @@ class PredictDialog(QDialog):
         lay = QVBoxLayout(self)
         self.ds = ds
         self.panel = PredictPanel()
-        self.panel.list_height = 16777215
         self.panel.set_dataset(ds)
         lay.addWidget(self.panel, 1)
         self.hint = QLabel(self.panel.summary()[1])

@@ -7,7 +7,7 @@ from __future__ import annotations
 import pandas as pd
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QGridLayout,
                                QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QRadioButton,
                                QStackedWidget, QVBoxLayout, QWidget)
 
@@ -15,7 +15,7 @@ from .. import analyses
 from ..data import Dataset
 from ..i18n import N_, tr
 from .style import color
-from .widgets import dress, ds_state, variable_text, show_problem, spec_problem
+from .widgets import SearchList, dress, ds_state, side_by_side, stacked, variable_text, show_problem, spec_problem
 
 KINDS = [("ttest_independent", N_("Two groups of cases"), N_("e.g. women and men, two faculties")),
          ("anova_oneway", N_("Three or more groups of cases"), N_("e.g. three faculties")),
@@ -61,7 +61,6 @@ def _eq(a, b):
 def checklist(ds: Dataset, measures=("scale", "ordinal")) -> QListWidget:
     lw = QListWidget()
     lw.setMinimumHeight(90)
-    lw.setMaximumHeight(200)
     for v in ds.variables if ds else []:
         if v.type != "numeric":
             continue
@@ -101,20 +100,36 @@ class ComparePanel(QWidget):
         self.ds: Dataset | None = None
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        kind_row = QVBoxLayout()
+        self.kinds = QWidget()
+        kind_row = QGridLayout(self.kinds)
+        kind_row.setContentsMargins(0, 0, 0, 4)
+        kind_row.setHorizontalSpacing(24)
+        kind_row.setVerticalSpacing(2)
+        self.kind_hints = []
         self.kind_group = QButtonGroup(self)
         self.kind_buttons = {}
-        for kid, title, hint in KINDS:
-            rb = QRadioButton(f"{tr(title)}  ({tr(hint)})")
+        for i, (kid, title, hint) in enumerate(KINDS):
+            rb = QRadioButton(tr(title))
+            rb.setToolTip(tr(hint))
+            rb.setAccessibleDescription(tr(hint))
+            small = QLabel(tr(hint))
+            small.setObjectName("small")
+            small.setContentsMargins(26, 0, 0, 6)
+            self.kind_hints.append(small)
             self.kind_group.addButton(rb)
             self.kind_buttons[kid] = rb
             rb.toggled.connect(lambda on, k=kid: on and self._kind(k))
-            kind_row.addWidget(rb)
-        lay.addLayout(kind_row)
+            kind_row.addWidget(rb, i // 2 * 2, i % 2)
+            kind_row.addWidget(small, i // 2 * 2 + 1, i % 2)
+        lay.addWidget(self.kinds)
         self.stack = QStackedWidget()
         self.pages: dict[str, QWidget] = {}
-        lay.addWidget(self.stack)
-        opts = QHBoxLayout()
+        lay.addWidget(self.stack, 1)
+        self.stack.setVisible(False)                # nothing to fill in before the kind is chosen
+        self.options = QWidget()
+        opts = QHBoxLayout(self.options)
+        opts.setContentsMargins(0, 0, 0, 0)
+        self.options.setVisible(False)
         self.alternative_label = QLabel(tr("Test:"))
         opts.addWidget(self.alternative_label)
         self.alternative = QComboBox()
@@ -139,7 +154,9 @@ class ComparePanel(QWidget):
         self.changed.connect(self._show_options)
         opts.addWidget(self.ranks)
         opts.addStretch()
-        lay.addLayout(opts)
+        lay.addWidget(self.options)
+        self.space = QWidget()
+        lay.addWidget(self.space, 1)
         self.kind = None
 
     # ---------------------------------------------------------------- data
@@ -162,6 +179,11 @@ class ComparePanel(QWidget):
 
     def _kind(self, kid):
         self.kind = kid
+        for h in self.kind_hints:                   # the examples help to choose; then the room goes to the variables
+            h.setVisible(False)
+        self.stack.setVisible(True)
+        self.space.setVisible(False)
+        self.options.setVisible(True)
         one_sided = kid not in ("anova_oneway", "friedman")
         self.alternative.setEnabled(one_sided)
         self.ranks.blockSignals(True)
@@ -181,25 +203,16 @@ class ComparePanel(QWidget):
 
     # ---------------------------------------------------------------- pages
     def _page_independent(self):
-        w = QWidget()
-        f = QFormLayout(w)
         self.ind_outcomes = checklist(self.ds)
         self.ind_outcomes.itemChanged.connect(lambda _: self.changed.emit())
-        f.addRow(tr("Outcomes:"), self.ind_outcomes)
         self.ind_group = var_combo(self.ds, ("nominal", "ordinal"), numeric_only=False, empty=tr("choose..."))
         self.ind_group.currentIndexChanged.connect(self._group_changed)
-        f.addRow(tr("Groups from:"), self.ind_group)
-        row = QHBoxLayout()
         self.ind_a, self.ind_b = QComboBox(), QComboBox()
         for cb in (self.ind_a, self.ind_b):
-            cb.setMinimumWidth(180)
             cb.currentIndexChanged.connect(lambda _: self.changed.emit())
-        row.addWidget(self.ind_a)
-        row.addWidget(QLabel(tr("vs")))
-        row.addWidget(self.ind_b)
-        row.addStretch()
-        f.addRow(tr("Compare:"), row)
-        return w
+        return side_by_side(tr("Outcomes:"), SearchList(self.ind_outcomes), [
+            (tr("Groups from:"), self.ind_group),
+            (tr("Compare:"), stacked(self.ind_a, QLabel(tr("vs")), self.ind_b))])
 
     def _group_changed(self):
         name = self.ind_group.currentData()
@@ -218,19 +231,15 @@ class ComparePanel(QWidget):
         self.changed.emit()
 
     def _page_anova(self):
-        w = QWidget()
-        f = QFormLayout(w)
         self.an_outcomes = checklist(self.ds)
         self.an_outcomes.itemChanged.connect(lambda _: self.changed.emit())
-        f.addRow(tr("Outcomes:"), self.an_outcomes)
         self.an_group = var_combo(self.ds, ("nominal", "ordinal"), numeric_only=False, empty=tr("choose..."))
         self.an_group.currentIndexChanged.connect(self._an_group_changed)
-        f.addRow(tr("Groups from:"), self.an_group)
         self.an_levels = QListWidget()
-        self.an_levels.setMaximumHeight(130)
+        self.an_levels.setMinimumHeight(70)
         self.an_levels.itemChanged.connect(lambda _: self.changed.emit())
-        f.addRow(tr("Groups compared:"), self.an_levels)
-        return w
+        return side_by_side(tr("Outcomes:"), SearchList(self.an_outcomes), [
+            (tr("Groups from:"), self.an_group), (tr("Groups compared:"), self.an_levels)])
 
     def _an_group_changed(self):
         name = self.an_group.currentData()
@@ -264,8 +273,7 @@ class ComparePanel(QWidget):
         row.addWidget(add)
         v.addLayout(row)
         self.pairs = QListWidget()
-        self.pairs.setMaximumHeight(120)
-        v.addWidget(self.pairs)
+        v.addWidget(self.pairs, 1)
         rem = QPushButton(tr("Remove pair"))
         rem.clicked.connect(self._remove_pair)
         r2 = QHBoxLayout()
@@ -289,25 +297,18 @@ class ComparePanel(QWidget):
         self.changed.emit()
 
     def _page_one(self):
-        w = QWidget()
-        f = QFormLayout(w)
         self.one_vars = checklist(self.ds)
         self.one_vars.itemChanged.connect(lambda _: self.changed.emit())
-        f.addRow(tr("Variables:"), self.one_vars)
         self.one_value = QDoubleSpinBox()
         self.one_value.setRange(-1e9, 1e9)
         self.one_value.setDecimals(3)
         self.one_value.valueChanged.connect(self.changed)
-        f.addRow(tr("Test value:"), self.one_value)
-        return w
+        return side_by_side(tr("Variables:"), SearchList(self.one_vars), [(tr("Test value:"), self.one_value)])
 
     def _page_friedman(self):
-        w = QWidget()
-        f = QFormLayout(w)
         self.fr_measures = checklist(self.ds)
         self.fr_measures.itemChanged.connect(lambda _: self.changed.emit())
-        f.addRow(tr("Measurements:"), self.fr_measures)
-        return w
+        return side_by_side(tr("Measurements:"), SearchList(self.fr_measures), [])
 
     # ---------------------------------------------------------------- result
     def _show_options(self):
@@ -407,8 +408,7 @@ class CompareDialog(QDialog):
         self.ds = ds
         self.panel = ComparePanel()
         self.panel.set_dataset(ds)
-        for b in self.panel.kind_buttons.values():
-            b.setVisible(False)
+        self.panel.kinds.setVisible(False)
         self.panel.kind_buttons[kind].setChecked(True)
         self.panel.ranks.setChecked(ranks)
         self.panel.ranks.setVisible(False)

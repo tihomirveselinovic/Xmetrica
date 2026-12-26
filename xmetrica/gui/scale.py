@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QDoubleSpinBox, QHBoxLayout, QLabel, QVBoxLayout,
+from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QDoubleSpinBox, QLabel, QVBoxLayout,
                                QWidget)
 
 from .. import analyses
@@ -15,7 +15,7 @@ from ..data import Dataset
 from .relate import _refill, category_list, checked
 from ..i18n import ntr, tr
 from .style import color
-from .widgets import dress, ds_state, show_problem, spec_problem
+from .widgets import SearchList, side_by_side, dress, ds_state, show_problem, spec_problem
 
 
 MAX_ANSWERS = 11              # a 0-10 answer scale
@@ -56,22 +56,16 @@ class ScalePanel(QWidget):
         self.ds: Dataset | None = None
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(QLabel(tr("Items of one scale (tick at least two):")))
         self.items = category_list(None)
-        self.items.setMaximumHeight(300)
         self.items.itemChanged.connect(lambda _: self.changed.emit())
-        lay.addWidget(self.items, 1)
-        row = QHBoxLayout()
-        row.addWidget(QLabel(tr("Confidence level:")))
         self.level = QDoubleSpinBox()
         self.level.setRange(50, 99.9)
         self.level.setDecimals(1)
         self.level.setValue(95)
         self.level.setSuffix(" %")
         self.level.valueChanged.connect(lambda _: self.changed.emit())
-        row.addWidget(self.level)
-        row.addStretch()
-        lay.addLayout(row)
+        lay.addWidget(side_by_side(tr("Items of one scale (tick at least two):"), SearchList(self.items),
+                                   [(tr("Confidence level:"), self.level)]), 1)
 
     def set_dataset(self, ds: Dataset | None):
         state = ds_state(ds)
@@ -115,7 +109,6 @@ class ReliabilityDialog(QDialog):
         self.ds = ds
         lay = QVBoxLayout(self)
         self.panel = ScalePanel()
-        self.panel.items.setMaximumHeight(16777215)
         self.panel.set_dataset(ds)
         lay.addWidget(self.panel, 1)
         self.hint = QLabel(self.panel.summary()[1])

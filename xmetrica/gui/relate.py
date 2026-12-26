@@ -7,15 +7,15 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
-                               QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QRadioButton, QStackedWidget,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout,
+                               QLabel, QListWidget, QListWidgetItem, QRadioButton, QStackedWidget,
                                QVBoxLayout, QWidget)
 
 from .. import analyses
 from ..data import Dataset
 from ..i18n import N_, ntr, tr
 from .style import color
-from .widgets import dress, ds_state, variable_text, show_problem, spec_problem
+from .widgets import SearchList, side_by_side, stacked, dress, ds_state, variable_text, show_problem, spec_problem
 
 CATEGORICAL = ("nominal", "ordinal")
 KINDS = [("correlation", N_("Numeric or ordinal variables"), N_("correlation, e.g. study hours and exam score")),
@@ -26,7 +26,6 @@ def category_list(ds: Dataset | None, measures=CATEGORICAL, numeric_only=False) 
     """Checkable list of variables; the ones that fit come first, the others greyed."""
     lw = QListWidget()
     lw.setMinimumHeight(90)
-    lw.setMaximumHeight(200)
     if ds is None:
         return lw
     for v in sorted(ds.variables, key=lambda v: v.measure not in measures):
@@ -66,77 +65,65 @@ class RelatePanel(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         self.kind_group = QButtonGroup(self)
         self.kind_buttons = {}
-        for kid, title, hint in KINDS:
-            if kid not in kinds:
-                continue
-            rb = QRadioButton(f"{tr(title)}  ({tr(hint)})")
+        self.kinds = QWidget()
+        kind_row = QGridLayout(self.kinds)
+        kind_row.setContentsMargins(0, 0, 0, 2)
+        kind_row.setHorizontalSpacing(24)
+        kind_row.setVerticalSpacing(0)
+        self.kinds.setVisible(len(kinds) > 1)
+        lay.addWidget(self.kinds)
+        for i, (kid, title, hint) in enumerate(k for k in KINDS if k[0] in kinds):
+            rb = QRadioButton(tr(title))
+            small = QLabel(tr(hint))
+            small.setObjectName("small")
+            small.setContentsMargins(26, 0, 0, 4)
+            kind_row.addWidget(rb, 0, i)
+            kind_row.addWidget(small, 1, i)
             self.kind_group.addButton(rb)
             self.kind_buttons[kid] = rb
             rb.toggled.connect(lambda on, k=kid: on and self._set_kind(k))
-            rb.setVisible(len(kinds) > 1)
-            lay.addWidget(rb)
         self.stack = QStackedWidget()
-        lay.addWidget(self.stack)
+        lay.addWidget(self.stack, 1)
         self.pages = {}
         # ---- correlation
-        w = QWidget()
-        f = QFormLayout(w)
-        f.setContentsMargins(0, 6, 0, 0)
         self.cor_vars = category_list(None, ("scale", "ordinal"), numeric_only=True)
         self.cor_vars.itemChanged.connect(self._cor_vars_changed)
-        f.addRow(tr("Variables:"), self.cor_vars)
-        mrow = QHBoxLayout()
         self.methods = {}
         for key, text in (("pearson", tr("Pearson's r")), ("spearman", tr("Spearman's rho"))):
             cb = QCheckBox(text)
             cb.setChecked(key == "pearson")
             cb.toggled.connect(self._method_touched)
             self.methods[key] = cb
-            mrow.addWidget(cb)
-        mrow.addStretch()
-        f.addRow(tr("Coefficient:"), mrow)
         self._methods_touched = False
-        orow = QHBoxLayout()
         self.adjust = QComboBox()
         self.adjust.addItem(tr("Holm"), "holm")
         self.adjust.addItem(tr("Bonferroni"), "bonferroni")
         self.adjust.addItem(tr("none"), "none")
         self.adjust.currentIndexChanged.connect(self.changed)
-        orow.addWidget(QLabel(tr("Adjust p for several tests:")))
-        orow.addWidget(self.adjust)
         self.missing = QComboBox()
         self.missing.addItem(tr("pairwise"), "pairwise")
         self.missing.addItem(tr("listwise"), "listwise")
         self.missing.currentIndexChanged.connect(self.changed)
-        orow.addWidget(QLabel(tr("Missing values:")))
-        orow.addWidget(self.missing)
-        orow.addStretch()
-        f.addRow(tr("Options:"), orow)
+        w = side_by_side(tr("Variables:"), SearchList(self.cor_vars), [
+            (tr("Coefficient:"), stacked(*self.methods.values())), (tr("Adjust p for several tests:"), self.adjust),
+            (tr("Missing values:"), self.missing)])
         self.stack.addWidget(w)
         self.pages["correlation"] = w
         # ---- cross table
-        w = QWidget()
-        f = QFormLayout(w)
-        f.setContentsMargins(0, 6, 0, 0)
         self.rows = category_list(None)
         self.rows.itemChanged.connect(lambda _: self.changed.emit())
-        f.addRow(tr("Rows:"), self.rows)
         self.col = QComboBox()
         self.col.currentIndexChanged.connect(lambda _: self.changed.emit())
-        f.addRow(tr("Columns:"), self.col)
-        opts = QHBoxLayout()
         self.pct = {}
         for key, text in (("row", tr("row %")), ("column", tr("column %")), ("total", tr("total %"))):
             cb = QCheckBox(text)
             cb.setChecked(key == "row")
             cb.toggled.connect(self.changed)
             self.pct[key] = cb
-            opts.addWidget(cb)
         self.expected = QCheckBox(tr("expected counts"))
         self.expected.toggled.connect(self.changed)
-        opts.addWidget(self.expected)
-        opts.addStretch()
-        f.addRow(tr("Show:"), opts)
+        w = side_by_side(tr("Rows:"), SearchList(self.rows), [
+            (tr("Columns:"), self.col), (tr("Show:"), stacked(*self.pct.values(), self.expected))])
         self.stack.addWidget(w)
         self.pages["crosstab"] = w
         self.kind_buttons[kinds[0]].setChecked(True)
