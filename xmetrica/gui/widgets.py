@@ -8,7 +8,7 @@ import html
 import threading
 
 import pandas as pd
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, QObject, QSize, Qt, QThread, Signal, Slot
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QEvent, QObject, QSize, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout,
                                QHeaderView, QLabel, QListWidget, QListWidgetItem, QPushButton,
@@ -19,6 +19,56 @@ from ..data import MEASURES, Dataset, Variable
 from ..i18n import N_, tr
 from .icons import icon, pixmap
 from .style import color
+
+
+class Notice(QLabel):
+    """A short message over the bottom of the window, used like a status bar. It takes no place in the layout,
+    so the page does not move when it comes and goes."""
+
+    def __init__(self, window):
+        super().__init__(window)
+        self.setObjectName("notice")
+        self.setTextFormat(Qt.PlainText)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.timer = QTimer(self, singleShot=True)
+        self.timer.timeout.connect(self.clearMessage)
+        window.installEventFilter(self)
+        self.hide()
+
+    def showMessage(self, text: str, ms: int = 0):
+        self.timer.stop()
+        if not text:
+            return self.clearMessage()
+        self.setText(text)
+        self._place()
+        self.show()
+        self.raise_()
+        if ms:
+            self.timer.start(ms)
+
+    def clearMessage(self):
+        self.timer.stop()
+        self.clear()
+        self.hide()
+
+    def currentMessage(self) -> str:
+        return self.text()
+
+    def _place(self):
+        window = self.parentWidget()
+        most = max(240, window.width() - 80)
+        self.setWordWrap(False)
+        size = self.sizeHint()
+        if size.width() > most:
+            self.setWordWrap(True)
+            size = QSize(most, self.heightForWidth(most))
+        self.resize(size)
+        self.move((window.width() - size.width()) // 2, window.height() - size.height() - 24)
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Resize and self.isVisible():
+            self._place()
+        return False
 
 
 def measure_name(measure: str) -> str:

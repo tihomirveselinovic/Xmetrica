@@ -117,14 +117,15 @@ QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QDoubleS
     border-color: {c['accent']}; }}
 QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled {{
     background: {c['off']}; color: {c['faint']}; border-color: {c['line']}; }}
-QComboBox {{ padding-right: 28px; }}
+QComboBox {{ padding-right: 28px; combobox-popup: 0; }}
+QComboBoxPrivateContainer {{ background: {c['page']}; border: none; }}
 QComboBox::drop-down {{ border: none; width: 26px; }}
 QComboBox::down-arrow {{ image: url({img}chevron-down.svg); width: 15px; height: 15px; }}
 QComboBox QAbstractItemView {{ border: 1px solid {c['field_line']}; border-radius: 0; padding: 4px; outline: none; }}
 QComboBox QAbstractItemView::item {{ min-height: 26px; padding: 2px 6px; }}
 QComboBox#cell {{ border: none; border-radius: 0; background: transparent; padding: 2px 18px 2px 6px; }}
 QComboBox#cell:hover, QComboBox#cell:focus {{ background: {c['hover']}; }}
-QSpinBox, QDoubleSpinBox {{ padding-right: 24px; }}
+QSpinBox, QDoubleSpinBox {{ padding-right: 0; min-width: 88px; }}
 QSpinBox::up-button, QDoubleSpinBox::up-button {{ subcontrol-position: top right; width: 22px; border: none; margin: 2px 2px 0 0; }}
 QSpinBox::down-button, QDoubleSpinBox::down-button {{ subcontrol-position: bottom right; width: 22px; border: none; margin: 0 2px 2px 0; }}
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ image: url({img}chevron-up.svg); width: 12px; height: 12px; }}
@@ -167,8 +168,7 @@ QScrollBar::handle:horizontal {{ min-width: 30px; }}
 QScrollBar::handle:hover {{ background: {c['scroll_hover']}; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
 QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
-QStatusBar {{ color: {c['soft']}; border-top: 1px solid {c['line']}; }}
-QStatusBar::item {{ border: none; }}
+QLabel#notice {{ background: {c['text']}; color: {c['page']}; border-radius: 8px; padding: 8px 14px; }}
 """
 
 

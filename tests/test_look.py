@@ -254,3 +254,48 @@ def test_recent_files():
         w.modified = False
         w.close()
         w.deleteLater()
+
+
+def test_fields_notice_and_new_data():
+    """Numbers fit in their fields, messages do not move the page, and new data are shown when they are opened."""
+    from PySide6.QtWidgets import QDoubleSpinBox, QLineEdit, QMessageBox, QSpinBox
+    from xmetrica import analyses
+    from xmetrica.paths import examples_dir
+    from xmetrica.gui import make_app
+    from xmetrica.gui.main_window import MainWindow
+    app = make_app()
+    for field, value in ((QDoubleSpinBox(), 95.0), (QSpinBox(), 12)):
+        field.setValue(value)
+        if isinstance(field, QDoubleSpinBox):
+            field.setDecimals(1)
+            field.setSuffix(" %")
+        field.show()
+        app.processEvents()
+        edit = field.findChild(QLineEdit)
+        assert edit.width() >= edit.fontMetrics().horizontalAdvance(field.text()) + 6, (edit.width(), field.text())
+        field.close()
+        field.deleteLater()
+    w = MainWindow()
+    question = QMessageBox.question
+    QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
+    try:
+        w.resize(1200, 760)
+        w.show()
+        w.open_data(os.path.join(examples_dir(), "students.sav"))
+        app.processEvents()
+        size = w.centralWidget().size()
+        w.statusBar().showMessage("Saved " + "a long name " * 40)
+        app.processEvents()
+        assert w.notice.isVisible() and w.centralWidget().size() == size
+        assert w.rect().contains(w.notice.geometry()), w.notice.geometry()
+        w.statusBar().clearMessage()
+        assert not w.notice.isVisible()
+        w.session.add(analyses.get("descriptives").new_spec({"variables": ["age"]}))
+        w.go(5)
+        w.open_data(os.path.join(examples_dir(), "students.sav"))
+        assert w.stack.currentIndex() == 0
+    finally:
+        QMessageBox.question = question
+        w.modified = False
+        w.close()
+        w.deleteLater()
