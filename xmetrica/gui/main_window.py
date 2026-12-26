@@ -1,5 +1,5 @@
-"""The main window: guided steps on the left, the current step in the middle, the analysis plan on
-the right. The Analyze menu is the free mode for users who know which analysis they want.
+"""The main window: the guided steps and, below them, the analysis plan on the left; the current step in the
+rest of the window. The Analyze menu is the free mode for users who know which analysis they want.
 
 Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (QButtonGroup, QComboBox, QFileDialog, QFrame, QGr
                                QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTableView, QTextBrowser,
                                QTextEdit, QVBoxLayout, QWidget)
 
-from .. import APP_NAME, __version__, analyses, engines, results
+from .. import APP_NAME, analyses, engines, results
 from ..analyses import QUESTIONS
 from ..applog import get_logger
 from ..core import PlanItem, Session
@@ -32,9 +32,11 @@ from .predict import PredictDialog, PredictPanel
 from .transform_dialogs import DIALOGS as TRANSFORM_DIALOGS, TITLES as TRANSFORM_TITLES
 from .relate import RelateDialog, RelatePanel
 from .scale import ReliabilityDialog, ScalePanel
+from .help_menu import HelpCommands
 from .icons import icon, pixmap
+from .start import StartPanel, forget, recent, remember
 from .style import GAP, MARGIN
-from .widgets import (Card, DataModel, StepDelegate, VariablePicker, VariablesTable, action_button, dress, make_primary,
+from .widgets import (Card, DataModel, StepDelegate, VariablePicker, VariablesTable, action_button, make_primary,
                       start_worker, stop_all_workers, variable_text)
 
 log = get_logger()
@@ -79,6 +81,7 @@ def page(title: str, lead: str = "") -> tuple[QWidget, QVBoxLayout, QVBoxLayout]
 def nav(back=None, nxt=None, next_text: str = "", shape: str = "arrow-right") -> QHBoxLayout:
     """The bottom row of a page: back on the left, the way on (the main button of the page) on the right."""
     row = QHBoxLayout()
+    row.setSpacing(GAP)
     if back:
         row.addWidget(action_button(tr("Back"), "arrow-left", back))
     row.addStretch()
@@ -96,7 +99,7 @@ def section(text: str) -> QLabel:
     return lab
 
 
-class MainWindow(QMainWindow):
+class MainWindow(HelpCommands, QMainWindow):
     def __init__(self, project_path: str | None = None):
         super().__init__()
         self.settings = QSettings("Xmetrica", "Xmetrica")
@@ -116,6 +119,8 @@ class MainWindow(QMainWindow):
         self._build_body()
         self._update_engine_status()
         self._refresh_plan()
+        self._refresh_recent()
+        self._data_loaded()
         self._fit_to_screen()
         self.go(0)
         if project_path:
@@ -128,8 +133,6 @@ class MainWindow(QMainWindow):
         self.steps.setObjectName("steps")
         self.steps.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.steps.setFocusPolicy(Qt.NoFocus)
-        self.steps.setMinimumWidth(190)
-        self.steps.setMaximumWidth(260)
         self.steps.setIconSize(QSize(18, 18))
         self.steps.setItemDelegate(StepDelegate(self.steps))
         for i, s in enumerate(STEPS):
@@ -139,13 +142,11 @@ class MainWindow(QMainWindow):
         for build in (self._page_data, self._page_variables, self._page_question,
                       self._page_assumptions, self._page_results, self._page_report):
             self.stack.addWidget(build())
-        split.addWidget(self.steps)
+        split.addWidget(self._side())
         split.addWidget(self.stack)
-        split.addWidget(self._plan_panel())
-        split.setSizes([200, 860, 264])
+        split.setSizes([236, 1000])
         split.setStretchFactor(0, 0)
         split.setStretchFactor(1, 1)
-        split.setStretchFactor(2, 0)
         split.setChildrenCollapsible(False)
         self.setCentralWidget(split)
 
@@ -204,6 +205,7 @@ class MainWindow(QMainWindow):
         # one main button on the first page: opening data, then going on
         make_primary(self.open_button, not has_data)
         make_primary(self.next_from_data, has_data)
+        self.next_from_data.setVisible(has_data)
 
     # ------------------------------------------------------------------ 1 data
     def _page_data(self):
@@ -214,10 +216,17 @@ class MainWindow(QMainWindow):
         row.addWidget(self.open_button)
         row.addWidget(action_button(tr("Open example data"), "table",
                                     lambda: self.open_data(os.path.join(examples_dir(), "students.sav"))))
+        self.project_button = action_button(tr("Open project..."), "chart-dots", self.open_project_dialog)
+        row.addWidget(self.project_button)
         row.addStretch()
         lay.addLayout(row)
-        self.data_info = QLabel(tr("No data yet."))
-        self.data_info.setObjectName("small")
+        self.start = StartPanel(self.settings)
+        self.start.chosen.connect(self.open_recent)
+        self.start.cleared.connect(self._refresh_recent)
+        self.start.guide.connect(self.show_guide)
+        lay.addWidget(self.start, 1)
+        self.data_info = QLabel()
+        self.data_info.setObjectName("section")
         lay.addWidget(self.data_info)
         self.data_model = DataModel()
         self.data_view = QTableView()
@@ -230,6 +239,29 @@ class MainWindow(QMainWindow):
         self.next_from_data = row.next_button
         footer.addLayout(row)
         return w
+
+    def open_recent(self, path: str):
+        """A project or a data file from the list on the first page or in the File menu."""
+        if not os.path.isfile(path):
+            QMessageBox.information(self, APP_NAME, tr("{path} is not there any more. It is taken off the list.", path=path))
+            forget(self.settings, path)
+            self._refresh_recent()
+        elif path.lower().endswith(EXTENSION):
+            if self._maybe_save():
+                self.open_project(path)
+        else:
+            self.open_data(path)
+
+    def _refresh_recent(self, path: str | None = None):
+        if path:
+            remember(self.settings, path)
+        self.start.refresh()
+        self.recent_menu.clear()
+        for p in recent(self.settings):
+            act = self.recent_menu.addAction(os.path.basename(p).replace("&", "&&"))
+            act.setToolTip(p)
+            act.triggered.connect(lambda _=False, p=p: self.open_recent(p))
+        self.recent_menu.setEnabled(not self.recent_menu.isEmpty())
 
     def _next_from_data(self):
         if self.session.dataset is None:
@@ -611,6 +643,7 @@ class MainWindow(QMainWindow):
         self.result_view.setMinimumHeight(200)
         lay.addWidget(self.result_view, 1)
         row = QHBoxLayout()
+        row.setSpacing(GAP)
         row.addWidget(action_button(tr("Copy"), "copy", lambda: QGuiApplication.clipboard().setText(
             results.render_text(self.shown_item.result) if self.shown_item and self.shown_item.result else "")))
         self.score_button = action_button(tr("Make the scale score..."), "calculator", self.score_from_result,
@@ -625,6 +658,7 @@ class MainWindow(QMainWindow):
 
     def show_item(self, item: PlanItem):
         self.shown_item = item
+        self._mark_plan()
         self.score_button.setVisible(bool(item.result) and item.spec["analysis"] == "reliability")
         if item.result:
             imgs = []
@@ -677,31 +711,56 @@ class MainWindow(QMainWindow):
         self.report_view.setHtml(self.session.report_html())
 
     # ------------------------------------------------------------------ plan panel
-    def _plan_panel(self):
+    def _side(self):
+        """The left column: the steps, the analyses run so far, the engine."""
         w = QWidget()
-        w.setObjectName("plan")
-        w.setMinimumWidth(262)
-        w.setMaximumWidth(320)
+        w.setObjectName("side")
+        w.setMinimumWidth(214)
+        w.setMaximumWidth(340)
         lay = QVBoxLayout(w)
-        lay.setContentsMargins(12, 14, 12, 12)
-        lay.addWidget(section(tr("Analysis plan")))
+        lay.setContentsMargins(0, 0, 0, 10)
+        lay.setSpacing(6)
+        self.steps.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.steps.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        lay.addWidget(self.steps)
+        self.plan_box = QWidget()
+        box = QVBoxLayout(self.plan_box)
+        box.setContentsMargins(8, 4, 8, 0)
+        box.setSpacing(4)
+        head = section(tr("Analysis plan"))
+        head.setContentsMargins(10, 0, 0, 0)
+        box.addWidget(head)
         self.plan_list = QListWidget()
         self.plan_list.setObjectName("planList")
         self.plan_list.setWordWrap(True)
         self.plan_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.plan_list.setMinimumHeight(60)
         self.plan_list.itemClicked.connect(self._plan_clicked)
-        lay.addWidget(self.plan_list, 1)
-        self.rerun_button = action_button(tr("Re-run all"), "refresh", self.run_all)
-        self.remove_button = action_button(tr("Remove"), "trash", self.remove_selected)
+        box.addWidget(self.plan_list, 1)
+        self.rerun_button = action_button(tr("Re-run all"), "refresh", self.run_all,
+                                          tr("Compute every analysis of the plan again"))
+        self.remove_button = action_button(tr("Remove"), "trash", self.remove_selected,
+                                           tr("Take the selected analysis off the plan"))
         row = QHBoxLayout()
-        row.addWidget(self.rerun_button)
-        row.addWidget(self.remove_button)
-        lay.addLayout(row)
+        for b in (self.rerun_button, self.remove_button):
+            b.setObjectName("quiet")
+            row.addWidget(b)
+        row.addStretch()
+        box.addLayout(row)
+        lay.addWidget(self.plan_box, 1)
+        self.plan_space = QWidget()
+        lay.addWidget(self.plan_space, 1)
         self.engine_label = QLabel()
         self.engine_label.setObjectName("small")
+        self.engine_label.setContentsMargins(18, 6, 12, 0)
         self.engine_label.setWordWrap(True)
         lay.addWidget(self.engine_label)
         return w
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        rows = sum(self.steps.sizeHintForRow(i) for i in range(self.steps.count()))
+        self.steps.setFixedHeight(rows + 26)            # all steps, never a scroll bar
 
     def _refresh_plan(self):
         self.plan_list.clear()
@@ -710,9 +769,16 @@ class MainWindow(QMainWindow):
             it = QListWidgetItem(f"{i}  {item.title}{state}")
             it.setData(Qt.UserRole, item.id)
             self.plan_list.addItem(it)
-        for b in (self.rerun_button, self.remove_button):
-            b.setEnabled(bool(self.session.plan))
+        self.plan_box.setVisible(bool(self.session.plan))
+        self.plan_space.setVisible(not self.session.plan)
+        self._mark_plan()
         self._mark_steps()
+
+    def _mark_plan(self):
+        """The analysis on the Results page is the selected one."""
+        for i in range(self.plan_list.count()):
+            if self.shown_item is not None and self.plan_list.item(i).data(Qt.UserRole) == self.shown_item.id:
+                self.plan_list.setCurrentRow(i)
 
     def _plan_clicked(self, it: QListWidgetItem):
         self.show_item(self.session.item(it.data(Qt.UserRole)))
@@ -808,6 +874,8 @@ class MainWindow(QMainWindow):
         self._act(m, tr("New project"), self.new_project, QKeySequence.New)
         self._act(m, tr("Open project..."), self.open_project_dialog, QKeySequence.Open)
         self._act(m, tr("Open data..."), self.open_data_dialog, "Ctrl+D")
+        self.recent_menu = m.addMenu(tr("Open recent"))
+        self.recent_menu.setToolTipsVisible(True)
         m.addSeparator()
         self._act(m, tr("Save project"), self.save_project, QKeySequence.Save)
         self._act(m, tr("Save project as..."), self.save_project_as, QKeySequence.SaveAs)
@@ -1000,6 +1068,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, APP_NAME, str(e))
             return
         self.settings.setValue("last_dir", os.path.dirname(path))
+        self._refresh_recent(path)
         self._data_loaded()
         self._set_modified()
 
@@ -1015,6 +1084,9 @@ class MainWindow(QMainWindow):
             if ds.source.get("filters") and self.session.base:
                 info[-1] += " " + tr("(selected from {cases})", cases=self.session.base.n_cases)
             self.data_info.setText(", ".join(info + [ntr("{n} variable", "{n} variables", len(ds.variables))]))
+        for part, on in ((self.start, ds is None), (self.project_button, ds is None), (self.data_info, ds is not None),
+                         (self.data_view, ds is not None)):
+            part.setVisible(on)
         self.q_vars.clear()
         self.compare_panel.set_dataset(ds)
         self.relate_panel.set_dataset(ds)
@@ -1036,7 +1108,7 @@ class MainWindow(QMainWindow):
         self.q_group.setExclusive(True)
         self.q_detail.setVisible(False)
         self._data_loaded()
-        self.data_info.setText(tr("No data yet."))
+        self.start.refresh()
         self.result_view.clear()
         self._refresh_plan()
         self.modified = False
@@ -1069,6 +1141,7 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, APP_NAME, str(e))
                 return
         self.settings.setValue("last_dir", os.path.dirname(path))
+        self._refresh_recent(path)
         self._data_loaded()
         self._refresh_plan()
         self._update_engine_status()
@@ -1099,6 +1172,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, APP_NAME, tr("Could not save: {e}", e=e))
             return False
         self.modified = False
+        self._refresh_recent(self.session.path)
         self._update_title()
         self.statusBar().showMessage(tr("Saved {path}", path=self.session.path), 5000)
         return True
@@ -1261,102 +1335,3 @@ class MainWindow(QMainWindow):
             e.accept()
         else:
             e.ignore()
-
-    def show_guide(self, page: str = "index.md"):
-        from .help import GuideDialog
-        if getattr(self, "_guide", None) is None:
-            self._guide = GuideDialog(self, page)
-        else:
-            self._guide.open_page(page)
-        self._guide.show()
-        self._guide.raise_()
-
-    def save_manual_pdf(self):
-        from ..manual import write_pdf
-        path, _ = QFileDialog.getSaveFileName(self, tr("Save the user guide as PDF"),
-                                              os.path.join(self._last_dir(), "Xmetrica-user-guide.pdf"), "PDF (*.pdf)")
-        if not path:
-            return
-        if not path.lower().endswith(".pdf"):
-            path += ".pdf"
-        try:
-            n = write_pdf(path)
-        except (OSError, FileNotFoundError) as e:
-            QMessageBox.warning(self, APP_NAME, tr("Could not write {path}: {e}", path=path, e=e))
-            return
-        self.statusBar().showMessage(tr("User guide saved to {path} ({n} pages)", path=path, n=n), 8000)
-
-    def show_catalog(self):
-        from PySide6.QtWidgets import QDialog, QDialogButtonBox
-        from ..catalog import markdown
-        dlg = QDialog(self)
-        dlg.setWindowTitle(tr("Analyses and engines"))
-        dlg.resize(820, 640)
-        lay = QVBoxLayout(dlg)
-        view = QTextBrowser()
-        view.setOpenExternalLinks(True)
-        view.setMarkdown(markdown(for_program=True))
-        lay.addWidget(view)
-        bb = QDialogButtonBox(QDialogButtonBox.Close)
-        dress(bb)
-        bb.rejected.connect(dlg.reject)
-        lay.addWidget(bb)
-        dlg.exec()
-
-    def validation_report(self):
-        """Published reference values and R = Python, computed now on this computer, saved as PDF."""
-        path, _ = QFileDialog.getSaveFileName(self, tr("Validation report"),
-                                              os.path.join(self._last_dir(), "Xmetrica-validation-report.pdf"),
-                                              "PDF (*.pdf)")
-        if not path:
-            return
-        if not path.lower().endswith(".pdf"):
-            path += ".pdf"
-        from ..manual import write_pdf
-        from ..validation import build_report
-
-        def progress(text):
-            self.statusBar().showMessage(tr("Validation report: {what}...", what=text))
-            QGuiApplication.processEvents()
-        QGuiApplication.setOverrideCursor(Qt.WaitCursor)
-        try:
-            ok, md = build_report(progress)
-            write_pdf(path, md, title=tr("Xmetrica validation report"))
-        except OSError as e:
-            QMessageBox.warning(self, APP_NAME, tr("Could not write {path}: {e}", path=path, e=e))
-            return
-        finally:
-            QGuiApplication.restoreOverrideCursor()
-            self.statusBar().clearMessage()
-        QMessageBox.information(self, APP_NAME, (tr("All checks passed.") if ok else tr("Some checks FAILED - see the report.")) + " "
-                                + tr("The report is in {path}.", path=path))
-
-    def run_selftest(self):
-        from ..selftest import run_selftest
-        QGuiApplication.setOverrideCursor(Qt.WaitCursor)
-        try:
-            ok, report = run_selftest()
-        finally:
-            QGuiApplication.restoreOverrideCursor()
-        box = QMessageBox(self)
-        box.setWindowTitle(tr("Self-test"))
-        box.setIcon(QMessageBox.Information if ok else QMessageBox.Warning)
-        box.setText(tr("All checks passed.") if ok else tr("Some checks failed."))
-        box.setDetailedText(report)
-        box.exec()
-
-    def how_to_cite(self):
-        from .help import CitationDialog
-        dlg = CitationDialog(self)
-        dlg.exec()
-        dlg.deleteLater()
-
-    def about(self):
-        QMessageBox.about(self, tr("About {program}", program=APP_NAME),
-                          "<br>".join([
-                              f"<b>{APP_NAME} {__version__}</b>",
-                              tr("Statistics for students and researchers, with R and Python engines."), "",
-                              "Copyright &copy; 2026 Tihomir Veselinović",
-                              tr("Free software under the GNU General Public License v3."),
-                              tr("Engines: R (R Core Team) and Python (NumPy, SciPy, statsmodels)."),
-                              tr("Icons: Tabler Icons (MIT licence).")]))
