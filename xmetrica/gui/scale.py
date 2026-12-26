@@ -7,15 +7,15 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QDoubleSpinBox, QLabel, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QGridLayout,
+                               QLabel, QRadioButton, QSpinBox, QVBoxLayout, QWidget)
 
 from .. import analyses
 from ..data import Dataset
 from .relate import _refill, category_list, checked
-from ..i18n import ntr, tr
+from ..i18n import N_, ntr, tr
 from .style import color
-from .widgets import SearchList, side_by_side, dress, ds_state, show_problem, spec_problem
+from .widgets import SearchList, side_by_side, stacked, dress, ds_state, show_problem, spec_problem
 
 
 MAX_ANSWERS = 11              # a 0-10 answer scale
@@ -48,24 +48,92 @@ def item_list(ds: Dataset):
     return lw
 
 
+KINDS = [("reliability", N_("How reliable is one scale?"), N_("Cronbach's alpha and McDonald's omega")),
+         ("factor", N_("Which items belong together?"), N_("exploratory factor analysis"))]
+
+
 class ScalePanel(QWidget):
+    """The items of a questionnaire: the reliability of one scale, or its factors. Both use the same list, so the
+    ticks stay when the kind is changed."""
     changed = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, kind: str | None = None):
+        """kind: only this analysis, without the choice (dialogs of the Analyze menu)"""
         super().__init__(parent)
         self.ds: Dataset | None = None
+        self.kind = kind or "reliability"
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
+        self.kinds = QWidget()
+        kind_row = QGridLayout(self.kinds)
+        kind_row.setContentsMargins(0, 0, 0, 2)
+        kind_row.setHorizontalSpacing(24)
+        kind_row.setVerticalSpacing(0)
+        self.kind_group = QButtonGroup(self)
+        self.kind_buttons = {}
+        for i, (kid, title, hint) in enumerate(KINDS):
+            rb = QRadioButton(tr(title))
+            rb.setChecked(kid == self.kind)
+            rb.toggled.connect(lambda on, k=kid: on and self._set_kind(k))
+            small = QLabel(tr(hint))
+            small.setObjectName("small")
+            small.setContentsMargins(26, 0, 0, 4)
+            self.kind_group.addButton(rb)
+            self.kind_buttons[kid] = rb
+            kind_row.addWidget(rb, 0, i)
+            kind_row.addWidget(small, 1, i)
+        self.kinds.setVisible(kind is None)
+        lay.addWidget(self.kinds)
         self.items = category_list(None)
         self.items.itemChanged.connect(lambda _: self.changed.emit())
+        # ---- the choices of each analysis
         self.level = QDoubleSpinBox()
         self.level.setRange(50, 99.9)
         self.level.setDecimals(1)
         self.level.setValue(95)
         self.level.setSuffix(" %")
-        self.level.valueChanged.connect(lambda _: self.changed.emit())
-        lay.addWidget(side_by_side(tr("Items of one scale (tick at least two):"), SearchList(self.items),
-                                   [(tr("Confidence level:"), self.level)]), 1)
+        self.n_factors = QSpinBox()
+        self.n_factors.setRange(0, 1)
+        self.n_factors.setSpecialValueText(tr("suggested (parallel analysis)"))
+        self.extraction, self.rotation, self.correlation = QComboBox(), QComboBox(), QComboBox()
+        for box, choices in ((self.extraction, (("paf", tr("principal axis factoring (PAF)")), ("ml", tr("maximum likelihood (ML)")))),
+                             (self.rotation, (("oblimin", tr("oblimin: factors may be related")),
+                                              ("varimax", tr("varimax: unrelated factors")), ("none", tr("no rotation")))),
+                             (self.correlation, (("pearson", tr("Pearson")),
+                                                 ("polychoric", tr("polychoric (a few ordered answers)"))))):
+            for key, text in choices:
+                box.addItem(text, key)
+            box.currentIndexChanged.connect(lambda _: self.changed.emit())
+        self.cutoff = QDoubleSpinBox()
+        self.cutoff.setRange(0, 0.9)
+        self.cutoff.setSingleStep(0.05)
+        self.cutoff.setValue(0.30)
+        for box in (self.level, self.n_factors, self.cutoff):
+            box.valueChanged.connect(lambda _: self.changed.emit())
+        self.options = {"reliability": stacked(QLabel(tr("Confidence level:")), self.level),
+                        "factor": stacked(QLabel(tr("Number of factors:")), self.n_factors, QLabel(tr("Extraction:")), self.extraction,
+                                          QLabel(tr("Rotation:")), self.rotation, QLabel(tr("Correlations:")), self.correlation,
+                                          QLabel(tr("Hide loadings below:")), self.cutoff)}
+        self.title = QLabel()
+        left = QWidget()
+        column = QVBoxLayout(left)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(6)
+        column.addWidget(self.title)
+        column.addWidget(SearchList(self.items), 1)
+        lay.addWidget(side_by_side("", left, [("", w) for w in self.options.values()]), 1)
+        self._show_kind()
+
+    def _set_kind(self, kind: str):
+        self.kind = kind
+        self._show_kind()
+        self.changed.emit()
+
+    def _show_kind(self):
+        for k, w in self.options.items():
+            w.setVisible(k == self.kind)
+        self.title.setText(tr("Items of one scale (tick at least two):") if self.kind == "reliability" else
+                           tr("Items of the questionnaire (tick at least three):"))
 
     def set_dataset(self, ds: Dataset | None):
         state = ds_state(ds)
@@ -74,23 +142,41 @@ class ScalePanel(QWidget):
         old = set(checked(self.items))
         self.ds, self._state = ds, state
         _refill(self.items, item_list(ds) if ds is not None else category_list(None))
+        self.choose(old)
+
+    def choose(self, names):
+        """Tick these items."""
+        self.items.blockSignals(True)
         for i in range(self.items.count()):
             it = self.items.item(i)
-            if it.data(Qt.UserRole) in old:
-                self.items.blockSignals(True)
-                it.setCheckState(Qt.Checked)
-                self.items.blockSignals(False)
+            it.setCheckState(Qt.Checked if it.data(Qt.UserRole) in names else Qt.Unchecked)
+        self.items.blockSignals(False)
         self.changed.emit()
 
     def spec(self) -> dict | None:
         names = checked(self.items)
-        if self.ds is None or len(names) < 2:
+        self.n_factors.setMaximum(max(1, analyses.get("factor").most_factors(len(names))))
+        if self.ds is None or len(names) < (2 if self.kind == "reliability" else 3):
             return None
-        return analyses.get("reliability").new_spec({"items": names},
-                                                    {"ci_level": round(self.level.value() / 100, 4)})
+        if self.kind == "reliability":
+            return analyses.get("reliability").new_spec({"items": names},
+                                                        {"ci_level": round(self.level.value() / 100, 4)})
+        return analyses.get("factor").new_spec({"items": names}, {
+            "n_factors": self.n_factors.value() or None, "extraction": self.extraction.currentData(),
+            "rotation": self.rotation.currentData(), "correlation": self.correlation.currentData(),
+            "cutoff": round(self.cutoff.value(), 2)})
 
     def summary(self) -> tuple[str, str]:
         k = len(checked(self.items))
+        self.spec()                                  # the largest number of factors follows the number of items
+        if self.kind == "factor":
+            title = tr("Suggested: exploratory factor analysis")
+            if k < 3:
+                return title, tr("Tick all items of the questionnaire, or of the part you want to examine. The analysis "
+                                 "shows how many different things they measure.")
+            return title, ntr("KMO and Bartlett's test, the number of factors, rotated loadings and communalities for {n} item.",
+                              "KMO and Bartlett's test, the number of factors, rotated loadings and communalities for {n} items.",
+                              k) + " " + tr("Step 4 checks whether the items are suitable.")
         if k < 2:
             return tr("Suggested: scale reliability"), tr("Tick the items of one scale, for example the answers to five " \
                    "statements about the same thing. Check each scale of a questionnaire separately.")
@@ -102,14 +188,23 @@ class ScalePanel(QWidget):
 
 
 class ReliabilityDialog(QDialog):
-    def __init__(self, parent, ds: Dataset):
+    """Analyze menu: scale reliability or factor analysis, chosen directly."""
+
+    def __init__(self, parent, ds: Dataset, kind: str = "reliability", items=(), note: str = ""):
         super().__init__(parent)
-        self.setWindowTitle(tr("Scale reliability"))
-        self.resize(620, 520)
+        self.setWindowTitle(tr(analyses.get(kind).title))
+        self.resize(680, 560)
         self.ds = ds
         lay = QVBoxLayout(self)
-        self.panel = ScalePanel()
+        if note:
+            top = QLabel(note)
+            top.setWordWrap(True)
+            top.setObjectName("warn")
+            lay.addWidget(top)
+        self.panel = ScalePanel(kind=kind)
         self.panel.set_dataset(ds)
+        if items:
+            self.panel.choose(items)
         lay.addWidget(self.panel, 1)
         self.hint = QLabel(self.panel.summary()[1])
         self.hint.setWordWrap(True)

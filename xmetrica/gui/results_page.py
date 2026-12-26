@@ -13,9 +13,10 @@ import os
 
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication, QTextDocument
-from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QMessageBox, QTextBrowser, QTextEdit
+from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QMenu, QMessageBox, QTextBrowser, QTextEdit
 
-from .. import APP_NAME, results
+from .. import APP_NAME, analyses, results
+from ..analyses.factor import factor_items
 from ..core import PlanItem
 from ..i18n import ntr, tr
 from .chartimg import save_png, svg_to_image
@@ -23,11 +24,12 @@ from .style import GAP, color
 from .widgets import action_button
 
 OPEN = "results_open"           # settings key: the parts the user keeps open
-MOST_FINDINGS = 5               # more of them (a large correlation matrix) open with a click
+MOST_FINDINGS = 7               # more of them (a large correlation matrix) open with a click
 # tables and charts that check or complete the main ones, by analysis
 MORE_TABLES = {"descriptives": {"details"}, "ttest_independent": {"levene"},
                "anova_oneway": {"anova", "levene", "tukey"}, "regression_linear": {"diagnostics"},
-               "regression_logistic": {"hosmer_lemeshow", "classification"}, "reliability": {"scale"}}
+               "regression_logistic": {"hosmer_lemeshow", "classification"}, "reliability": {"scale"},
+               "factor": {"eigen", "structure", "items"}}
 MORE_CHARTS = {"regression_linear": {"resid_fitted", "qq", "cooks"}}
 
 
@@ -122,6 +124,16 @@ class ResultsAndReport:
                                           tr("A new variable: the mean or sum of these items for each case"))
         self.score_button.setVisible(False)
         row.addWidget(self.score_button)
+        self.factor_scores_button = action_button(tr("Save factor scores..."), "calculator", self.save_factor_scores,
+                                                  tr("A new variable for each factor"))
+        self.factor_alpha_button = action_button(tr("Reliability of a factor"), "list-check",
+                                                 tip=tr("Cronbach's alpha of the items that belong to one factor"))
+        self.factor_alpha_button.setObjectName("menu")
+        self.factor_menu = QMenu(self.factor_alpha_button)
+        self.factor_alpha_button.setMenu(self.factor_menu)
+        for b in (self.factor_scores_button, self.factor_alpha_button):
+            b.setVisible(False)
+            row.addWidget(b)
         row.addStretch()
         row.addWidget(action_button(tr("New analysis"), "plus", lambda: self.go(2)))
         row.addWidget(action_button(tr("Next: report"), "arrow-right", lambda: self.go(5), primary=True, icon_right=True))
@@ -137,6 +149,7 @@ class ResultsAndReport:
         self.shown_item = item
         self._mark_plan()
         self.score_button.setVisible(bool(item.result) and item.spec["analysis"] == "reliability")
+        self._factor_buttons(item)
         self.shown_charts = []
         if not item.result:
             self.result_view.setHtml(_page(f"<p>{html.escape(tr('Not run yet.'))}</p>"
@@ -157,6 +170,65 @@ class ResultsAndReport:
             "The data in use have changed since this result was computed, so its charts are not shown. "
             "Run the analysis again to update it.")
         self.result_view.setHtml(screen_html(item.result, imgs, self.opened, stale))
+
+    def score_from_result(self):
+        """After a reliability analysis: the Scale score dialog with the same items ticked."""
+        item = self.shown_item
+        if item is None or item.spec["analysis"] != "reliability" or self.session.dataset is None:
+            return
+        self.add_transform("scale", items=[n for n in item.spec["roles"]["items"] if n in self.session.dataset])
+
+    # ---------------------------------------------------------------- after a factor analysis
+    def _factor_buttons(self, item: PlanItem):
+        raw = item.result["raw"] if item.result and item.spec["analysis"] == "factor" else {}
+        solved = raw.get("status") == "ok"
+        self.factor_scores_button.setVisible(solved)
+        self.factor_menu.clear()
+        if solved:
+            cut = max(0.1, analyses.get("factor").options(item.spec)["cutoff"])
+            for j, group in enumerate(factor_items(raw, cut), 1):
+                if len(group) > 1:
+                    act = self.factor_menu.addAction(tr("Factor {n}: {items}", n=j, items=", ".join(n for n, _ in group)))
+                    act.triggered.connect(lambda _=False, g=group: self._factor_reliability(g))
+        self.factor_alpha_button.setVisible(not self.factor_menu.isEmpty())
+
+    def _items_there(self, names) -> bool:
+        ds = self.session.dataset
+        if ds is not None and all(n in ds for n in names):
+            return True
+        QMessageBox.information(self, APP_NAME, tr("The items of this result are not in the data in use."))
+        return False
+
+    def _factor_reliability(self, group):
+        names = [n for n, _ in group]
+        if not self._items_there(names):
+            return
+        most = 1 if sum(v > 0 for _, v in group) * 2 >= len(group) else -1
+        turned = [n for n, v in group if v * most < 0]
+        self.free_reliability("reliability", names, tr(
+            "These items go in the opposite direction: {items}. Reverse them first (Transform > Reverse items) and tick the "
+            "reversed ones instead.", items=", ".join(turned)) if turned else "")
+
+    def save_factor_scores(self):
+        item = self.shown_item
+        if item is None or not item.result or item.spec["analysis"] != "factor":
+            return
+        raw = item.result["raw"]
+        names = [i["name"] for i in raw["items"]]
+        if not self._items_there(names):
+            return
+        if not self.session.is_current(item):
+            QMessageBox.information(self, APP_NAME, tr("The data in use have changed since this result was computed. Run the "
+                                                       "analysis again, then save the scores."))
+            return
+        ds, q, end = self.session.dataset, raw["n_factors"], ""
+        while any(f"factor{j}{end}" in ds for j in range(1, q + 1)):
+            end = "_b" if not end else end[:-1] + chr(ord(end[-1]) + 1)
+        self.add_transform("scores", start={
+            "type": "scores", "targets": [f"factor{j}{end}" for j in range(1, q + 1)], "items": names,
+            "means": [i["mean"] for i in raw["items"]], "sds": [i["sd"] for i in raw["items"]],
+            "weights": [[i["weights"][j] for i in raw["items"]] for j in range(q)],
+            "labels": [f"Factor {j} (scores)" for j in range(1, q + 1)]})
 
     def _result_link(self, url: QUrl):
         what, _, value = url.path().partition("/")
