@@ -220,6 +220,25 @@ def references() -> list[Reference]:
                 Value("95% CI, upper", lambda r: r["alpha_ci_high"], "0.9157731"),
                 Value("standardized alpha", lambda r: r["alpha_std"], "0.8390838030"),
                 Value("McDonald's omega", lambda r: r["omega"], "0.8563268")]))
+    refs.append(Reference(
+        "factor", "Attitude survey of 30 departments, two factors", "Data: Chatterjee & Price (1977); maximum likelihood "
+        "with factanal and varimax in R, KMO and Bartlett's test of the psych package",
+        lambda: _ds(ATTITUDE, tuple(ATTITUDE)), {"items": list(ATTITUDE)},
+        {"n_factors": 2, "extraction": "ml", "rotation": "varimax"},
+        values=[Value("KMO", lambda r: r["kmo"], "0.7632754322"),
+                Value("Bartlett's chi-square", lambda r: r["bartlett_chi2"], "98.75277866"),
+                Value("chi-square of the solution", lambda r: r["chi2"], "5.474201194"),
+                Value("p of the solution", lambda r: r["p"], "0.7058965799"),
+                Value("loading of rating, factor 1", lambda r: r["items"][0]["loadings"][0], "0.88202715"),
+                Value("loading of advance, factor 2", lambda r: r["items"][6]["loadings"][1], "0.98008537")]))
+    refs.append(Reference(
+        "factor", "The same survey, principal axis factoring", "fa(fm = \"pa\") of the psych package iterated to convergence, "
+        "oblimin of the GPArotation package with Kaiser normalization",
+        lambda: _ds(ATTITUDE, tuple(ATTITUDE)), {"items": list(ATTITUDE)}, {"n_factors": 2},
+        values=[Value("loading of complaints, factor 1", lambda r: r["items"][1]["loadings"][0], "0.97803038"),
+                Value("loading of advance, factor 2", lambda r: r["items"][6]["loadings"][1], "1.00588642"),
+                Value("communality of rating", lambda r: r["items"][0]["h2"], "0.77988487"),
+                Value("correlation of the factors", lambda r: r["phi"][0][1], "0.45113385")]))
     return refs
 
 
@@ -241,6 +260,7 @@ EXAMPLE_SPECS = [
     ("regression_linear", {"outcome": ["exam_score"], "predictors": ["study_hours", "age", "faculty"]}, {}),
     ("regression_logistic", {"outcome": ["gender"], "predictors": ["exam_score", "study_hours"]}, {}),
     ("reliability", {"items": ["study_hours", "exam_score", "satisfaction"]}, {}),
+    ("factor", {"items": ["study_hours", "exam_score", "satisfaction", "age"]}, {}),
 ]
 
 

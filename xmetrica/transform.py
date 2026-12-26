@@ -10,6 +10,10 @@ Steps (plain dictionaries, documented in docs/project-format.md):
   scale    {"type": "scale", "target": "anxiety", "items": [...], "method": "mean"|"sum", "min_items": k}
            mean of the answered items when at least min_items are answered; "sum" = that mean times the
            number of items (a prorated sum, equal to the plain sum when all items are answered)
+  scores   {"type": "scores", "targets": ["factor1", ...], "items": [...], "means": [...], "sds": [...],
+            "weights": [[one weight per item], ... one list per target]}
+           factor scores with the weights of a factor analysis: the sum of weight * (item - mean) / sd, for
+           cases that answered all items; the weights are kept in the step, so the scores stay the same
   filter   {"type": "filter", "expression": "faculty == 2"}: later steps and all analyses use only the
            cases for which the condition is true (cases where it is missing are left out)
 Every step can carry "label" and "measure" for the variable it makes.
@@ -33,7 +37,7 @@ import pandas as pd
 
 from .data import Dataset, Variable
 
-STEP_TYPES = ("recode", "reverse", "compute", "scale", "filter")
+STEP_TYPES = ("recode", "reverse", "compute", "scale", "scores", "filter")
 FUNCTIONS = {"abs": 1, "sqrt": 1, "exp": 1, "log": 1, "log10": 1, "round": (1, 2), "min": None, "max": None,
              "mean": None, "sum": None, "z": 1, "missing": 1, "v": 1}
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -353,6 +357,30 @@ def check_step(step: dict, ds: Dataset) -> None:
         k = int(step.get("min_items", len(items)))
         if not 1 <= k <= len(items):
             raise TransformError(f"The minimum number of answered items must be between 1 and {len(items)}.")
+    elif t == "scores":
+        targets, items, weights = step.get("targets") or [], step.get("items") or [], step.get("weights") or []
+        for target in targets:
+            if not NAME_RE.match(str(target)):
+                raise TransformError(f"'{target}' is not a valid variable name (letters, digits and _; "
+                                     "starting with a letter).")
+            if target in ds:
+                raise TransformError(f"A variable named '{target}' already exists.")
+        if not targets or len(set(targets)) != len(targets):
+            raise TransformError("Give each score its own name.")
+        for n in items:
+            if n not in ds:
+                raise TransformError(f"There is no variable named '{n}'.")
+            if ds.variable(n).type != "numeric":
+                raise TransformError(f"'{n}' is not numeric.")
+        k = len(items)
+        try:
+            fits = (k > 0 and len(step["means"]) == k and len(step["sds"]) == k and len(weights) == len(targets)
+                    and all(len(w) == k for w in weights) and all(float(s) > 0 for s in step["sds"])
+                    and all(math.isfinite(float(x)) for w in [step["means"], *weights] for x in w))
+        except (KeyError, TypeError, ValueError):
+            fits = False
+        if not fits:
+            raise TransformError("The weights of the factor scores do not fit the items.")
     elif t == "filter":
         for n in variables_used(step.get("expression", "")):
             if n not in ds:
@@ -429,6 +457,12 @@ def apply_step(step: dict, ds: Dataset) -> Dataset:
         mean = items.mean(axis=1, skipna=True).where(answered >= int(step.get("min_items", len(step["items"]))))
         val = mean if step.get("method", "mean") == "mean" else mean * len(step["items"])
         put(step["target"], val, measure="scale")
+    elif t == "scores":
+        labels = step.get("labels") or []
+        z = [(ds.numeric_column(n) - float(m)) / float(s) for n, m, s in zip(step["items"], step["means"], step["sds"])]
+        for i, (target, w) in enumerate(zip(step["targets"], step["weights"])):
+            put(target, sum(float(b) * x for b, x in zip(w, z)), measure="scale")
+            variables[-1].label = labels[i] if i < len(labels) else ""
     elif t == "filter":
         keep = evaluate(step["expression"], ds)
         mask = (keep.fillna(0) != 0).to_numpy()
@@ -463,6 +497,8 @@ def describe(step: dict) -> str:
     if t == "scale":
         return (f"Scale score {step.get('target')} = {step.get('method', 'mean')} of {len(step.get('items', []))} items"
                 f" (at least {step.get('min_items', len(step.get('items', [])))} answered)")
+    if t == "scores":
+        return f"Factor scores {', '.join(step.get('targets', []))} from {len(step.get('items', []))} items"
     if t == "filter":
         return f"Select cases: {step.get('expression')}"
     return str(t)
@@ -626,6 +662,8 @@ def made_by(step: dict) -> list[str]:
         return [n + step.get("suffix", "_r") for n in step.get("variables", [])]
     if t in ("recode", "compute", "scale"):
         return [step.get("target")]
+    if t == "scores":
+        return list(step.get("targets", []))
     return []
 
 
@@ -636,11 +674,19 @@ def uses(step: dict) -> list[str]:
         return [step["source"]]
     if t == "reverse":
         return list(step.get("variables", []))
-    if t == "scale":
+    if t in ("scale", "scores"):
         return list(step.get("items", []))
     if t in ("compute", "filter"):
         return variables_used(step.get("expression", ""))
     return []
+
+
+def _floats(xs) -> str:
+    return "[" + ", ".join(repr(float(x)) for x in xs) + "]"
+
+
+def _rnum(xs) -> str:
+    return "c(" + ", ".join(repr(float(x)) for x in xs) + ")"
 
 
 def script_r(steps: list[dict]) -> list[str]:
@@ -681,6 +727,11 @@ def script_r(steps: list[dict]) -> list[str]:
             score = "rowMeans(items, na.rm = TRUE)" + ("" if st.get("method", "mean") == "mean"
                                                         else f" * {len(st['items'])}")
             out.append(f"data[[\"{st['target']}\"]] <- ifelse(rowSums(!is.na(items)) >= {k}, {score}, NA)")
+        elif t == "scores":
+            out.append("items <- data[, c(" + ", ".join(f'"{n}"' for n in st["items"]) + ")]")
+            out.append(f"z <- scale(items, center = {_rnum(st['means'])}, scale = {_rnum(st['sds'])})")
+            for target, w in zip(st["targets"], st["weights"]):
+                out.append(f"data[[\"{target}\"]] <- as.numeric(z %*% {_rnum(w)})")
         elif t == "filter":
             out.append(f"keep <- with(data, {to_r(st['expression'])})")
             out.append("data <- data[!is.na(keep) & keep != 0, , drop = FALSE]")
@@ -728,6 +779,11 @@ def script_python(steps: list[dict]) -> list[str]:
             out.append(f"items = data[{list(st['items'])!r}].apply(pd.to_numeric, errors='coerce')")
             mult = "" if st.get("method", "mean") == "mean" else f" * {len(st['items'])}"
             out.append(f"data[{st['target']!r}] = (items.mean(axis=1){mult}).where(items.notna().sum(axis=1) >= {k})")
+        elif t == "scores":
+            out.append(f"z = (data[{list(st['items'])!r}].apply(pd.to_numeric, errors='coerce') - {_floats(st['means'])}) / "
+                       f"{_floats(st['sds'])}")
+            for target, w in zip(st["targets"], st["weights"]):
+                out.append(f"data[{target!r}] = (z * {_floats(w)}).sum(axis=1, skipna=False)")
         elif t == "filter":
             out.append(f"keep = {to_python(st['expression'])}")
             out.append("data = data[keep.fillna(0) != 0].reset_index(drop=True)")
