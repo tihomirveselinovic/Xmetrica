@@ -81,7 +81,7 @@ tested. See [VALIDATION.md](VALIDATION.md) and the table of analyses in
 | 0.7 | Non-parametric tests (done) |
 | 1.0 | Stable package, user guide, published validation (done) |
 | 1.1 | Scale reliability: Cronbach's alpha, McDonald's omega (done) |
-| 1.2 | Exploratory factor analysis |
+| 1.2 | Exploratory factor analysis, new look (in development) |
 
 ## Installation
 

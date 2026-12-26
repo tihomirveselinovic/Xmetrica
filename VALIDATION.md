@@ -174,3 +174,18 @@ correction, as `wilcox.test(exact = FALSE, correct = FALSE)`, `kruskal.test` and
 | Alpha recomputed with exact rational arithmetic | agreement to 1e-14 |
 | R (`factanal` as starting point, then Fisher scoring) = Python (Fisher scoring from the first principal component): negative alpha, two items, missing answers, 25 items, models without a proper solution | agreement to 1e-8, the same status |
 | Scripts with base R (`factanal`) and SciPy (`minimize`) reproduce the coefficients; omega as closely as their optimisers stop | alpha 1e-9, omega 1e-6 |
+
+## Exploratory factor analysis (1.2)
+
+| Check | Result |
+|---|---|
+| Maximum likelihood with varimax against `factanal` and `varimax` in R (attitude data, two factors): loadings, chi-square and p | loadings to 1e-7, chi-square to 1e-9 |
+| Principal axis factoring with oblimin against `psych::fa(fm = "pa")` iterated to convergence and `GPArotation::oblimin` with Kaiser normalization: loadings, communalities, correlation of the factors | agreement to 1e-7 |
+| KMO and Bartlett's test against the `psych` package | agreement to 1e-9 |
+| Principal axis factoring against a plain iteration of the communalities; the maximum likelihood minimum against SciPy's optimiser over loadings and unique variances | agreement to 1e-9 |
+| Polychoric correlations against direct maximisation of the likelihood with SciPy's bivariate normal distribution, and against the exact value for a table cut at both medians | agreement to 1e-6 and 1e-12 |
+| Parallel analysis (covariance matrices drawn from the Wishart distribution) against 4000 data sets of simulated cases | means within 0.012, 95th percentiles within 0.035 |
+| Oblimin recovers a known simple structure with correlated factors | agreement to 1e-7 |
+| R = Python: both extractions, all rotations, Pearson and polychoric correlations, missing answers, solutions that are not proper | agreement to 1e-6 or better (in practice about 1e-12), the same status |
+| Scripts with `factanal`, `GPArotation`, `polycor` in R and with SciPy in Python reproduce the loadings | agreement to 1e-6 (polychoric: 1e-3, limited by `polycor`) |
+| Factor scores against the regression formula; the scripts repeat them | agreement to 1e-9 |

@@ -2,6 +2,11 @@
 
 ## 1.2 (in development)
 
+- **Exploratory factor analysis** (step 3 "Check a scale", and the Analyze menu): KMO and Bartlett's test, the number
+  of factors by parallel analysis with a scree plot, principal axis factoring or maximum likelihood, direct oblimin or
+  varimax rotation, communalities, correlations of the factors and measures of fit. Pearson or polychoric correlations.
+  From the result, factor scores can be saved as new variables, and the reliability of the items of a factor can be
+  computed. Both engines have their own code and agree to about 12 digits; no additional R packages are needed.
 - **New look, part 1**: one palette, clearer controls (lists, check boxes, fields), icons for the steps, questions and
   buttons, and on every page one main button that leads on. Steps that are done have a check mark.
 - **New look, part 2**: the analysis plan is on the left below the steps, so data and results have the whole width.
