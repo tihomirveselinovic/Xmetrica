@@ -29,6 +29,11 @@ def run_gui_selftest() -> tuple[bool, str]:
         w.show()
         w.open_data(os.path.join(examples_dir(), "students.sav"))
         lines.append(f"data opened: {w.session.dataset.n_cases} cases")
+        # the pictures of the controls and the icons are in the build
+        from PySide6.QtGui import QPixmap
+        from .icons import pixmap
+        shown = not QPixmap("controls:check.svg").isNull() and not pixmap("check").toImage().allGray()
+        lines.append(f"icons: {'ok' if shown else 'FAILED'}")
         w.go(1)
         w.go(2)
         w.q_cards["describe"].click()
@@ -52,7 +57,7 @@ def run_gui_selftest() -> tuple[bool, str]:
                 break
         QApplication.processEvents()
         item = w.session.plan[0]
-        ok = (item.result is not None and w.session.plan[1].result is not None
+        ok = (shown and item.result is not None and w.session.plan[1].result is not None
               and w.session.plan[1].spec["analysis"] == "frequencies" and "Frequencies" in w.result_view.toPlainText())
         lines.append(f"guided describe (descriptives + frequencies): {'ok' if ok else 'FAILED ' + str(item.error)}")
         ver = (item.result or {}).get("verification", {})

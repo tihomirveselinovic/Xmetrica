@@ -2,6 +2,10 @@
 
 ## 1.2 (in development)
 
+- **New look, part 1**: one palette, clearer controls (lists, check boxes, fields), icons for the steps, questions and
+  buttons, and on every page one main button that leads on. Steps that are done have a check mark.
+- The texts of the windows are ready for translation (`xmetrica/i18n.py`, `tools/collect_texts.py`); English is still
+  the only language.
 - **Help > How to cite** gives the DOI of Xmetrica (Zenodo), which stands for all versions.
 
 ## 1.1.0 (2026-12-24)

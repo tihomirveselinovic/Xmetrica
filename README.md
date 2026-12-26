@@ -104,7 +104,7 @@ stands for all versions; the DOI of a single version is on the Zenodo page it le
 ## Licence
 
 Copyright (C) 2026 Tihomir Veselinović. Free software under the GNU General Public License,
-version 3 or later (see [LICENSE](LICENSE)).
+version 3 or later (see [LICENSE](LICENSE)). The icons are from [Tabler Icons](https://tabler.io/icons) (MIT licence).
 
 Xmetrica can read data files in the SPSS (.sav) and Stata (.dta) formats. SPSS is a trademark of
 IBM; Stata is a trademark of StataCorp. Xmetrica is independent software and is not affiliated
