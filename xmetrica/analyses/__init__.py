@@ -11,6 +11,7 @@ from .logistic import LogisticRegression
 from .anova import OneWayAnova
 from .categorical import Crosstab, Frequencies
 from .correlation import Correlation
+from .factor import FactorAnalysis
 from .nonparametric import Friedman, KruskalWallis, MannWhitney, WilcoxonOne, WilcoxonPaired
 from .reliability import Reliability
 from .ttests import IndependentTTest, OneSampleTTest, PairedTTest
@@ -53,3 +54,4 @@ register(Correlation())
 register(LinearRegression())
 register(LogisticRegression())
 register(Reliability())
+register(FactorAnalysis())

@@ -228,5 +228,14 @@ def run_selftest() -> tuple[bool, str]:
         good = abs(t["alpha"] - 0.8431427696) < 1e-9 and abs(t["omega"] - 0.8563268) < 1e-6
         ok &= good
         lines.append(f"  Cronbach's alpha and McDonald's omega (attitude)    {en:6s} {'ok' if good else 'FAILED'}")
+    # 11. factor analysis of the same data (factanal and varimax of R)
+    fac = analyses.get("factor")
+    spec = fac.new_spec({"items": list(ATTITUDE)}, {"n_factors": 2, "extraction": "ml", "rotation": "varimax"})
+    for en in names:
+        t = engines.get_engine(en).run(fac.id, fac.frame(spec, att), fac.options(spec), fac.engine_roles(spec))
+        good = (t["status"] == "ok" and abs(t["kmo"] - 0.763275432159) < 1e-9 and abs(t["chi2"] - 5.47420119401) < 1e-7
+                and abs(t["items"][0]["loadings"][0] - 0.88202714699) < 1e-7)
+        ok &= good
+        lines.append(f"  Factor analysis (attitude)                          {en:6s} {'ok' if good else 'FAILED'}")
     lines.append("SELFTEST PASSED" if ok else "SELFTEST FAILED")
     return ok, "\n".join(lines)

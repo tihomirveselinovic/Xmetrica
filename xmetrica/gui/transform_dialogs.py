@@ -424,6 +424,31 @@ class ScaleDialog(_StepDialog):
         return st
 
 
+class ScoresDialog(_StepDialog):
+    """Factor scores: the weights come from a factor analysis, only the names can be changed."""
+    title = N_("Factor scores")
+
+    def __init__(self, parent, ds):
+        super().__init__(parent, ds, tr("A new variable for each factor, with mean 0: how much of the factor a case has, "
+                                     "from all its answers. Cases with a missing answer get no score. The weights are kept "
+                                     "in the project; they do not change when the factor analysis is run again."))
+        self.start: dict = {}
+        self.names: list[QLineEdit] = []
+
+    def load(self, step):
+        self.start = dict(step)
+        for i, target in enumerate(step["targets"], 1):
+            field = QLineEdit(target)
+            field.textChanged.connect(self.update_preview)
+            self.form.addRow(tr("Name for factor {n}:", n=i), field)
+            self.names.append(field)
+        self.lay.addStretch(1)
+        self.finish()
+
+    def step(self):
+        return {**self.start, "targets": [f.text().strip() for f in self.names]}
+
+
 class SelectDialog(_StepDialog):
     title = N_("Select cases")
 
@@ -453,6 +478,6 @@ class SelectDialog(_StepDialog):
 
 
 DIALOGS = {"recode": RecodeDialog, "reverse": ReverseDialog, "compute": ComputeDialog, "scale": ScaleDialog,
-           "filter": SelectDialog}
+           "scores": ScoresDialog, "filter": SelectDialog}
 TITLES = {"recode": N_("Recode values..."), "reverse": N_("Reverse items..."), "compute": N_("Compute a variable..."),
           "scale": N_("Scale score..."), "filter": N_("Select cases...")}

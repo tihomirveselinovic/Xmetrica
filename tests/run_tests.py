@@ -20,13 +20,14 @@ import test_look  # noqa: E402
 import test_nonparametric  # noqa: E402
 import test_regression  # noqa: E402
 import test_reliability  # noqa: E402
+import test_factor  # noqa: E402
 import test_transform  # noqa: E402
 import test_validation  # noqa: E402
 
 if __name__ == "__main__":
     update = "--update-golden" in sys.argv
     failures = 0
-    tests = [(n, f) for m in (test_core, test_categorical, test_correlation, test_anova, test_regression, test_charts, test_transform, test_export, test_logistic, test_nonparametric, test_validation, test_gui_menus, test_reliability, test_look) for n, f in vars(m).items()
+    tests = [(n, f) for m in (test_core, test_categorical, test_correlation, test_anova, test_regression, test_charts, test_transform, test_export, test_logistic, test_nonparametric, test_validation, test_gui_menus, test_reliability, test_factor, test_look) for n, f in vars(m).items()
              if n.startswith("test_") and callable(f) and getattr(f, "__module__", "") == m.__name__]
     for name, fn in tests:
         try:
