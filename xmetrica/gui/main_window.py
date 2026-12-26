@@ -5,19 +5,17 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
-import html
 import os
 import sys
 
-from PySide6.QtCore import QSettings, QSize, QStandardPaths, Qt, QUrl
-from PySide6.QtGui import (QAction, QActionGroup, QDesktopServices, QGuiApplication, QIcon, QKeySequence,
-                           QTextDocument)
+from PySide6.QtCore import QSettings, QSize, QStandardPaths, Qt
+from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import (QButtonGroup, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
                                QLabel, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
-                               QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTableView, QTextBrowser,
-                               QTextEdit, QVBoxLayout, QWidget)
+                               QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTableView,
+                               QVBoxLayout, QWidget)
 
-from .. import APP_NAME, analyses, engines, results
+from .. import APP_NAME, analyses, engines
 from ..analyses import QUESTIONS
 from ..applog import get_logger
 from ..core import PlanItem, Session
@@ -27,16 +25,17 @@ from ..paths import app_base_dir, examples_dir, is_inside, resource_path
 from ..project import EXTENSION, DataFileMissing, ProjectError
 from ..transform import TransformError, describe as describe_step
 from .compare import KINDS, CompareDialog, ComparePanel
-from .chartimg import png_bytes, save_png, svg_to_image
+from .chartimg import png_bytes
 from .predict import PredictDialog, PredictPanel
 from .transform_dialogs import DIALOGS as TRANSFORM_DIALOGS, TITLES as TRANSFORM_TITLES
+from .results_page import ResultsAndReport
 from .relate import RelateDialog, RelatePanel
 from .scale import ReliabilityDialog, ScalePanel
 from .help_menu import HelpCommands
 from .icons import icon, pixmap
 from .start import StartPanel, forget, recent, remember
 from .style import GAP, MARGIN
-from .widgets import (Card, DataModel, Notice, StepDelegate, VariablePicker, VariablesTable, action_button, make_primary,
+from .widgets import (Card, DataModel, Notice, SearchList, StepDelegate, VariablePicker, VariablesTable, action_button, make_primary,
                       start_worker, stop_all_workers, variable_text)
 
 log = get_logger()
@@ -99,7 +98,7 @@ def section(text: str) -> QLabel:
     return lab
 
 
-class MainWindow(HelpCommands, QMainWindow):
+class MainWindow(HelpCommands, ResultsAndReport, QMainWindow):
     def __init__(self, project_path: str | None = None):
         super().__init__()
         self.settings = QSettings("Xmetrica", "Xmetrica")
@@ -385,13 +384,14 @@ class MainWindow(HelpCommands, QMainWindow):
         self.q_group = QButtonGroup(self)
         self.q_group.setExclusive(True)
         self.q_cards = {}
-        for i, (qid, (title, sub)) in enumerate(QUESTIONS.items()):
+        for qid, (title, sub) in QUESTIONS.items():
             card = Card(tr(title), tr(sub), QUESTION_ICONS.get(qid, "calculator"))
             card.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
             self.q_group.addButton(card)
             card.clicked.connect(lambda _=False, q=qid: self._choose_question(q))
-            grid.addWidget(card, i // 2, i % 2)
             self.q_cards[qid] = card
+        self.q_grid = grid
+        self._lay_cards(False)
         lay.addLayout(grid)
         self.q_detail = QWidget()
         dl = QVBoxLayout(self.q_detail)
@@ -401,23 +401,22 @@ class MainWindow(HelpCommands, QMainWindow):
         dbl.setContentsMargins(0, 0, 0, 0)
         dbl.addWidget(section(tr("Which variables?")))
         self.q_vars = QListWidget()
-        self.q_vars.setMinimumHeight(110)
-        self.q_vars.setMaximumHeight(260)
+        self.q_vars.setMinimumHeight(90)
         self.q_vars.itemChanged.connect(lambda _: self._update_suggestion())
-        dbl.addWidget(self.q_vars)
-        dl.addWidget(self.describe_box)
+        dbl.addWidget(SearchList(self.q_vars), 1)
+        dl.addWidget(self.describe_box, 1)
         self.compare_panel = ComparePanel()
         self.compare_panel.changed.connect(self._update_suggestion)
-        dl.addWidget(self.compare_panel)
+        dl.addWidget(self.compare_panel, 1)
         self.relate_panel = RelatePanel()
         self.relate_panel.changed.connect(self._update_suggestion)
-        dl.addWidget(self.relate_panel)
+        dl.addWidget(self.relate_panel, 1)
         self.predict_panel = PredictPanel()
         self.predict_panel.changed.connect(self._update_suggestion)
-        dl.addWidget(self.predict_panel)
+        dl.addWidget(self.predict_panel, 1)
         self.scale_panel = ScalePanel()
         self.scale_panel.changed.connect(self._update_suggestion)
-        dl.addWidget(self.scale_panel)
+        dl.addWidget(self.scale_panel, 1)
         self.suggest = QFrame()
         self.suggest.setObjectName("suggest")
         sl = QVBoxLayout(self.suggest)
@@ -441,17 +440,29 @@ class MainWindow(HelpCommands, QMainWindow):
         sl.addWidget(self.suggest_text)
         sl.addWidget(self.percentile_row)
         dl.addWidget(self.suggest)
-        dl.addStretch(1)
-        lay.addWidget(self.q_detail)
-        lay.addStretch(1)
+        lay.addWidget(self.q_detail, 1)
+        self.q_space = QWidget()                     # holds the cards at the top until a question is chosen
+        lay.addWidget(self.q_space, 1)
         self.q_detail.setVisible(False)
         footer.addLayout(nav(back=lambda: self.go(1), nxt=self._next_from_question,
                           next_text=tr("Next: check assumptions")))
         return w
 
+    def _lay_cards(self, compact: bool):
+        """Large cards with explanations to choose from; after the choice one row of titles, so that the
+        variables fit on the page."""
+        columns = len(self.q_cards) if compact else 2
+        for i, card in enumerate(self.q_cards.values()):
+            self.q_grid.addWidget(card, i // columns, i % columns)
+            card.set_compact(compact)
+        for i in range(len(self.q_cards)):
+            self.q_grid.setColumnStretch(i, 1 if i < columns else 0)
+
     def _choose_question(self, qid: str):
         self.question = qid
+        self._lay_cards(True)
         self.q_detail.setVisible(True)
+        self.q_space.setVisible(False)
         self.describe_box.setVisible(qid == "describe")
         self.percentile_row.setVisible(qid == "describe")
         self.compare_panel.setVisible(qid == "compare")
@@ -638,83 +649,6 @@ class MainWindow(HelpCommands, QMainWindow):
                       if self.session.verify else tr("Engine: {engine} (change in Settings)", engine=eng))
         info.setObjectName("small")
         self.checks_box.addWidget(info)
-
-    # ------------------------------------------------------------------ 5 results
-    def _page_results(self):
-        w, lay, footer = page(tr("Results"))
-        self.result_view = QTextBrowser()
-        self.result_view.setOpenLinks(False)
-        self.result_view.anchorClicked.connect(self._result_link)
-        self.shown_charts = []
-        self.result_view.setMinimumHeight(200)
-        lay.addWidget(self.result_view, 1)
-        row = QHBoxLayout()
-        row.setSpacing(GAP)
-        row.addWidget(action_button(tr("Copy"), "copy", lambda: QGuiApplication.clipboard().setText(
-            results.render_text(self.shown_item.result) if self.shown_item and self.shown_item.result else "")))
-        self.score_button = action_button(tr("Make the scale score..."), "calculator", self.score_from_result,
-                                          tr("A new variable: the mean or sum of these items for each case"))
-        self.score_button.setVisible(False)
-        row.addWidget(self.score_button)
-        row.addStretch()
-        row.addWidget(action_button(tr("New analysis"), "plus", lambda: self.go(2)))
-        row.addWidget(action_button(tr("Next: report"), "arrow-right", lambda: self.go(5), primary=True, icon_right=True))
-        footer.addLayout(row)
-        return w
-
-    def show_item(self, item: PlanItem):
-        self.shown_item = item
-        self._mark_plan()
-        self.score_button.setVisible(bool(item.result) and item.spec["analysis"] == "reliability")
-        if item.result:
-            imgs = []
-            self.shown_charts = []
-            if self.show_charts_action.isChecked():
-                self.shown_charts = self.session.charts(item)
-                doc = self.result_view.document()
-                ratio = max(1.0, self.devicePixelRatioF())
-                for i, c in enumerate(self.shown_charts):
-                    url = f"chart{id(item)}_{i}.png"
-                    doc.addResource(QTextDocument.ImageResource, QUrl(url), svg_to_image(c.svg, c.width * ratio,
-                                                                                        c.height * ratio, ratio))
-                    imgs.append({"src": url, "title": c.title, "width": c.width, "height": c.height,
-                                 "save": f"xmetrica:savechart/{i}"})
-            page_html = results.render_html(item.result, charts=imgs)
-            if not self.session.is_current(item):
-                page_html = page_html.replace("<body>", "<body><p class='warn'>" + html.escape(tr(
-                    "The data in use have changed since this result was computed, so its charts are not shown. "
-                    "Run the analysis again to update it.")) + "</p>", 1)
-            self.result_view.setHtml(page_html)
-        else:
-            self.result_view.setHtml(f"<p>{html.escape(tr('Not run yet.'))}</p><p>{html.escape(item.error or '')}</p>")
-
-    # ------------------------------------------------------------------ 6 report
-    def _page_report(self):
-        w, lay, footer = page(tr("Report"), tr("All results of the plan, a methods text for your paper and a script that "
-                                "reproduces the analysis in the engine that computed it."))
-        lay.addWidget(section(tr("Methods text")))
-        self.methods_view = QTextEdit()
-        self.methods_view.setReadOnly(True)
-        self.methods_view.setMaximumHeight(120)
-        lay.addWidget(self.methods_view)
-        row = QHBoxLayout()
-        buttons = [(tr("Export report..."), "file-export", self.export_report, tr("Results of the whole plan as a Word document, an Excel workbook, a web page or text")),
-                   (tr("Save script..."), "code", self.save_script,
-                    tr("Code that reproduces the selected analysis without Xmetrica, in the language of the "
-                    "engine that computed it")),
-                   (tr("Save project..."), "device-floppy", self.save_project_as, "")]
-        for i, (text, shape, fn, tip) in enumerate(buttons):
-            row.addWidget(action_button(text, shape, fn, tip, primary=i == 0))
-        row.addStretch()
-        lay.addLayout(row)
-        self.report_view = QTextBrowser()
-        self.report_view.setMinimumHeight(200)
-        lay.addWidget(self.report_view, 1)
-        return w
-
-    def _refresh_report(self):
-        self.methods_view.setPlainText(self.session.methods_text() or tr("Run an analysis first."))
-        self.report_view.setHtml(self.session.report_html())
 
     # ------------------------------------------------------------------ plan panel
     def _side(self):
@@ -1113,7 +1047,9 @@ class MainWindow(HelpCommands, QMainWindow):
         for c in self.q_cards.values():
             c.setChecked(False)
         self.q_group.setExclusive(True)
+        self._lay_cards(False)
         self.q_detail.setVisible(False)
+        self.q_space.setVisible(True)
         self._data_loaded()
         self.start.refresh()
         self.result_view.clear()
@@ -1252,28 +1188,6 @@ class MainWindow(HelpCommands, QMainWindow):
         self.settings.setValue("show_charts", on)
         if self.shown_item is not None:
             self.show_item(self.shown_item)
-
-    def _result_link(self, url: QUrl):
-        if url.scheme() == "xmetrica" and url.path().startswith("savechart/"):
-            self.save_chart(int(url.path().split("/")[1]))
-        elif url.scheme() in ("http", "https", "mailto"):
-            QDesktopServices.openUrl(url)
-
-    def save_chart(self, index: int):
-        if not 0 <= index < len(self.shown_charts):
-            return
-        c = self.shown_charts[index]
-        name = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in c.title)[:60] or "chart"
-        path, _ = QFileDialog.getSaveFileName(self, tr("Save chart"), os.path.join(self._last_dir(), name + ".png"),
-                                              tr("PNG image (*.png)"))
-        if not path:
-            return
-        if not path.lower().endswith(".png"):
-            path += ".png"
-        if save_png(c.svg, c.width, c.height, path):
-            self.statusBar().showMessage(tr("Chart saved: {path} (300 dpi)", path=path), 5000)
-        else:
-            QMessageBox.warning(self, APP_NAME, tr("Could not save {path}.", path=path))
 
     def save_script(self):
         item = self.shown_item or (self.session.plan[-1] if self.session.plan else None)
