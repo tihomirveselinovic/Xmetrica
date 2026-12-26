@@ -796,6 +796,288 @@ analysis_reliability <- function(data, options, roles) {
   out
 }
 
+# ---------------------------------------------------------------- factor analysis
+# The same methods as engines/factor.py: see there for the formulas. Checked against psych, GPArotation, polycor and
+# stats::factanal in the tests; none of these packages is needed here.
+gauss_legendre <- function(n) {                      # Golub & Welsch (1969), then two Newton steps
+  i <- 1:(n - 1); b <- i / sqrt(4 * i^2 - 1)
+  J <- matrix(0, n, n); J[cbind(i, i + 1)] <- b; J[cbind(i + 1, i)] <- b
+  x <- rev(eigen(J, symmetric = TRUE, only.values = TRUE)$values)
+  for (s in 1:3) {
+    p0 <- rep(1, n); p1 <- x
+    for (j in 2:n) { p2 <- ((2 * j - 1) * x * p1 - (j - 1) * p0) / j; p0 <- p1; p1 <- p2 }
+    dp <- n * (x * p1 - p0) / (x^2 - 1)
+    x <- x - p1 / dp
+  }
+  list(x = x, w = 2 / ((1 - x^2) * dp^2))
+}
+
+bvn_cdf <- function(a, b, r, nodes) {
+  a <- pmin(pmax(a, -40), 40); b <- pmin(pmax(b, -40), 40)
+  t <- asin(r) * (nodes$x + 1) / 2
+  s <- sin(t); c2 <- cos(t)^2
+  total <- 0 * a
+  for (i in seq_along(t)) total <- total + nodes$w[i] * exp(-(a^2 + b^2 - 2 * a * b * s[i]) / (2 * c2[i]))
+  pnorm(a) * pnorm(b) + asin(r) / 2 * total / (2 * pi)
+}
+
+bvn_pdf <- function(a, b, r) {
+  a <- pmin(pmax(a, -40), 40); b <- pmin(pmax(b, -40), 40)
+  q <- 1 - r^2
+  exp(-(a^2 + b^2 - 2 * r * a * b) / (2 * q)) / (2 * pi * sqrt(q))
+}
+
+polychoric_pair <- function(x, y, nodes) {
+  tab <- unclass(table(x, y)); n <- sum(tab)
+  cut <- function(m) c(-Inf, qnorm(cumsum(m)[-length(m)] / n), Inf)
+  ta <- cut(rowSums(tab)); tb <- cut(colSums(tab))
+  A <- matrix(ta, length(ta), length(tb)); B <- matrix(tb, length(ta), length(tb), byrow = TRUE)
+  cells <- function(g) { i <- nrow(g); j <- ncol(g)
+    g[-1, -1, drop = FALSE] - g[-i, -1, drop = FALSE] - g[-1, -j, drop = FALSE] + g[-i, -j, drop = FALSE] }
+  used <- tab > 0
+  score <- function(r) {
+    p <- pmax(cells(bvn_cdf(A, B, r, nodes)), 1e-300); d <- cells(bvn_pdf(A, B, r))
+    c(sum(tab[used] * d[used] / p[used]), sum(n * d^2 / p))
+  }
+  lo <- -0.999; hi <- 0.999
+  if (score(lo)[1] <= 0 || score(hi)[1] >= 0) return(NA)
+  r <- 0
+  for (iter in 1:200) {
+    s <- score(r)
+    if (s[1] > 0) lo <- r else hi <- r
+    new <- r + s[1] / s[2]
+    if (!(new > lo && new < hi)) new <- (lo + hi) / 2
+    done <- abs(new - r) < 1e-14
+    r <- new
+    if (done) break
+  }
+  r
+}
+
+polychoric <- function(d, names) {
+  nodes <- gauss_legendre(96); k <- ncol(d); R <- diag(k)
+  for (i in 2:k) for (j in 1:(i - 1)) {
+    r <- polychoric_pair(d[, i], d[, j], nodes)
+    if (is.na(r)) stop("the polychoric correlation of '", names[j], "' and '", names[i], "' cannot be estimated ",
+                       "(some combinations of answers do not occur, or the items are almost copies); use ",
+                       "Pearson correlations")
+    R[i, j] <- R[j, i] <- r
+  }
+  R
+}
+
+mrg32k3a <- function(m, seed) {                      # L'Ecuyer (1999); exact in double precision
+  m1 <- 4294967087; m2 <- 4294944443
+  a0 <- a1 <- a2 <- b0 <- b1 <- b2 <- seed
+  out <- numeric(m)
+  for (i in seq_len(m)) {
+    p1 <- (1403580 * a1 - 810728 * a0) %% m1
+    a0 <- a1; a1 <- a2; a2 <- p1
+    p2 <- (527612 * b2 - 1370589 * b0) %% m2
+    b0 <- b1; b1 <- b2; b2 <- p2
+    u <- (p1 - p2) %% m1
+    out[i] <- (if (u == 0) m1 else u) / (m1 + 1)
+  }
+  out
+}
+
+parallel_analysis <- function(n, k, seed = 12345, sets = 500, percentile = 0.95) {
+  m <- k * (k + 1) / 2
+  u <- matrix(mrg32k3a(m * sets, seed), m, sets)
+  at <- which(lower.tri(diag(k)), arr.ind = TRUE)    # below the diagonal, row by row as in Python
+  at <- at[order(at[, 1], at[, 2]), , drop = FALSE]
+  dg <- matrix(sqrt(qchisq(u[1:k, ], n - 1 - (0:(k - 1)))), k, sets)
+  lo <- matrix(qnorm(u[-(1:k), ]), m - k, sets)
+  ev <- vapply(seq_len(sets), function(s) {
+    T <- matrix(0, k, k); T[at] <- lo[, s]; diag(T) <- dg[, s]
+    eigen(cov2cor(tcrossprod(T)), symmetric = TRUE, only.values = TRUE)$values
+  }, numeric(k))
+  list(mean = rowMeans(ev), high = apply(ev, 1, quantile, probs = percentile, names = FALSE))
+}
+
+fa_newton <- function(point, x, lower) {
+  p <- point(x); size <- Inf
+  for (iter in 1:500) {
+    e <- eigen(p$H, symmetric = TRUE); w <- abs(e$values)
+    step <- -as.numeric(e$vectors %*% (crossprod(e$vectors, p$g) / pmax(w, 1e-6 * max(w))))
+    size <- max(abs(step)); t <- if (size > 0.5) 0.5 / size else 1
+    repeat {
+      new <- x + t * step
+      p2 <- point(new)
+      if (isTRUE(p2$f <= p$f + 1e-13) || t < 1e-8) break
+      t <- t / 2
+    }
+    x <- new; p <- p2
+    if (min(x) < lower) return(list(status = "heywood"))
+    if (size < 1e-13) break
+  }
+  list(status = if (size < 1e-7) "ok" else "failed", x = x)
+}
+
+fa_extract <- function(R, q, method) {
+  k <- nrow(R); rest <- (q + 1):k; top <- 1:q
+  start <- pmin(pmax((1 - 0.5 * q / k) / diag(solve(R)), 0.02), 0.98)
+  hessian <- function(V, C) {
+    H <- matrix(0, k, k)
+    for (m in seq_along(rest)) H <- H + tcrossprod(V[, rest[m]]) * (V %*% (C[m, ] * t(V)))
+    H
+  }
+  if (method == "paf") {
+    point <- function(psi) {
+      e <- eigen(R - diag(psi), symmetric = TRUE); g <- e$values; V <- e$vectors
+      C <- matrix(1, k - q, k); C[, top] <- 2 * g[rest] / outer(g[rest], g[top], "-")
+      list(f = sum(g[rest]^2) / 2, g = -as.numeric(V[, rest, drop = FALSE]^2 %*% g[rest]), H = hessian(V, C))
+    }
+    a <- fa_newton(point, start, 0.005)
+    if (a$status != "ok") return(a)
+    e <- eigen(R - diag(a$x), symmetric = TRUE)
+    if (e$values[q] <= 1e-8) return(list(status = "failed"))
+    return(list(status = "ok", L = e$vectors[, top, drop = FALSE] %*% diag(sqrt(e$values[top]), q),
+                f = sum(e$values[rest]^2) / 2))
+  }
+  point <- function(x) {
+    s <- exp(-x / 2)
+    e <- eigen(R * tcrossprod(s), symmetric = TRUE); th <- e$values; V <- e$vectors
+    C <- outer(th[rest], th, "+") / 2
+    C[, top] <- (th[rest] - 1) * outer(th[rest], th[top], "+") / outer(th[rest], th[top], "-")
+    list(f = sum(th[rest] - log(th[rest]) - 1), g = as.numeric(V[, rest, drop = FALSE]^2 %*% (1 - th[rest])),
+         H = hessian(V, C))
+  }
+  a <- fa_newton(point, log(start), log(0.005))
+  if (a$status != "ok") return(a)
+  s <- exp(-a$x / 2)
+  e <- eigen(R * tcrossprod(s), symmetric = TRUE)
+  if (e$values[q] <= 1 + 1e-8) return(list(status = "failed"))
+  list(status = "ok", L = (e$vectors[, top, drop = FALSE] %*% diag(sqrt(e$values[top] - 1), q)) / s,
+       f = sum(e$values[rest] - log(e$values[rest]) - 1))
+}
+
+fa_varimax <- function(A) {
+  T <- diag(ncol(A))
+  for (iter in 1:20000) {
+    L <- A %*% T
+    v <- svd(crossprod(A, L^3 - sweep(L, 2, colMeans(L^2), "*")))
+    new <- tcrossprod(v$u, v$v)
+    done <- max(abs(new - T)) < 1e-14
+    T <- new
+    if (done) break
+  }
+  T
+}
+
+fa_oblimin <- function(A, T) {                       # direct quartimin by gradient projection (Jennrich, 2002)
+  q <- ncol(A); N <- 1 - diag(q)
+  crit <- function(T) {
+    Ti <- solve(T); L <- A %*% t(Ti); X <- L^2 %*% N
+    list(f = sum(L^2 * X) / 4, L = L, G = -t(crossprod(L, L * X) %*% Ti))
+  }
+  project <- function(G, T) G - sweep(T, 2, colSums(T * G), "*")
+  a <- crit(T); al <- 1
+  for (iter in 1:20000) {
+    Gp <- project(a$G, T); s <- sqrt(sum(Gp^2))
+    if (s < 1e-12) break
+    fine <- s < 1e-5
+    if (!fine) al <- al * 2
+    repeat {
+      X <- T - al * Gp
+      X <- sweep(X, 2, sqrt(colSums(X^2)), "/")
+      b <- crit(X)
+      if (fine || b$f < a$f - 0.5 * s^2 * al || al < 1e-10) break
+      al <- al / 2
+    }
+    if (fine && sqrt(sum(project(b$G, X)^2)) > s) {
+      if (al < 1e-3) break
+      al <- al / 2
+      next
+    }
+    T <- X; a <- b
+  }
+  list(f = a$f, L = a$L, phi = crossprod(T))
+}
+
+fa_rotate <- function(L, how) {
+  q <- ncol(L)
+  if (q == 1 || how == "none") return(list(L = L, phi = NULL))
+  h <- sqrt(rowSums(L^2)); A <- L / h
+  T <- fa_varimax(A)
+  if (how == "varimax") return(list(L = L %*% T, phi = NULL))
+  best <- fa_oblimin(A, diag(q)); other <- fa_oblimin(A, T)
+  if (other$f < best$f - 1e-9) best <- other
+  list(L = best$L * h, phi = best$phi)
+}
+
+analysis_factor <- function(data, options, roles) {
+  names <- unlist(roles$items)
+  d <- as.matrix(data[stats::complete.cases(data[, names, drop = FALSE]), names, drop = FALSE])
+  n <- nrow(d); k <- ncol(d)
+  if (n < 3 || n <= k) stop(n, " cases answered all items; factor analysis needs more cases than items")
+  for (v in names) if (max(d[, v]) == min(d[, v])) stop("'", v, "' has the same value in all cases used; leave it out")
+  poly <- identical(options$correlation, "polychoric")
+  pearson <- unname(cor(d))
+  R <- if (poly) polychoric(d, names) else pearson
+  if (min(eigen(R, symmetric = TRUE, only.values = TRUE)$values) < 1e-8)
+    stop(if (poly) paste("the polychoric correlations are not consistent with each other (the matrix is not positive",
+                         "definite); use Pearson correlations") else
+         paste("the correlations are not consistent with each other (the matrix is not positive definite):",
+               "an item is a copy or a sum of others"))
+  inv <- solve(R)
+  part <- -inv / sqrt(tcrossprod(diag(inv)))
+  r2 <- R^2; p2 <- part^2; diag(r2) <- diag(p2) <- 0
+  ldet <- as.numeric(determinant(R)$modulus)
+  chi <- -(n - 1 - (2 * k + 5) / 6) * ldet; df <- k * (k - 1) / 2
+  ev <- eigen(pearson, symmetric = TRUE, only.values = TRUE)$values
+  pa <- parallel_analysis(n, k)
+  above <- ev > pa$high
+  suggested <- if (all(above)) k else which(!above)[1] - 1
+  qs <- 0:(k - 1); most <- max(qs[(k - qs)^2 - (k + qs) >= 0])
+  out <- list(n = n, k = k, n_missing = nrow(data) - n, kmo = sum(r2) / (sum(r2) + sum(p2)), bartlett_chi2 = chi,
+              bartlett_df = df, bartlett_p = pchisq(chi, df, lower.tail = FALSE), determinant = exp(ldet),
+              eigen = lapply(1:k, function(i) list(value = ev[i], random_mean = pa$mean[i], random_high = pa$high[i])),
+              suggested = suggested, most = most)
+  wanted <- options$n_factors
+  has <- !is.null(wanted) && length(wanted) == 1 && !is.na(wanted)
+  q <- if (has) as.integer(wanted) else min(max(suggested, 1), most)
+  method <- if (is.null(options$extraction)) "paf" else options$extraction
+  repeat {
+    a <- fa_extract(R, q, method)
+    if (a$status == "ok" || has || q == 1) break
+    q <- q - 1
+  }
+  out$n_factors <- q; out$status <- a$status
+  msa <- rowSums(r2) / (rowSums(r2) + rowSums(p2))
+  items <- lapply(1:k, function(i) list(name = names[i], mean = mean(d[, i]), sd = sd(d[, i]), msa = msa[i]))
+  if (a$status != "ok") { out$items <- items; return(out) }
+  res <- (R - tcrossprod(a$L))[upper.tri(R)]
+  out$rmsr <- sqrt(mean(res^2)); out$large_residuals <- sum(abs(res) > 0.05); out$n_residuals <- length(res)
+  mdf <- ((k - q)^2 - (k + q)) / 2
+  out$df <- mdf
+  if (method == "ml" && !poly && mdf > 0) {
+    x <- (n - 1 - (2 * k + 5) / 6 - 2 * q / 3) * a$f
+    out$chi2 <- x; out$p <- pchisq(x, mdf, lower.tail = FALSE)
+    out$rmsea <- sqrt(max(0, (x / mdf - 1) / (n - 1)))
+    out$tli <- num_or_na((chi / df - x / mdf) / (chi / df - 1))
+  }
+  how <- if (is.null(options$rotation)) "oblimin" else options$rotation
+  ro <- fa_rotate(a$L, how); P <- ro$L; phi <- ro$phi
+  if (how != "none") {                               # by the variance explained
+    o <- order(-colSums(P * (if (is.null(phi)) P else P %*% phi)))
+    P <- P[, o, drop = FALSE]
+    if (!is.null(phi)) phi <- phi[o, o]
+  }
+  sg <- ifelse(colSums(P) < 0, -1, 1)
+  P <- sweep(P, 2, sg, "*")
+  if (!is.null(phi)) { phi <- phi * tcrossprod(sg); diag(phi) <- 1 }
+  S <- if (is.null(phi)) P else P %*% phi
+  ss <- colSums(P * S); W <- inv %*% S
+  out$factors <- lapply(1:q, function(j) list(ss = ss[j], share = ss[j] / k))
+  out["phi"] <- list(if (is.null(phi)) NULL else lapply(1:q, function(i) as.list(phi[i, ])))
+  out$score_r2 <- as.list(colSums(W * S))
+  h2 <- rowSums(a$L^2)
+  out$items <- lapply(1:k, function(i) c(items[[i]], list(h2 = h2[i], loadings = as.list(P[i, ]),
+                                                         structure = as.list(S[i, ]), weights = as.list(W[i, ]))))
+  out
+}
+
 # ---------------------------------------------------------------- run
 result <- tryCatch({
   # the data file is written by Xmetrica: numbers only, missing values as NA
