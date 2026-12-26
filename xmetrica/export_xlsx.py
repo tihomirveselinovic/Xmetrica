@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 import re
 
-from .results import data_line
+from .results import data_line, text_columns
 
 NUMBER_FORMATS = {"int": "0", "df": "0.##", "f1": "0.0", "f2": "0.00", "f3": "0.000", "f4": "0.0000",
                   "p": '[<0.001]"<.001";.000', "r": ".00;-.00;.00"}
@@ -58,11 +58,12 @@ def build_xlsx(path: str, title: str, results: list[dict], data_text: str = "") 
             r += 1
             ws.cell(r, 1, tab["title"]).font = Font(italic=True)
             r += 1
+            words = text_columns(tab)
             for j, col in enumerate(tab["columns"], 1):
                 c = ws.cell(r, j, col["label"])
                 c.font = Font(bold=True)
                 c.border = Border(top=thin, bottom=thin)
-                c.alignment = Alignment(horizontal="left" if j == 1 else "center")
+                c.alignment = Alignment(horizontal="left" if words[j - 1] else "center")
                 widths[j] = max(widths.get(j, 0), len(str(col["label"])))
             r += 1
             for i, row in enumerate(tab["rows"]):

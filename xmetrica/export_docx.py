@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from xml.sax.saxutils import escape
 
 from . import APP_NAME, __version__
-from .results import _cells, data_line
+from .results import _cells, data_line, text_columns
 
 FONT = "Times New Roman"
 BODY_PT = 12
@@ -72,6 +72,8 @@ def _table(tab: dict) -> str:
     total = sum(need)
     widths = [int(TEXT_WIDTH * n / total) for n in need]
 
+    words = text_columns(tab)
+
     def cell(text, first, header, last_row, width):
         borders = ""
         if header:
@@ -83,10 +85,10 @@ def _table(tab: dict) -> str:
         run = _run(text, size=size)
         return (f'<w:tc>{tcpr}<w:p><w:pPr><w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/>'
                 f'<w:jc w:val="{align}"/></w:pPr>{run}</w:p></w:tc>')
-    rows = ['<w:tr><w:trPr><w:tblHeader/></w:trPr>' + "".join(cell(h, i == 0, True, False, widths[i]) for i, h in enumerate(head))
+    rows = ['<w:tr><w:trPr><w:tblHeader/></w:trPr>' + "".join(cell(h, words[i], True, False, widths[i]) for i, h in enumerate(head))
             + "</w:tr>"]
     for j, r in enumerate(body):
-        rows.append("<w:tr><w:trPr><w:cantSplit/></w:trPr>" + "".join(cell(c, i == 0, False, j == len(body) - 1, widths[i])
+        rows.append("<w:tr><w:trPr><w:cantSplit/></w:trPr>" + "".join(cell(c, words[i], False, j == len(body) - 1, widths[i])
                                                                     for i, c in enumerate(r)) + "</w:tr>")
     grid = "".join(f'<w:gridCol w:w="{w}"/>' for w in widths)
     return (f'<w:tbl><w:tblPr><w:tblW w:w="{TEXT_WIDTH}" w:type="dxa"/><w:tblLayout w:type="fixed"/>'

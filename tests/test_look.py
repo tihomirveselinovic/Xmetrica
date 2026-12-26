@@ -299,3 +299,123 @@ def test_fields_notice_and_new_data():
         w.modified = False
         w.close()
         w.deleteLater()
+
+
+def test_question_page_fits_and_search():
+    """Step 3 needs no scrolling on a laptop; the search hides variables but never changes what is ticked."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QScrollArea
+    from xmetrica.gui import make_app
+    from xmetrica.gui.compare import checked
+    from xmetrica.gui.main_window import MainWindow
+    from xmetrica.gui.widgets import SearchList
+    app = make_app()
+    w = MainWindow()
+    recent = w.settings.value("recent")
+    try:
+        w.showNormal()
+        w.resize(1280, 720)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "many.csv")
+            names = [f"item_{i}" for i in range(1, 31)] + ["income"]
+            with open(path, "w") as f:
+                f.write(",".join(names) + "\n")
+                for r in range(12):
+                    f.write(",".join(str((r * (i + 3)) % 7 + r / 10) for i in range(len(names))) + "\n")
+            w.open_data(path)
+        w.go(2)
+        bar = w.stack.widget(2).findChild(QScrollArea).verticalScrollBar()
+        for q, card in w.q_cards.items():
+            card.click()
+            for kind in list(w.compare_panel.kind_buttons.values()) if q == "compare" else [None]:
+                if kind is not None:
+                    kind.setChecked(True)
+                for _ in range(5):
+                    app.processEvents()
+                assert bar.maximum() == 0, (q, kind and kind.text(), bar.maximum())
+        lw = w.scale_panel.items
+        box = lw.parentWidget()
+        assert isinstance(box, SearchList) and not box.field.isHidden()
+        lw.item(0).setCheckState(Qt.Checked)
+        first = checked(lw)
+        box.field.setText("INC")
+        assert [lw.item(i).data(Qt.UserRole) for i in range(lw.count()) if not lw.item(i).isHidden()] == ["income"]
+        assert checked(lw) == first and "1" in box.count.text()
+        box.field.returnPressed.emit()
+        assert set(checked(lw)) == set(first) | {"income"}
+        box.field.setText("")
+        assert not any(lw.item(i).isHidden() for i in range(lw.count()))
+        w.modified = False
+        w.new_project()
+        assert w.q_detail.isHidden() and not w.q_cards["compare"].text_label.isHidden()
+        w.open_data(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples", "students.sav"))
+        w.go(2)
+        w.q_cards["scale"].click()
+        assert w.scale_panel.items.parentWidget().field.isHidden()            # seven variables: no search needed
+    finally:
+        w.settings.setValue("recent", recent) if recent is not None else w.settings.remove("recent")
+        w.modified = False
+        w.close()
+        w.deleteLater()
+
+
+def test_results_page_folds():
+    """Findings first; the rest opens with a click, nothing is lost, exports are complete."""
+    from PySide6.QtCore import QUrl
+    from xmetrica import analyses, results
+    from xmetrica.core import Session
+    from xmetrica.gui import make_app
+    from xmetrica.gui.main_window import MainWindow
+    from xmetrica.gui.results_page import MORE_CHARTS, MORE_TABLES, OPEN, screen_html
+    from xmetrica.paths import examples_dir
+    make_app()
+    s = Session(engine="python")
+    s.open_data(os.path.join(examples_dir(), "students.sav"))
+    specs = [("descriptives", {"variables": ["age"]}), ("ttest_independent", {"outcomes": ["exam_score"], "group": ["gender"]}),
+             ("anova_oneway", {"outcomes": ["exam_score"], "group": ["faculty"]}),
+             ("regression_linear", {"outcome": ["exam_score"], "predictors": ["study_hours"]}),
+             ("regression_logistic", {"outcome": ["gender"], "predictors": ["study_hours"]}),
+             ("reliability", {"items": ["age", "exam_score", "study_hours"]})]
+    assert {a for a, _ in specs} == set(MORE_TABLES)
+    for aid, roles in specs:
+        item = s.add_and_run(analyses.get(aid).new_spec(roles))
+        res = item.result
+        ids = {t["id"] for t in res["tables"]}
+        assert MORE_TABLES[aid] < ids, (aid, ids)                              # the names are right, a main table is left
+        charts = [{"id": c.id, "src": "x", "title": c.title, "width": 1, "height": 1} for c in s.charts(item)]
+        assert MORE_CHARTS.get(aid, set()) <= {c["id"] for c in charts}
+        closed, all_open = screen_html(res, charts), screen_html(res, charts, {"more", "methods", "findings"})
+        for t in res["tables"]:
+            mark = f"<p class='title'>{results.html.escape(t['title'])}</p>"
+            assert mark in all_open and (mark in closed) == (t["id"] not in MORE_TABLES[aid]), (aid, t["id"])
+        assert closed.index("In plain words") < closed.index("<p class='title'>")
+        assert results.html.escape(res["methods"]) in all_open and results.html.escape(res["methods"]) not in closed
+        assert all(results.html.escape(t["title"]) in results.render_html(res) for t in res["tables"])
+    w = MainWindow()
+    old = w.settings.value(OPEN)
+    try:
+        w.session = s
+        w.opened = set()
+        w.show_item(s.plan[2])
+        assert "Tukey-Kramer" in w.result_view.toPlainText() and "Total" not in w.result_view.toPlainText()
+        w._result_link(QUrl("xmetrica:fold/more"))
+        assert "Total" in w.result_view.toPlainText() and "more" in str(w.settings.value(OPEN))
+        w._result_link(QUrl("xmetrica:fold/more"))
+        s.plan[0].result, s.plan[0].error = None, "No data"
+        w.go(5)
+        text = w.report_view.toPlainText()
+        assert "One-way ANOVA" in text and "No data" in text and "Games-Howell" not in text
+        w._result_link(QUrl(f"xmetrica:item/{s.plan[3].id}"))
+        assert w.shown_item is s.plan[3] and w.stack.currentIndex() == 4
+    finally:
+        w.settings.setValue(OPEN, old) if old is not None else w.settings.remove(OPEN)
+        w.modified = False
+        w.close()
+        w.deleteLater()
+
+
+def test_columns_of_words_and_numbers():
+    from xmetrica import results
+    t = results.table("t", "T", [("v", "V", "text"), ("g", "G", "text"), ("c", "C", "text"), ("n", "N", "int")],
+                      [{"v": "a", "g": "Law", "c": "12", "n": 1}, {"v": "", "g": "Economics", "c": "36.7%", "n": 2}])
+    assert results.text_columns(t) == [True, True, False, False]

@@ -7,6 +7,11 @@
 - **New look, part 2**: the analysis plan is on the left below the steps, so data and results have the whole width.
   The first page lists the last projects and data files (also **File > Open recent**). Short messages appear over
   the bottom of the window and no longer move the page, and opening other data goes to the Data page.
+- **New look, part 3**: a result begins with its findings in plain words; diagnostics, further tables and the methods
+  text open with a click, and what you open stays open for the next results. In step 3 the variables and the other
+  choices stand side by side and fit on the page; from nine variables on there is a search field, and Enter ticks
+  the only match. The Report page lists the analyses with their findings instead of repeating all tables. Exports
+  still have everything. Words in tables are aligned left, numbers right (in Word and Excel centred).
 - The texts of the windows are ready for translation (`xmetrica/i18n.py`, `tools/collect_texts.py`); English is still
   the only language.
 - **Help > How to cite** gives the DOI of Xmetrica (Zenodo), which stands for all versions.

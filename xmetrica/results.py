@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import html
 import math
+import re
 from datetime import datetime, timezone
 
 SCHEMA = "xmetrica.result/1"
+_NUMBER = re.compile(r"^[<>=\s]*[-+]?[\d.,]+\s*%?$")
 
 
 def new_result(analysis: str, title: str, engine: dict, raw: dict) -> dict:
@@ -119,40 +121,67 @@ table.apa tr.last td { border-bottom: 1px solid #333; }
 """
 
 
+def text_columns(tab: dict) -> list[bool]:
+    """Which columns hold words: they are aligned left, numbers right. The first column always is."""
+    _head, body = _cells(tab)
+
+    def words(i, c):
+        cells = [r[i] for r in body if r[i]]
+        return c["format"] == "text" and bool(cells) and not all(_NUMBER.match(x) for x in cells)
+    return [i == 0 or words(i, c) for i, c in enumerate(tab["columns"])]
+
+
+def engine_html(result: dict) -> str:
+    eng = result.get("engine", {})
+    if not eng:
+        return ""
+    data = f". Data: {data_line(result['data'])}" if result.get("data") else ""
+    return f"<div class='engine'>Computed with {html.escape(eng.get('label', eng.get('name', '')) + data)}</div>"
+
+
+def table_html(tab: dict, title_above: bool = False) -> str:
+    """title_above: the title as a paragraph, because Qt gives captions no space above."""
+    e = html.escape
+    head, body = _cells(tab)
+    cls = ["first" if t else "" for t in text_columns(tab)]
+    rows = ["<tr>" + "".join(f"<th class='{c}'>{e(h)}</th>" for c, h in zip(cls, head)) + "</tr>"]
+    for j, r in enumerate(body):
+        last = " class='last'" if j == len(body) - 1 else ""
+        rows.append(f"<tr{last}>" + "".join(f"<td class='{c}'>{e(x)}</td>" for c, x in zip(cls, r)) + "</tr>")
+    start = (f"<p class='title'>{e(tab['title'])}</p><table class='apa' cellspacing='0'>" if title_above else
+             f"<table class='apa' cellspacing='0'><caption>{e(tab['title'])}</caption>")
+    return (start + "".join(rows) + "</table>"
+            + "".join(f"<div class='note'><i>Note.</i> {e(f)}</div>" for f in tab.get("footnotes", [])))
+
+
+def chart_html(c: dict, save_text: str = "Save as PNG") -> str:
+    e = html.escape
+    link = f" <a href='{e(c['save'])}'>{e(save_text)}</a>" if c.get("save") else ""
+    return (f"<p class='chart'><img src='{e(c['src'])}' width='{c['width']}' height='{c['height']}' "
+            f"alt='{e(c['title'])}'><br><span class='note'>{e(c['title'])}.{link}</span></p>")
+
+
+def verification_html(result: dict) -> str:
+    ver = result.get("verification")
+    if not ver:
+        return ""
+    cls = {"agree": "ok", "disagree": "warn"}.get(ver["status"], "note")
+    mark = {"agree": "\u2713 ", "disagree": "! "}.get(ver["status"], "")
+    return f"<p class='{cls}'>{mark}{html.escape(ver['text'])}</p>"
+
+
 def render_html(result: dict, *, full_page: bool = True, charts: list | None = None) -> str:
     """charts: [{"src", "title", "width", "height", "save"}] shown after the tables; src is an image URL
     (a resource name in the window, a data: URL in a report); save: an optional link to save it."""
     e = html.escape
     parts = [f"<h2>{e(result['title'])}</h2>"]
-    eng = result.get("engine", {})
-    if eng:
-        data = f". Data: {data_line(result['data'])}" if result.get("data") else ""
-        parts.append(f"<div class='engine'>Computed with {e(eng.get('label', eng.get('name', '')) + data)}</div>")
-    for tab in result["tables"]:
-        head, body = _cells(tab)
-        rows = ["<tr>" + "".join(f"<th class='{'first' if i == 0 else ''}'>{e(h)}</th>"
-                                 for i, h in enumerate(head)) + "</tr>"]
-        for j, r in enumerate(body):
-            cls = " class='last'" if j == len(body) - 1 else ""
-            rows.append(f"<tr{cls}>" + "".join(f"<td class='{'first' if i == 0 else ''}'>{e(c)}</td>"
-                                               for i, c in enumerate(r)) + "</tr>")
-        parts.append(f"<table class='apa' cellspacing='0'><caption>{e(tab['title'])}</caption>"
-                     + "".join(rows) + "</table>")
-        for f in tab.get("footnotes", []):
-            parts.append(f"<div class='note'><i>Note.</i> {e(f)}</div>")
-    for c in charts or []:
-        link = f" <a href='{e(c['save'])}'>Save as PNG</a>" if c.get("save") else ""
-        parts.append(f"<p class='chart'><img src='{e(c['src'])}' width='{c['width']}' height='{c['height']}' "
-                     f"alt='{e(c['title'])}'><br><span class='note'>{e(c['title'])}.{link}</span></p>")
+    parts.append(engine_html(result))
+    parts += [table_html(tab) for tab in result["tables"]] + [chart_html(c) for c in charts or []]
     for w in result.get("warnings", []):
         parts.append(f"<p class='warn'>Warning: {e(w)}</p>")
     for n in result.get("notes", []):
         parts.append(f"<p class='note'>{e(n)}</p>")
-    ver = result.get("verification")
-    if ver:
-        cls = {"agree": "ok", "disagree": "warn"}.get(ver["status"], "note")
-        mark = {"agree": "\u2713 ", "disagree": "! "}.get(ver["status"], "")
-        parts.append(f"<p class='{cls}'>{mark}{e(ver['text'])}</p>")
+    parts.append(verification_html(result))
     if result.get("interpretation"):
         parts.append("<div class='box'><b>In plain words</b><ul>"
                      + "".join(f"<li>{e(s)}</li>" for s in result["interpretation"]) + "</ul></div>")

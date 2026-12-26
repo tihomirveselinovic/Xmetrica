@@ -17,7 +17,8 @@ Choose one of five questions:
 | **Predict an outcome** | Which variables explain an outcome? | Linear regression; logistic regression for an outcome with two categories |
 | **Check a scale** | Do the items of a questionnaire belong together? | Scale reliability: Cronbach's alpha and McDonald's omega |
 
-Then describe your design and choose the variables. For **Compare groups**:
+Then describe your design and choose the variables. When the data have nine or more variables, a search field
+above the list finds them by name or label (from version 1.2); Enter ticks the only match. For **Compare groups**:
 
 | Design | Analysis | Rank-based alternative |
 |---|---|---|

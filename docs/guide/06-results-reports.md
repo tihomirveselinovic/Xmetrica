@@ -2,26 +2,30 @@
 
 ## The Results page
 
-Each result shows:
+Each result shows, from top to bottom:
 
+- **In plain words**: each finding as a sentence with the statistics in APA format;
 - **tables** in APA style, with notes that name the test version and corrections used;
 - **charts**, where they help: histograms with a box plot for descriptive statistics, bar charts
   for frequencies, means with confidence intervals for group comparisons, scatter plots for
   correlations, and diagnostic plots (residuals against predicted values, normal Q-Q plot, Cook's
   distance) for linear regression;
-- **In plain words**: each finding as a sentence with the statistics in APA format;
-- a **methods text** for the paper;
+- **Checks and more tables**: tables and charts that check or complete the main ones, for example Levene's
+  test or the diagnostics of a regression; click to open them (from version 1.2);
+- a **methods text** for the paper, also opened with a click;
 - which engine computed the result and, when the result was checked with both engines, how
   closely they agree.
 
-**Copy** puts the result as text on the clipboard. **Save as PNG** under a chart saves it as an
+What you open stays open for the next results too. **Copy** puts the whole result as text on the clipboard,
+also the parts that are closed. **Save as PNG** under a chart saves it as an
 image at 300 dpi, ready for a paper. Charts can be turned off in
 **Settings > Show charts with the results**.
 
 ## The Report page
 
-The Report page shows the results of the whole **analysis plan** (all analyses run so far), the combined
-**methods text** of all of them, and these buttons:
+The Report page lists the analyses of the whole **analysis plan** (all analyses run so far) with their
+findings; **Show the result** opens one of them. Below is the combined **methods text** with its own **Copy**
+button. The exported report always has all tables, charts and notes. The buttons:
 
 | Button | What it does |
 |---|---|
@@ -29,8 +33,8 @@ The Report page shows the results of the whole **analysis plan** (all analyses r
 | Save script... | An R or Python script that reproduces the selected analysis without Xmetrica (see [Engines, checks and scripts](07-engines-scripts.md)). |
 | Save project... | Saves the project with the data reference, variables, transformations, plan and results. |
 
-The plan itself is on the left below the steps (on the right before version 1.2). Click an analysis to show its result again. **Re-run all**
-runs every analysis of the plan again, for example after the data have changed; **Remove** takes the selected
+The plan itself is on the left below the steps (on the right before version 1.2). Click an analysis to
+show its result again. **Re-run all** runs every analysis of the plan again, for example after the data have changed; **Remove** takes the selected
 one off the plan.
 
 ## Report formats
