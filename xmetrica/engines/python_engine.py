@@ -1182,4 +1182,6 @@ def _reliability(frame, options, roles):
     return out
 
 
-ANALYSES.update({"reliability": _reliability})
+from .factor import factor_analysis  # noqa: E402
+
+ANALYSES.update({"reliability": _reliability, "factor": factor_analysis})
