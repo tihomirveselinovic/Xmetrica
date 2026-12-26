@@ -316,7 +316,7 @@ def _t_ci(mean, sd, n, level=0.95):
 def _makers() -> dict:
     return {"descriptives": _descriptives, "frequencies": _frequencies, "correlation": _correlation,
             "ttest_independent": _groups, "anova_oneway": _groups, "ttest_paired": _paired, "ttest_one": _one,
-            "regression_linear": _regression}
+            "regression_linear": _regression, "factor": _scree}
 
 
 def has_charts(analysis: str) -> bool:
@@ -426,6 +426,22 @@ def _one(a, result, spec, ds):
     title = "Means and the test value"
     return [Chart("means_one", title, means_ci(labs, means, [c[0] for c in cis], [c[1] for c in cis], title, "Mean",
                                                ref=mu, ref_label=f"test value {mu:g}"))]
+
+
+def _scree(a, result, spec, ds):
+    ev = result["raw"]["eigen"]
+    xs = list(range(1, len(ev) + 1))
+    real, high = [e["value"] for e in ev], [e["random_high"] for e in ev]
+    title = "Scree plot with parallel analysis"
+    step = 1 if len(xs) <= 15 else 2 if len(xs) <= 30 else 5 if len(xs) <= 75 else 10
+    ticks = [0] + [x for x in xs if x % step == 0] + ([len(xs) + step - len(xs) % step] if len(xs) % step else [])
+    p = Plot(0, ticks[-1], 0, max(real + high) * 1.05, title, "Factor", "Eigenvalue", xticks=ticks)
+    p.polyline(xs, high, color=RED, width=1.3)
+    p.points(xs, high, r=2.2, color=RED, opacity=1)
+    p.polyline(xs, real)
+    p.points(xs, real, r=3.2, opacity=1)
+    p.note("Blue: these items. Red: 95th percentile of random data")
+    return [Chart("scree", title, p.svg())]
 
 
 def _regression(a, result, spec, ds):

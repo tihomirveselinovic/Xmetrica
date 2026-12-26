@@ -327,7 +327,7 @@ def test_question_page_fits_and_search():
         bar = w.stack.widget(2).findChild(QScrollArea).verticalScrollBar()
         for q, card in w.q_cards.items():
             card.click()
-            for kind in list(w.compare_panel.kind_buttons.values()) if q == "compare" else [None]:
+            for kind in list(getattr(w, f"{q}_panel").kind_buttons.values()) if q in ("compare", "relate", "scale") else [None]:
                 if kind is not None:
                     kind.setChecked(True)
                 for _ in range(5):
@@ -366,6 +366,9 @@ def test_results_page_folds():
     from xmetrica.core import Session
     from xmetrica.gui import make_app
     from xmetrica.gui.main_window import MainWindow
+    import pandas as pd
+    from xmetrica.data import Dataset
+    from xmetrica.validation import ATTITUDE
     from xmetrica.gui.results_page import MORE_CHARTS, MORE_TABLES, OPEN, screen_html
     from xmetrica.paths import examples_dir
     make_app()
@@ -375,10 +378,14 @@ def test_results_page_folds():
              ("anova_oneway", {"outcomes": ["exam_score"], "group": ["faculty"]}),
              ("regression_linear", {"outcome": ["exam_score"], "predictors": ["study_hours"]}),
              ("regression_logistic", {"outcome": ["gender"], "predictors": ["study_hours"]}),
-             ("reliability", {"items": ["age", "exam_score", "study_hours"]})]
+             ("reliability", {"items": ["age", "exam_score", "study_hours"]}),
+             ("factor", {"items": list(ATTITUDE)})]
     assert {a for a, _ in specs} == set(MORE_TABLES)
     for aid, roles in specs:
-        item = s.add_and_run(analyses.get(aid).new_spec(roles))
+        if aid == "factor":                                          # these items have two factors
+            students, s = s, Session(engine="python")
+            s.set_data(Dataset(pd.DataFrame(ATTITUDE, dtype=float), source={}))
+        item = s.add_and_run(analyses.get(aid).new_spec(roles, {"n_factors": 2} if aid == "factor" else None))
         res = item.result
         ids = {t["id"] for t in res["tables"]}
         assert MORE_TABLES[aid] < ids, (aid, ids)                              # the names are right, a main table is left
@@ -391,6 +398,7 @@ def test_results_page_folds():
         assert closed.index("In plain words") < closed.index("<p class='title'>")
         assert results.html.escape(res["methods"]) in all_open and results.html.escape(res["methods"]) not in closed
         assert all(results.html.escape(t["title"]) in results.render_html(res) for t in res["tables"])
+    s = students
     w = MainWindow()
     old = w.settings.value(OPEN)
     try:
