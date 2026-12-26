@@ -36,7 +36,7 @@ from .help_menu import HelpCommands
 from .icons import icon, pixmap
 from .start import StartPanel, forget, recent, remember
 from .style import GAP, MARGIN
-from .widgets import (Card, DataModel, StepDelegate, VariablePicker, VariablesTable, action_button, make_primary,
+from .widgets import (Card, DataModel, Notice, StepDelegate, VariablePicker, VariablesTable, action_button, make_primary,
                       start_worker, stop_all_workers, variable_text)
 
 log = get_logger()
@@ -149,6 +149,10 @@ class MainWindow(HelpCommands, QMainWindow):
         split.setStretchFactor(1, 1)
         split.setChildrenCollapsible(False)
         self.setCentralWidget(split)
+        self.notice = Notice(self)
+
+    def statusBar(self):
+        return self.notice
 
     def _fit_to_screen(self):
         """Open at a size that fits the screen (laptops, 125-150 % Windows scaling)."""
@@ -256,7 +260,9 @@ class MainWindow(HelpCommands, QMainWindow):
         if path:
             remember(self.settings, path)
         self.start.refresh()
-        self.recent_menu.clear()
+        for act in self.recent_menu.actions():        # not clear(): the command may be the one running now
+            self.recent_menu.removeAction(act)
+            act.deleteLater()
         for p in recent(self.settings):
             act = self.recent_menu.addAction(os.path.basename(p).replace("&", "&&"))
             act.setToolTip(p)
@@ -822,7 +828,7 @@ class MainWindow(HelpCommands, QMainWindow):
             self.show_item(item)
             self.go(4)
             note = "; ".join(item.result.get("notes", [])) if item.result else ""
-            self.statusBar().showMessage(note or tr("Done."), 8000)
+            self.statusBar().showMessage(note, 8000)
             self._set_modified()
             if then:
                 then()
@@ -1071,6 +1077,7 @@ class MainWindow(HelpCommands, QMainWindow):
         self._refresh_recent(path)
         self._data_loaded()
         self._set_modified()
+        self.go(0)
 
     def _data_loaded(self):
         ds = self.session.dataset
