@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from . import analyses, engines, project, results, scripts, transform, verify
 from .applog import get_logger
 from .data import Dataset, Variable, read_data
-from .i18n import tr
+from .i18n import report_in, report_language, rnt, rt, tr
 
 log = get_logger()
 
@@ -48,6 +48,10 @@ class PlanItem:
         cols = a.columns(self.spec)
         short = ", ".join(cols[:3]) + (" ..." if len(cols) > 3 else "")
         return f"{a.title}: {short}" if short else a.title
+
+
+def _and(conditions: list[str]) -> str:
+    return f" {rt('and')} ".join(conditions)
 
 
 class Session:
@@ -160,16 +164,47 @@ class Session:
         raw = self._cached(a, spec, eng)
         if raw is None:
             raw = eng.run(a.id, frame, a.options(spec), a.roles_for_frame(spec, frame), cancel=cancel)
-        res = a.build_result(raw, spec, ds, eng.info())
-        res["data"] = self._data_record(frame)
-        if note:
-            res["notes"].append(note)
-        if ds.source.get("filters"):
-            res["notes"].append(f"Selected cases: {' and '.join(ds.source['filters'])} "
-                                f"({ds.n_cases} of {self.base.n_cases} cases).")
+        res = self._write(a, spec, raw, eng.info(), self._data_record(frame), note)
         if self.verify:
             res["verification"] = self._verify(a, spec, frame, raw, eng, cancel)
         return res
+
+    def _write(self, a, spec, raw: dict, engine: dict, record: dict, substitute: dict | None = None) -> dict:
+        """The result in words and tables, in the language of the results. substitute: another engine was used."""
+        res = a.build_result(raw, spec, self.dataset, engine)
+        res["data"] = record
+        if substitute:
+            res["substitute"] = substitute
+            res["notes"].append(rt("{why}; {engine} was used instead.", why=substitute["why"],
+                                   engine=substitute["engine"]))
+        if record.get("filters"):
+            res["notes"].append(rt("Selected cases: {condition} ({n} of {total} cases).",
+                                   condition=_and(record["filters"]), n=record["n_cases"], total=record["n_total"]))
+        return res
+
+    def rewrite(self) -> int:
+        """Write the results again in the language of the results, from their numbers: nothing is computed. A
+        result of other data than those in use now stays as it is (its variables may be gone). How many stayed."""
+        stayed = 0
+        for item in self.plan:
+            old = item.result
+            if not old or old.get("language", "en") == report_language():
+                continue
+            try:
+                if self.dataset is None or not self.is_current(item) or not old.get("data"):
+                    stayed += 1
+                    continue
+                a = analyses.get(item.spec["analysis"])
+                new = self._write(a, item.spec, old["raw"], old["engine"], old["data"], old.get("substitute"))
+            except Exception:                     # e.g. a result of an old version with fewer numbers
+                log.exception("could not write %s in %s", item.id, report_language())
+                stayed += 1
+                continue
+            new["created"] = old["created"]
+            if old.get("verification"):
+                new["verification"] = {**old["verification"], "text": verify.text(old["verification"])}
+            item.result = new
+        return stayed
 
     def _data_record(self, frame) -> dict:
         """Which data a result was computed from. "values" identifies the numbers the engine got, so a result
@@ -198,30 +233,34 @@ class Session:
     def charts(self, item: PlanItem) -> list:
         """The figures of a result; none when the data in use are not the ones it was computed from."""
         from . import charts as ch
-        return ch.charts_for(item.result, item.spec, self.dataset) if self.is_current(item) else []
+        if not self.is_current(item):
+            return []
+        with report_in((item.result or {}).get("language")):
+            return ch.charts_for(item.result, item.spec, self.dataset)
 
     def _for_report(self, item: PlanItem) -> dict:
         """The result, with a note when its figures are left out."""
         from .charts import has_charts
         if self.is_current(item) or not has_charts(item.spec["analysis"]):
             return item.result
-        return {**item.result, "notes": item.result["notes"] + [
-            "The data were changed after this analysis, so its figures are left out. Run it again to include them."]}
+        with report_in(item.result.get("language")):
+            return {**item.result, "notes": item.result["notes"] + [rt(
+                "The data were changed after this analysis, so its figures are left out. Run it again to include them.")]}
 
     def _verify(self, a, spec, frame, raw, primary, cancel) -> dict:
         """Compute the same analysis with the other engine and compare the raw numbers."""
         others = [e for n, e in engines.ENGINES.items() if n != primary.name and e.supports(a.id)]
         usable = [e for e in others if e.available()[0]]
         if not usable:
-            why = others[0].available()[1] if others else "no second engine can run this analysis yet"
-            return {"status": "skipped", "text": f"Not checked with a second engine: {why}"}
+            return verify.skipped(others[0].available()[1] if others else
+                                  rt("no second engine can run this analysis yet"))
         second = usable[0]
         try:
             raw2 = second.run(a.id, frame, a.options(spec), a.roles_for_frame(spec, frame), cancel=cancel)
         except engines.EngineCancelled:
             raise
         except engines.EngineError as e:
-            return {"status": "skipped", "text": f"Not checked with a second engine: {e}"}
+            return verify.skipped(str(e))
         worst, diffs = verify.compare(raw, raw2, tolerances=a.tolerances)
         if diffs:
             log.warning("engines disagree on %s: %s", a.id, diffs[:5])
@@ -311,19 +350,21 @@ class Session:
         if ds is None:
             return ""
         name = os.path.basename(ds.source.get("file", "")) or "data"
-        sel = (f"; selected cases: {' and '.join(ds.source['filters'])} ({ds.n_cases} of {self.base.n_cases})"
-               if ds.source.get("filters") and self.base is not None else f"; {ds.n_cases} cases")
-        current = f"Data: {name}{sel}."
+        if ds.source.get("filters") and self.base is not None:
+            current = rt("Data: {file}; selected cases: {condition} ({n} of {total}).", file=name,
+                         condition=_and(ds.source["filters"]), n=ds.n_cases, total=self.base.n_cases)
+        else:
+            current = rnt("Data: {file}; {n} case.", "Data: {file}; {n} cases.", ds.n_cases, file=name)
         records = [i.result.get("data") for i in self.plan if i.result]
         if any(r and self._other_data(r) for r in records):
             # the results do not all come from the data in use now: name every source
             lines = []
             for r in records:
-                line = results.data_line(r) if r else "data not recorded"
+                line = results.data_line(r) if r else rt("data not recorded")
                 if line not in lines:
                     lines.append(line)
-            return f"Data: {'; '.join(lines)}." + (" The data of each analysis are given with it." if len(lines) > 1
-                                                   else "")
+            text = rt("Data: {data}.", data="; ".join(lines))
+            return text + (" " + rt("The data of each analysis are given with it.") if len(lines) > 1 else "")
         return current
 
     def _other_data(self, rec: dict) -> bool:
@@ -335,11 +376,11 @@ class Session:
         from .export_docx import build_docx
         items = [(self._for_report(i), self.charts(i)) if with_charts and png else (i.result, [])
                  for i in self.plan if i.result]
-        return build_docx(path, self.title or "Results", items, self.data_text(), png)
+        return build_docx(path, self.title or rt("Results"), items, self.data_text(), png)
 
     def report_xlsx(self, path: str) -> dict:
         from .export_xlsx import build_xlsx
-        return build_xlsx(path, self.title or "Results", [i.result for i in self.plan if i.result], self.data_text())
+        return build_xlsx(path, self.title or rt("Results"), [i.result for i in self.plan if i.result], self.data_text())
 
     def methods_text(self) -> str:
         return " ".join(i.result["methods"] for i in self.plan if i.result and i.result.get("methods"))
@@ -409,4 +450,5 @@ class Session:
         for entry in d.get("plan", []):
             item = s.add(entry["spec"])
             item.result = entry.get("result")
+        s.rewrite()
         return s

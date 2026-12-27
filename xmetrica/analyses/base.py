@@ -37,6 +37,8 @@ class Check:
     title: str
     status: str          # ok | warn | info
     text: str
+    kind: str = ""       # what it checks, for the program: "normality"
+    kind: str = ""       # what it checks, for the program: "normality"
     suggest: dict | None = None     # a spec of another analysis the user can run instead (one click)
 
 
