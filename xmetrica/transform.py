@@ -36,6 +36,7 @@ import numpy as np
 import pandas as pd
 
 from .data import Dataset, Variable
+from .i18n import english, tr
 
 STEP_TYPES = ("recode", "reverse", "compute", "scale", "scores", "filter")
 FUNCTIONS = {"abs": 1, "sqrt": 1, "exp": 1, "log": 1, "log10": 1, "round": (1, 2), "min": None, "max": None,
@@ -52,12 +53,12 @@ def parse(expr: str) -> ast.AST:
     """Parse and check an expression; only the documented operators and functions are allowed."""
     text = (expr or "").strip()
     if not text:
-        raise TransformError("The expression is empty.")
+        raise TransformError(tr("The expression is empty."))
     text = re.sub(r"(?<![*])\^", "**", text)
     try:
         tree = ast.parse(text, mode="eval").body
     except SyntaxError as e:
-        raise TransformError(f"The expression is not valid: {e.msg}.") from None
+        raise TransformError(tr("The expression is not valid: {why}.", why=e.msg)) from None
     _check(tree)
     return tree
 
@@ -69,37 +70,37 @@ _CMPOPS = (ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE)
 def _check(node):
     if isinstance(node, ast.BinOp):
         if not isinstance(node.op, _BINOPS):
-            raise TransformError("Only + - * / and ^ are allowed as arithmetic operators.")
+            raise TransformError(tr("Only + - * / and ^ are allowed as arithmetic operators."))
         _check(node.left), _check(node.right)
     elif isinstance(node, ast.UnaryOp):
         if not isinstance(node.op, (ast.USub, ast.UAdd, ast.Not)):
-            raise TransformError("Only - and not are allowed before a value.")
+            raise TransformError(tr("Only - and not are allowed before a value."))
         _check(node.operand)
     elif isinstance(node, ast.BoolOp):
         for v in node.values:
             _check(v)
     elif isinstance(node, ast.Compare):
         if not all(isinstance(o, _CMPOPS) for o in node.ops):
-            raise TransformError("Only == != < <= > >= are allowed for comparisons.")
+            raise TransformError(tr("Only == != < <= > >= are allowed for comparisons."))
         _check(node.left)
         for c in node.comparators:
             _check(c)
     elif isinstance(node, ast.Call):
         if not isinstance(node.func, ast.Name) or node.func.id not in FUNCTIONS:
             name = getattr(node.func, "id", "?")
-            raise TransformError(f"Unknown function '{name}'. Available: "
-                                 + ", ".join(f for f in FUNCTIONS if f != "v") + ".")
+            raise TransformError(tr("Unknown function '{name}'. Available: {functions}.", name=name,
+                                    functions=", ".join(f for f in FUNCTIONS if f != "v")))
         if node.keywords:
-            raise TransformError("Functions take values only, not name=value.")
+            raise TransformError(tr("Functions take values only, not name=value."))
         n = FUNCTIONS[node.func.id]
         k = len(node.args)
         if (isinstance(n, int) and k != n) or (isinstance(n, tuple) and not n[0] <= k <= n[1]) or (n is None and k < 1):
-            raise TransformError(f"Wrong number of values for {node.func.id}().")
+            raise TransformError(tr("Wrong number of values for {name}().", name=node.func.id))
         if node.func.id == "v" and not (isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
-            raise TransformError('v() takes a variable name in quotes, e.g. v("item 1").')
+            raise TransformError(tr('v() takes a variable name in quotes, e.g. v("item 1").'))
         if node.func.id == "round" and k == 2 and not (isinstance(node.args[1], ast.Constant)
                                                        and isinstance(node.args[1].value, int)):
-            raise TransformError("The digits of round() must be a whole number.")
+            raise TransformError(tr("The digits of round() must be a whole number."))
         if node.func.id != "v":
             for a in node.args:
                 _check(a)
@@ -107,9 +108,9 @@ def _check(node):
         pass
     elif isinstance(node, ast.Constant):
         if not isinstance(node.value, (int, float, str)) or isinstance(node.value, bool):
-            raise TransformError("Only numbers and \"text\" are allowed as constants.")
+            raise TransformError(tr("Only numbers and \"text\" are allowed as constants."))
     else:
-        raise TransformError(f"'{ast.unparse(node)}' is not allowed in an expression.")
+        raise TransformError(tr("'{part}' is not allowed in an expression.", part=ast.unparse(node)))
 
 
 def variables_used(expr: str) -> list[str]:
@@ -136,7 +137,7 @@ def evaluate(expr: str, ds: Dataset) -> pd.Series:
 
     def col(name):
         if name not in ds:
-            raise TransformError(f"There is no variable named '{name}'.")
+            raise TransformError(tr("There is no variable named '{name}'.", name=name))
         v = ds.variable(name)
         s = ds.column(name)
         if v.type == "numeric":
@@ -153,10 +154,10 @@ def evaluate(expr: str, ds: Dataset) -> pd.Series:
     def num(s):
         if isinstance(s, pd.Series):
             if s.dtype == object:
-                raise TransformError("Text values cannot be used in arithmetic.")
+                raise TransformError(tr("Text values cannot be used in arithmetic."))
             return s.astype(float)
         if isinstance(s, str):
-            raise TransformError("Text values cannot be used in arithmetic.")
+            raise TransformError(tr("Text values cannot be used in arithmetic."))
         return pd.Series(float(s), index=index)
 
     def ev(node):
@@ -204,7 +205,7 @@ def evaluate(expr: str, ds: Dataset) -> pd.Series:
                         lf, rf = num(left), num(right)
                         c = {ast.Lt: lf < rf, ast.LtE: lf <= rf, ast.Gt: lf > rf, ast.GtE: lf >= rf}[type(op)]
                 except TransformError:
-                    raise TransformError("Text can only be compared with == or !=.") from None
+                    raise TransformError(tr("Text can only be compared with == or !=.")) from None
                 result = (result * c.astype(float)).where(~(m | result.isna()))
                 left = right
             return result
@@ -231,15 +232,15 @@ def evaluate(expr: str, ds: Dataset) -> pd.Series:
                     r = {"min": m.min(axis=1, skipna=False), "max": m.max(axis=1, skipna=False),
                          "mean": m.mean(axis=1, skipna=False), "sum": m.sum(axis=1, skipna=False, min_count=1)}[f]
             return r.where(np.isfinite(r))
-        raise TransformError("Not allowed.")  # pragma: no cover - _check rejects it first
+        raise TransformError(tr("Not allowed."))  # pragma: no cover - _check rejects it first
 
     out = ev(tree)
     if not isinstance(out, pd.Series):
         if isinstance(out, str):
-            raise TransformError("The expression gives a text, not a number.")
+            raise TransformError(tr("The expression gives a text, not a number."))
         out = pd.Series(float(out), index=index)
     if out.dtype == object:
-        raise TransformError("The expression gives a text, not a number.")
+        raise TransformError(tr("The expression gives a text, not a number."))
     return out.astype(float).reindex(range(n)) if len(out) != n else out.astype(float)
 
 
@@ -282,7 +283,7 @@ def _kleene(vals, is_and):
 def _truth(v, index) -> pd.Series:
     s = v if isinstance(v, pd.Series) else pd.Series(float(v) if not isinstance(v, str) else np.nan, index=index)
     if s.dtype == object:
-        raise TransformError("A text value cannot be used as a condition.")
+        raise TransformError(tr("A text value cannot be used as a condition."))
     s = s.astype(float)
     return (s != 0).astype(float).where(s.notna())
 
@@ -292,86 +293,87 @@ def check_step(step: dict, ds: Dataset) -> None:
     """Raise TransformError if the step cannot be applied to this data set."""
     t = step.get("type")
     if t not in STEP_TYPES:
-        raise TransformError(f"Unknown transformation '{t}'.")
+        raise TransformError(tr("Unknown transformation '{name}'.", name=t))
     if t in ("recode", "compute", "scale"):
         target = str(step.get("target", "")).strip()
         if not target:
-            raise TransformError("Give a name for the new variable.")
+            raise TransformError(tr("Give a name for the new variable."))
         if not NAME_RE.match(target):
-            raise TransformError(f"'{target}' is not a valid variable name (letters, digits and _; "
-                                 "starting with a letter).")
+            raise TransformError(tr("'{name}' is not a valid variable name (letters, digits and _; starting with a letter).",
+                                    name=target))
         if t != "recode" or target != step.get("source"):
             if target in ds and not step.get("replace"):
-                raise TransformError(f"A variable named '{target}' already exists.")
+                raise TransformError(tr("A variable named '{name}' already exists.", name=target))
     if t == "recode":
         if step.get("source") not in ds:
-            raise TransformError(f"There is no variable named '{step.get('source')}'.")
+            raise TransformError(tr("There is no variable named '{name}'.", name=step.get("source")))
         if not step.get("rules"):
-            raise TransformError("Give at least one rule (old value -> new value).")
+            raise TransformError(tr("Give at least one rule (old value -> new value)."))
         for r in step["rules"]:
             old = r.get("old", {})
             if not any(k in old for k in ("value", "range", "missing")):
-                raise TransformError("Each rule needs an old value, a range or 'missing'.")
+                raise TransformError(tr("Each rule needs an old value, a range or 'missing'."))
             if "range" in old:
                 lo, hi = old["range"]
                 if lo is not None and hi is not None and float(lo) > float(hi):
-                    raise TransformError(f"The range {lo} to {hi} is empty.")
+                    raise TransformError(tr("The range {low} to {high} is empty.", low=lo, high=hi))
             if r.get("new") is not None and not isinstance(r["new"], (int, float)):
-                raise TransformError("New values must be numbers (or missing).")
+                raise TransformError(tr("New values must be numbers (or missing)."))
         if step.get("else", "copy") not in ("copy", "missing"):
-            raise TransformError("Other values must be copied or set to missing.")
+            raise TransformError(tr("Other values must be copied or set to missing."))
     elif t == "reverse":
         names = step.get("variables") or []
         if not names:
-            raise TransformError("Choose the variables to reverse.")
+            raise TransformError(tr("Choose the variables to reverse."))
         for n in names:
             if n not in ds:
-                raise TransformError(f"There is no variable named '{n}'.")
+                raise TransformError(tr("There is no variable named '{name}'.", name=n))
             if ds.variable(n).type != "numeric":
-                raise TransformError(f"'{n}' is not numeric.")
+                raise TransformError(tr("'{name}' is not numeric.", name=n))
         lo, hi = step.get("min"), step.get("max")
         if lo is None or hi is None or float(lo) >= float(hi):
-            raise TransformError("Give the lowest and the highest possible value of the scale (e.g. 1 and 5).")
+            raise TransformError(tr("Give the lowest and the highest possible value of the scale (e.g. 1 and 5)."))
         suffix = step.get("suffix", "_r")
         if suffix:
             for n in names:
                 if n + suffix in ds:
-                    raise TransformError(f"A variable named '{n + suffix}' already exists.")
+                    raise TransformError(tr("A variable named '{name}' already exists.", name=n + suffix))
                 if not NAME_RE.match(n + suffix):
-                    raise TransformError(f"'{n + suffix}' is not a valid variable name.")
+                    raise TransformError(tr("'{name}' is not a valid variable name (letters, digits and _; starting with a letter).",
+                                            name=n + suffix))
     elif t == "compute":
         for n in variables_used(step.get("expression", "")):
             if n not in ds:
-                raise TransformError(f"There is no variable named '{n}'.")
+                raise TransformError(tr("There is no variable named '{name}'.", name=n))
     elif t == "scale":
         items = step.get("items") or []
         if len(items) < 2:
-            raise TransformError("Choose at least two items.")
+            raise TransformError(tr("Choose at least two items."))
         for n in items:
             if n not in ds:
-                raise TransformError(f"There is no variable named '{n}'.")
+                raise TransformError(tr("There is no variable named '{name}'.", name=n))
             if ds.variable(n).type != "numeric":
-                raise TransformError(f"'{n}' is not numeric.")
+                raise TransformError(tr("'{name}' is not numeric.", name=n))
         if step.get("method", "mean") not in ("mean", "sum"):
-            raise TransformError("The score is the mean or the sum of the items.")
+            raise TransformError(tr("The score is the mean or the sum of the items."))
         k = int(step.get("min_items", len(items)))
         if not 1 <= k <= len(items):
-            raise TransformError(f"The minimum number of answered items must be between 1 and {len(items)}.")
+            raise TransformError(tr("The minimum number of answered items must be between 1 and {n}.", n=len(items)))
     elif t == "scores":
         targets, items, weights = step.get("targets") or [], step.get("items") or [], step.get("weights") or []
         for target in targets:
             if not NAME_RE.match(str(target)):
-                raise TransformError(f"'{target}' is not a valid variable name (letters, digits and _; "
-                                     "starting with a letter).")
+                raise TransformError(tr("'{name}' is not a valid variable name (letters, digits and _; starting with a letter).",
+                                    name=target))
             if target in ds:
-                raise TransformError(f"A variable named '{target}' already exists.")
+                raise TransformError(tr("A variable named '{name}' already exists.", name=target))
         if not targets or len(set(targets)) != len(targets):
-            raise TransformError("Give each score its own name.")
+            raise TransformError(tr("Give each score its own name."))
         for n in items:
             if n not in ds:
-                raise TransformError(f"There is no variable named '{n}'.")
+                raise TransformError(tr("There is no variable named '{name}'.", name=n))
             if ds.variable(n).type != "numeric":
-                raise TransformError(f"'{n}' is not numeric.")
+                raise TransformError(tr("'{name}' is not numeric.", name=n))
         k = len(items)
         try:
             fits = (k > 0 and len(step["means"]) == k and len(step["sds"]) == k and len(weights) == len(targets)
@@ -380,11 +382,11 @@ def check_step(step: dict, ds: Dataset) -> None:
         except (KeyError, TypeError, ValueError):
             fits = False
         if not fits:
-            raise TransformError("The weights of the factor scores do not fit the items.")
+            raise TransformError(tr("The weights of the factor scores do not fit the items."))
     elif t == "filter":
         for n in variables_used(step.get("expression", "")):
             if n not in ds:
-                raise TransformError(f"There is no variable named '{n}'.")
+                raise TransformError(tr("There is no variable named '{name}'.", name=n))
 
 
 def apply_step(step: dict, ds: Dataset) -> Dataset:
@@ -478,29 +480,36 @@ def apply_steps(steps: list[dict], ds: Dataset) -> Dataset:
         try:
             ds = apply_step(st, ds)
         except TransformError as e:
-            raise TransformError(f"Transformation {i} ({describe(st)}): {e}") from None
+            raise TransformError(tr("Transformation {number} ({step}): {why}", number=i, step=describe(st), why=e)) from None
     ds.source["steps"] = [dict(s) for s in steps]
     return ds
 
 
-def describe(step: dict) -> str:
+def describe(step: dict, tr=tr) -> str:
+    """The step in words, in the language of the program; scripts pass i18n.english."""
     t = step.get("type")
     if t == "recode":
-        tgt = step.get("target")
-        return f"Recode {step.get('source')}" + (f" into {tgt}" if tgt != step.get("source") else "")
+        if step.get("target") == step.get("source"):
+            return tr("Recode {name}", name=step.get("source"))
+        return tr("Recode {name} into {new}", name=step.get("source"), new=step.get("target"))
     if t == "reverse":
-        sfx = step.get("suffix", "_r")
-        return (f"Reverse {', '.join(step.get('variables', []))} ({step.get('min')}-{step.get('max')})"
-                + (f" into *{sfx}" if sfx else ""))
+        what = {"names": ", ".join(step.get("variables", [])), "low": step.get("min"), "high": step.get("max")}
+        if step.get("suffix", "_r"):
+            return tr("Reverse {names} ({low}-{high}) into *{ending}", ending=step.get("suffix", "_r"), **what)
+        return tr("Reverse {names} ({low}-{high})", **what)
     if t == "compute":
-        return f"Compute {step.get('target')} = {step.get('expression')}"
+        return tr("Compute {name} = {formula}", name=step.get("target"), formula=step.get("expression"))
     if t == "scale":
-        return (f"Scale score {step.get('target')} = {step.get('method', 'mean')} of {len(step.get('items', []))} items"
-                f" (at least {step.get('min_items', len(step.get('items', [])))} answered)")
+        k = len(step.get("items", []))
+        what = {"name": step.get("target"), "k": k, "least": step.get("min_items", k)}
+        if step.get("method", "mean") == "sum":
+            return tr("Scale score {name} = sum of {k} items (at least {least} answered)", **what)
+        return tr("Scale score {name} = mean of {k} items (at least {least} answered)", **what)
     if t == "scores":
-        return f"Factor scores {', '.join(step.get('targets', []))} from {len(step.get('items', []))} items"
+        return tr("Factor scores {names} from {k} items", names=", ".join(step.get("targets", [])),
+                  k=len(step.get("items", [])))
     if t == "filter":
-        return f"Select cases: {step.get('expression')}"
+        return tr("Select cases: {condition}", condition=step.get("expression"))
     return str(t)
 
 
@@ -563,7 +572,7 @@ def to_r(expr: str) -> str:
             if f in ("mean", "sum"):
                 return f"row{f.capitalize()}s(cbind({', '.join(r(x) for x in a)}))"
             return f"{f}({r(a[0])})"
-        raise TransformError("Not allowed.")  # pragma: no cover
+        raise TransformError(tr("Not allowed."))  # pragma: no cover
     return r(tree)
 
 
@@ -609,7 +618,7 @@ def to_python(expr: str) -> str:
                 extra = ", min_count=1" if f == "sum" else ""
                 return f"pd.concat([{', '.join(p(x) for x in a)}], axis=1).{f}(axis=1, skipna=False{extra})"
             return f"np.{f}({p(a[0])})"
-        raise TransformError("Not allowed.")  # pragma: no cover
+        raise TransformError(tr("Not allowed."))  # pragma: no cover
     return p(tree)
 
 
@@ -692,7 +701,7 @@ def _rnum(xs) -> str:
 def script_r(steps: list[dict]) -> list[str]:
     out = []
     for i, st in enumerate(steps, 1):
-        out.append(f"# transformation {i}: {describe(st)}")
+        out.append(f"# transformation {i}: {describe(st, english)}")
         t = st["type"]
         if t == "recode":
             src, tgt = st["source"], st["target"]
@@ -743,7 +752,7 @@ def script_python(steps: list[dict]) -> list[str]:
     if any(st["type"] in ("compute", "filter") for st in steps):
         out += PY_HELPERS.splitlines() + ["", ""]
     for i, st in enumerate(steps, 1):
-        out.append(f"# transformation {i}: {describe(st)}")
+        out.append(f"# transformation {i}: {describe(st, english)}")
         t = st["type"]
         if t == "recode":
             src, tgt = st["source"], st["target"]

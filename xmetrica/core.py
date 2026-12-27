@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from . import analyses, engines, project, results, scripts, transform, verify
 from .applog import get_logger
 from .data import Dataset, Variable, read_data
+from .i18n import tr
 
 log = get_logger()
 
@@ -357,17 +358,18 @@ class Session:
     def script(self, item: PlanItem, language: str | None = None) -> str:
         langs = self.script_languages(item)
         if not langs:
-            raise analyses.SpecError("Run the analysis first; a script is made for the engine that computed it.")
+            raise analyses.SpecError(tr("Run the analysis first; a script is made for the engine that computed it."))
         language = language or langs[0]
         if language not in langs:
             raise analyses.SpecError(
-                f"This analysis was computed with {' and '.join(engines.ENGINE_LABELS[n] for n in langs)}, "
-                f"so only that script is available. Run it with {engines.ENGINE_LABELS.get(language, language)} "
-                "(Settings > Engine) to get its script.")
+                tr("This analysis was computed with {done}, so only that script is available. Run it with {wanted} "
+                   "(Settings > Engine) to get its script.", done=" + ".join(engines.ENGINE_LABELS[n] for n in langs),
+                   wanted=engines.ENGINE_LABELS.get(language, language)))
         if not self.is_current(item):
             raise analyses.SpecError(
-                f"This result was computed from other data ({results.data_line(item.result['data'])}) than the data in "
-                "use now, so a script would not reproduce it. Open those data again or run the analysis again.")
+                tr("This result was computed from other data ({data}) than the data in use now, so a script would not "
+                   "reproduce it. Open those data again or run the analysis again.",
+                   data=results.data_line(item.result["data"])))
         return scripts.make_script(language, item.spec, self._need_data())
 
     # ---------------------------------------------------------------- project
@@ -391,11 +393,11 @@ class Session:
             ds = read_data(file, data.get("options"))
             saved = data.get("fingerprint") or {}
             if data_file and os.path.abspath(data_file) != os.path.abspath(data["file"]):
-                s.data_warning = f"The data file was located at a new place: {data_file}."
+                s.data_warning = tr("The data file was located at a new place: {path}.", path=data_file)
             if saved.get("sha256") and saved["sha256"] != ds.source["fingerprint"]["sha256"]:
                 s.data_warning = ((s.data_warning + " ") if s.data_warning else "") + (
-                    "The data file has changed since the project was saved, so the stored results may "
-                    "not match the data any more. Re-run the plan to update them.")
+                    tr("The data file has changed since the project was saved, so the stored results may "
+                       "not match the data any more. Re-run the plan to update them."))
             s.set_data(ds)
             metas = [Variable.from_dict(vd) for vd in data.get("variables", [])]
             for var in metas:

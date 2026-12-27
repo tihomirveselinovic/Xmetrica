@@ -91,6 +91,11 @@ def tr(text: str, **values) -> str:
     return _fill(text, values)
 
 
+def english(text: str, **values) -> str:
+    """The text in English whatever the program speaks: for scripts and other files that are made in English."""
+    return _fill(text, values)
+
+
 def ntr(one: str, many: str, n: int, **values) -> str:
     """Counted things: ntr("{n} case", "{n} cases", 120)."""
     values = {"n": n, **values}
