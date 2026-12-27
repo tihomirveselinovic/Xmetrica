@@ -28,6 +28,7 @@ from .compare import KINDS, CompareDialog, ComparePanel
 from .chartimg import png_bytes
 from .predict import PredictDialog, PredictPanel
 from .transform_dialogs import DIALOGS as TRANSFORM_DIALOGS, TITLES as TRANSFORM_TITLES
+from .preferences import Preferences
 from .results_page import ResultsAndReport
 from .relate import RelateDialog, RelatePanel
 from .scale import ReliabilityDialog, ScalePanel
@@ -35,7 +36,7 @@ from .help_menu import HelpCommands
 from .icons import icon, pixmap
 from .start import StartPanel, forget, recent, remember
 from .style import GAP, MARGIN
-from .widgets import (Card, DataModel, Notice, SearchList, StepDelegate, VariablePicker, VariablesTable, action_button, make_primary,
+from .widgets import (Card, DataModel, Notice, SearchList, StepDelegate, VariablePicker, VariablesTable, action_button, make_primary, plan_title, release_after,
                       start_worker, stop_all_workers, variable_text)
 
 log = get_logger()
@@ -98,7 +99,7 @@ def section(text: str) -> QLabel:
     return lab
 
 
-class MainWindow(HelpCommands, ResultsAndReport, QMainWindow):
+class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
     def __init__(self, project_path: str | None = None):
         super().__init__()
         self.settings = QSettings("Xmetrica", "Xmetrica")
@@ -116,6 +117,7 @@ class MainWindow(HelpCommands, ResultsAndReport, QMainWindow):
             self.setWindowIcon(QIcon(icon))
         self._build_menus()
         self._build_body()
+        self._shortcuts()
         self._update_engine_status()
         self._refresh_plan()
         self._refresh_recent()
@@ -298,6 +300,7 @@ class MainWindow(HelpCommands, ResultsAndReport, QMainWindow):
             menu.addAction(tr(text), lambda k=kind: self.add_transform(k))
         add.setObjectName("menu")
         add.setMenu(menu)
+        release_after(menu, add)
         self.edit_step_button = action_button(tr("Change..."), "pencil", self.edit_step)
         self.remove_step_button = action_button(tr("Remove"), "trash", self.remove_step)
         row.addWidget(add)
@@ -359,7 +362,7 @@ class MainWindow(HelpCommands, ResultsAndReport, QMainWindow):
     def _steps_changed(self, message: str):
         self._data_loaded()
         self._set_modified()
-        if any(i.result for i in self.session.plan):
+        if any(i.result and not self.session.is_current(i) for i in self.session.plan):
             message = message.rstrip(".") + ". " + tr("Re-run the plan to update the results.")
         self.statusBar().showMessage(message, 8000)
 
@@ -708,7 +711,7 @@ class MainWindow(HelpCommands, ResultsAndReport, QMainWindow):
         self.plan_list.clear()
         for i, item in enumerate(self.session.plan, 1):
             state = "" if item.result else "  " + (tr("(failed)") if item.error else tr("(not run)"))
-            it = QListWidgetItem(f"{i}  {item.title}{state}")
+            it = QListWidgetItem(f"{i}  {plan_title(item)}{state}")
             it.setData(Qt.UserRole, item.id)
             self.plan_list.addItem(it)
         self.plan_box.setVisible(bool(self.session.plan))
@@ -865,6 +868,8 @@ class MainWindow(HelpCommands, ResultsAndReport, QMainWindow):
         self.show_charts_action.toggled.connect(self.set_show_charts)
         s.addSeparator()
         self._act(s, tr("Path to R..."), self.choose_rscript)
+        s.addSeparator()
+        self._preference_menus(s)
         h = mb.addMenu(tr("&Help"))
         self.guide_action = self._act(h, tr("User guide"), lambda: self.show_guide(),   # not the "checked" flag as page
                                       QKeySequence.HelpContents)
