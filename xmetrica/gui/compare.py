@@ -9,7 +9,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QGridLayout,
                                QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QRadioButton,
-                               QStackedWidget, QVBoxLayout, QWidget)
+                               QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import analyses
 from ..data import Dataset
@@ -136,8 +136,12 @@ class ComparePanel(QWidget):
         self.alternative.addItem(tr("two-sided (any difference)"), "two-sided")
         self.alternative.addItem(tr("one-sided: first is greater"), "greater")
         self.alternative.addItem(tr("one-sided: first is smaller"), "less")
+        self.alternative.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.alternative.setMinimumContentsLength(6)          # as wide as its texts when there is room
+        self.alternative.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.alternative.setMaximumWidth(300)
         self.alternative.currentIndexChanged.connect(self.changed)
-        opts.addWidget(self.alternative)
+        opts.addWidget(self.alternative, 1)
         self.level_label = QLabel(tr("Confidence level:"))
         opts.addWidget(self.level_label)
         self.level = QDoubleSpinBox()

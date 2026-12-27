@@ -577,7 +577,8 @@ def test_every_page_fits_on_a_small_screen():
                     assert w.width() <= 1093, (language, name, kind, w.width())
                     for a in w.findChildren(QScrollArea):
                         if a.isVisible():
-                            assert a.horizontalScrollBar().maximum() == 0, (language, name, kind)
+                            over = a.horizontalScrollBar().maximum()
+                            assert over == 0, (language, name, kind, over, app.font().family())
             w.modified = False
             w.close()
             w.deleteLater()
