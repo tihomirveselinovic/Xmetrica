@@ -56,7 +56,6 @@
   "Check every result with both engines (R and Python)": "Provjeri svaki rezultat u oba računska programa (R i Python)",
   "Check how each variable is measured - it decides which analyses fit. Nominal = categories (faculty, gender), ordinal = ordered categories (agreement 1-5), scale = numbers you can average (age, score). Labels and missing-value codes can be edited here.": "Provjerite nivo mjerenja svake varijable, jer od njega zavisi koje analize odgovaraju. Nominalna = kategorije (fakultet, pol), ordinalna = uređene kategorije (slaganje 1-5), numerička = brojevi koji se mogu prosječiti (starost, bodovi). Ovdje se mogu mijenjati i oznake i šifre nedostajućih vrijednosti.",
   "Checking the data...": "Provjeravam podatke...",
-  "Checks and more tables": "Provjere i dodatne tabele",
   "Choose a question and at least one variable.": "Izaberite pitanje i najmanje jednu varijablu.",
   "Choose a question and variables first (step 3).": "Prvo izaberite pitanje i varijable (korak 3).",
   "Choose another name: the original data file is never overwritten.": "Izaberite drugi naziv: izvorna datoteka s podacima se nikada ne prepisuje.",
@@ -149,7 +148,6 @@
   "Factor scores": "Faktorski skorovi",
   "Factor scores {names} from {k} items": "Faktorski skorovi {names} (broj stavki: {k})",
   "Factor {n}: {items}": "Faktor {n}: {items}",
-  "Fewer findings": "Manje nalaza",
   "File not found: {path}": "Datoteka nije pronađena: {path}",
   "Fine": "U redu",
   "First time here?": "Prvi put ste ovdje?",
@@ -178,7 +176,6 @@
   "How to cite Xmetrica": "Kako citirati Xmetricu",
   "How to cite...": "Kako citirati...",
   "Icons: Tabler Icons (MIT licence).": "Ikone: Tabler Icons (licenca MIT).",
-  "In plain words": "Jednostavnim riječima",
   "In this report": "U ovom izvještaju",
   "Independent-samples t-test": "t-test za nezavisne uzorke",
   "Information": "Informacija",
@@ -298,6 +295,7 @@
   "Remove pair": "Ukloni par",
   "Remove the last block": "Ukloni zadnji blok",
   "Report": "Izvještaj",
+  "Report language": "Jezik izvještaja",
   "Report written to {path}": "Izvještaj upisan u {path}",
   "Results": "Rezultati",
   "Results of the whole plan as a Word document, an Excel workbook, a web page or text": "Rezultati cijelog plana kao Word dokument, Excel radna knjiga, web stranica ili tekst",
@@ -444,7 +442,6 @@
   "Variables:": "Varijable:",
   "Wait until the analysis is finished.": "Sačekajte da se analiza završi.",
   "Warning": "Upozorenje",
-  "Warning: {what}": "Upozorenje: {what}",
   "Web page (*.html)": "Web stranica (*.html)",
   "Welch's F (does not assume equal variances) with the classic F, Levene's test, eta squared and omega squared, and Games-Howell and Tukey post hoc comparisons.": "Welchov F (ne pretpostavlja jednakost varijansi) uz klasični F, Leveneov test, eta kvadrat i omega kvadrat, te Games-Howell i Tukeyjeva naknadna poređenja.",
   "Welch's t-test (does not assume equal variances), with Student's t, Levene's test, Cohen's d and Hedges' g.": "Welchov t-test (ne pretpostavlja jednakost varijansi), uz Studentov t, Leveneov test, Cohenov d i Hedgesov g.",
@@ -482,7 +479,6 @@
   "e.g. women and men, two faculties": "npr. žene i muškarci, dva fakulteta",
   "expected counts": "očekivane frekvencije",
   "exploratory factor analysis": "eksplorativna faktorska analiza",
-  "for your paper": "za vaš rad",
   "highest": "najveća",
   "keep them as they are": "ostaju kakve jesu",
   "linear interpolation (R default)": "linearna interpolacija (kao u R-u)",
@@ -549,16 +545,16 @@
    "{n} slike",
    "{n} slika"
   ],
-  "{n} more finding|{n} more findings": [
-   "još {n} nalaz",
-   "još {n} nalaza",
-   "još {n} nalaza"
-  ],
   "{n} of {total} ticked": "označeno {n} od {total}",
   "{n} predictor.|{n} predictors.": [
    "{n} prediktor.",
    "{n} prediktora.",
    "{n} prediktora."
+  ],
+  "{n} result stays in its language because the data have changed. Run it again to change it.|{n} results stay in their language because the data have changed. Run them again to change them.": [
+   "{n} rezultat ostaje na svom jeziku jer su se podaci promijenili. Ponovo ga pokrenite da ga promijenite.",
+   "{n} rezultata ostaju na svom jeziku jer su se podaci promijenili. Ponovo ih pokrenite da ih promijenite.",
+   "{n} rezultata ostaje na svom jeziku jer su se podaci promijenili. Ponovo ih pokrenite da ih promijenite."
   ],
   "{n} sheet|{n} sheets": [
    "{n} list",

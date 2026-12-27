@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import math
 
+from .i18n import number, rt
+
 # Two independent computations in double precision agree to about 12-15 significant digits.
 # A number passes when its RELATIVE difference |x - y| / max(|x|, |y|) is within the tolerance -
 # a true relative measure, also for very small numbers such as p = 1e-40 - or, except for
@@ -65,21 +67,33 @@ compare.last_abs = 0.0
 
 def describe_check(primary_label: str, second_label: str, worst: float, diffs: list[str],
                    engine_names: list[str] | None = None) -> dict:
-    out = _describe(primary_label, second_label, worst, diffs)
-    out["engine_names"] = list(engine_names or [])
-    return out
+    out = {"status": "disagree" if diffs else "agree", "engines": [primary_label, second_label],
+           "max_relative_difference": worst, "max_absolute_difference": compare.last_abs, "differences": diffs[:50],
+           "n_differences": len(diffs), "engine_names": list(engine_names or [])}
+    return {**out, "text": text(out)}
 
 
-def _describe(primary_label, second_label, worst, diffs) -> dict:
-    if diffs:
-        text = (f"Checked with a second engine: {primary_label} and {second_label} DISAGREE on "
-                f"{len(diffs)} number(s): " + "; ".join(diffs[:3]) + (" ..." if len(diffs) > 3 else "")
-                + ". Please report this.")
-        return {"status": "disagree", "engines": [primary_label, second_label],
-                "max_relative_difference": worst, "max_absolute_difference": compare.last_abs,
-                "differences": diffs[:50], "text": text}
-    shown = ("identical" if worst == 0 and compare.last_abs == 0 else
-             f"largest relative difference {worst:.0e}, absolute {compare.last_abs:.0e}")
-    return {"status": "agree", "engines": [primary_label, second_label],
-            "max_relative_difference": worst, "max_absolute_difference": compare.last_abs, "differences": [],
-            "text": f"Checked with a second engine: {primary_label} and {second_label} give the same numbers ({shown})."}
+
+def skipped(why: str) -> dict:
+    out = {"status": "skipped", "why": why}
+    return {**out, "text": text(out)}
+
+
+def text(ver: dict) -> str:
+    """What the check found, in the language of the results."""
+    if ver["status"] == "skipped":
+        return rt("Not checked with a second engine: {why}", why=ver.get("why", "")) if "why" in ver else ver["text"]
+    first, second = ver["engines"]
+    if ver["status"] == "disagree":
+        diffs = ver["differences"]
+        n = ver.get("n_differences", len(diffs))
+        return rt("Checked with a second engine: {first} and {second} DISAGREE on {n} number(s): {differences}. "
+                  "Please report this.", first=first, second=second, n=n,
+                  differences="; ".join(diffs[:3]) + (" ..." if n > 3 else ""))
+    worst, most = ver["max_relative_difference"], ver["max_absolute_difference"]
+    if worst == 0 and most == 0:
+        return rt("Checked with a second engine: {first} and {second} give the same numbers (identical).",
+                  first=first, second=second)
+    return rt("Checked with a second engine: {first} and {second} give the same numbers (largest relative difference "
+              "{relative}, absolute {absolute}).", first=first, second=second, relative=number(f"{worst:.0e}"),
+              absolute=number(f"{most:.0e}"))

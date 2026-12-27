@@ -24,8 +24,8 @@ def set_rscript(path: str | None) -> None:
     ENGINES["r"] = REngine(path or None)
 
 
-def choose_engine(analysis_id: str, preferred: str) -> tuple[Engine, str | None]:
-    """The preferred engine if it can run the analysis, otherwise another one plus a note why."""
+def choose_engine(analysis_id: str, preferred: str) -> tuple[Engine, dict | None]:
+    """The preferred engine if it can run the analysis, otherwise another one plus {"engine", "why"}."""
     eng = get_engine(preferred)
     ok, msg = eng.available()
     if ok and eng.supports(analysis_id):
@@ -33,5 +33,5 @@ def choose_engine(analysis_id: str, preferred: str) -> tuple[Engine, str | None]
     reason = msg if not ok else f"{ENGINE_LABELS[preferred]} cannot run this analysis yet"
     for name, other in ENGINES.items():
         if name != preferred and other.supports(analysis_id) and other.available()[0]:
-            return other, f"{reason}; {ENGINE_LABELS[name]} was used instead."
+            return other, {"engine": ENGINE_LABELS[name], "why": reason}
     raise EngineError(reason)
