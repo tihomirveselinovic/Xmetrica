@@ -336,7 +336,7 @@ def test_window():
             assert "factor analysis" in w.suggest_title.text()
             w.run_spec(w.current_spec())
             t0 = time.time()
-            while not (w.session.plan and w.session.plan[-1].result) and time.time() - t0 < 60:
+            while not (w.session.plan and w.session.plan[-1].result and w.run_button.isEnabled()) and time.time() - t0 < 60:
                 app.processEvents()
             app.processEvents()
             assert not w.factor_scores_button.isHidden() and len(w.factor_menu.actions()) == 2
