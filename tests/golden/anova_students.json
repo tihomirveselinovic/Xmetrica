@@ -2,6 +2,7 @@
  "schema": "xmetrica.result/1",
  "analysis": "anova_oneway",
  "title": "One-way ANOVA",
+ "language": "en",
  "tables": [
   {
    "id": "descriptives",

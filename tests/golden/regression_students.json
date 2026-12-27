@@ -2,6 +2,7 @@
  "schema": "xmetrica.result/1",
  "analysis": "regression_linear",
  "title": "Linear regression",
+ "language": "en",
  "tables": [
   {
    "id": "summary",
@@ -241,7 +242,7 @@
    "footnotes": [
     "Model 1: Study hours per week and Age (years)",
     "Model 2: Faculty and Gender added",
-    "N = 113 (7 case(s) with missing values left out)."
+    "N = 113 (7 cases with missing values left out)."
    ]
   },
   {

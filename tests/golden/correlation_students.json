@@ -2,6 +2,7 @@
  "schema": "xmetrica.result/1",
  "analysis": "correlation",
  "title": "Correlations",
+ "language": "en",
  "tables": [
   {
    "id": "matrix_pearson",
