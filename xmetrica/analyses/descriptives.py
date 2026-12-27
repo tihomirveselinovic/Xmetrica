@@ -14,7 +14,7 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 from __future__ import annotations
 
 from ..data import Dataset
-from ..i18n import rnt, rt
+from ..i18n import rnt, rt, tr
 from ..results import new_result, table
 from .base import AnalysisDef, Check, Meta, Role
 from .words import f2, listed
@@ -51,10 +51,10 @@ class Descriptives(AnalysisDef):
     def validate(self, spec, ds):
         errors = super().validate(spec, ds)
         if self.options(spec).get("percentile_method") not in PERCENTILE_TYPES:
-            errors.append("Percentile method must be 'weighted' or 'linear'.")
+            errors.append(tr("Percentile method must be 'weighted' or 'linear'."))
         for n in spec.get("roles", {}).get("variables", []):
             if n in ds and ds.variable(n).type != "numeric":
-                errors.append(f"'{n}' is text, not numbers; it cannot be described with means.")
+                errors.append(tr("'{name}' is text, not numbers; it cannot be described with means.", name=n))
         return errors
 
     def assumptions(self, spec, ds, raw=None):

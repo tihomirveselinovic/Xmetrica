@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..data import Dataset
+from ..i18n import ntr, tr
 
 # The questions of the guided mode (step 3). Analyses register under one of them.
 QUESTIONS = {
@@ -95,22 +96,24 @@ class AnalysisDef:
     def validate(self, spec: dict, ds: Dataset) -> list[str]:
         errors = []
         if spec.get("analysis") != self.id:
-            errors.append(f"Specification is for '{spec.get('analysis')}', not '{self.id}'.")
+            errors.append(tr("Specification is for '{other}', not '{this}'.", other=spec.get("analysis"), this=self.id))
         roles = spec.get("roles", {})
         for r in self.roles:
             names = roles.get(r.name, [])
             if len(names) < r.min_count:
-                errors.append(f"{r.title}: choose at least {r.min_count} variable(s).")
+                errors.append(ntr("{role}: choose at least {n} variable.", "{role}: choose at least {n} variables.",
+                                  r.min_count, role=tr(r.title)))
             if r.max_count is not None and len(names) > r.max_count:
-                errors.append(f"{r.title}: at most {r.max_count} variable(s).")
+                errors.append(ntr("{role}: at most {n} variable.", "{role}: at most {n} variables.", r.max_count,
+                                  role=tr(r.title)))
             for n in names:
                 if n not in ds:
-                    errors.append(f"{r.title}: variable '{n}' is not in the data.")
+                    errors.append(tr("{role}: variable '{name}' is not in the data.", role=tr(r.title), name=n))
                 elif ds.variable(n).type != "numeric" and "scale" in r.measures and len(r.measures) == 1:
-                    errors.append(f"{r.title}: '{n}' is not numeric.")
+                    errors.append(tr("{role}: '{name}' is not numeric.", role=tr(r.title), name=n))
         unknown = set(roles) - {r.name for r in self.roles}
         if unknown:
-            errors.append(f"Unknown role(s): {', '.join(sorted(unknown))}.")
+            errors.append(tr("Unknown roles: {names}.", names=", ".join(sorted(unknown))))
         return errors
 
     def frame(self, spec: dict, ds: Dataset):
