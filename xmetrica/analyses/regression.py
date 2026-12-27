@@ -16,9 +16,12 @@ from __future__ import annotations
 
 import pandas as pd
 
+from ..i18n import rnt, rt
 from ..results import fmt_value, new_result, table
+from . import words
 from .base import AnalysisDef, Check, Meta, Role, SpecError
-from .ttests import _list, _plain, _r_val, _rs, _rvec, _same, _short, p_text
+from .ttests import _list, _plain, _r_val, _rs, _rvec, _same, _short
+from .words import f1, f2, f3, p_text, r2
 
 MAX_LEVELS = 30       # more categories than this are refused as a predictor
 WARN_LEVELS = 20      # more than this: a warning in step 4
@@ -116,7 +119,8 @@ class LinearRegression(AnalysisDef):
                             continue
                         lvlab = ds.value_label(name, lv) or _short(lv)
                         out.append({"col": f"x{len(out) + 1}", "var": name, "level": _plain(lv), "block": bi,
-                                    "label": f"{lab}: {lvlab} (vs {reflab})"})
+                                    "label": rt("{variable}: {category} (vs {reference})", variable=lab,
+                                                 category=lvlab, reference=reflab)})
                 else:
                     out.append({"col": f"x{len(out) + 1}", "var": name, "level": None, "block": bi, "label": lab})
         return out
@@ -173,12 +177,13 @@ class LinearRegression(AnalysisDef):
             if self.is_categorical(ds, name):
                 k = len(self.levels(spec, ds, name)[0])
                 if k > WARN_LEVELS or 2 * k > n:
-                    many.append(f"{ds.variable(name).label or name} ({k} categories, {k - 1} dummy variables)")
+                    many.append(rt("{variable} ({k} categories, {d} dummy variables)", variable=ds.variable(name).label or name,
+                                   k=k, d=k - 1))
         if not many:
             return []
-        return [Check("Many categories", "warn", _list(many) + f" - with {n} cases there are few cases per category, so "
-                      "the coefficients are imprecise and the model fits the sample too closely. Consider merging "
-                      "categories or leaving the variable out.")]
+        return [Check(rt("Many categories"), "warn", rt(
+            "{variables} - with {n} cases there are few cases per category, so the coefficients are imprecise and the model fits "
+            "the sample too closely. Consider merging categories or leaving the variable out.", variables=_list(many), n=n))]
 
     def frame(self, spec, ds):
         y = spec["roles"]["outcome"][0]
@@ -204,77 +209,85 @@ class LinearRegression(AnalysisDef):
     def _name(self, n, ds):
         return ds.variable(n).label or n
 
+    @staticmethod
+    def _f(df1, df2, f, p) -> str:
+        return words.series([rt("F({df1}, {df2}) = {f}", df1=df1, df2=df2, f=f2(f)), p_text(p)])
+
     # ---- checks (step 4)
     def assumptions(self, spec, ds, raw=None):
         if raw is None:
-            return [Check("Assumptions", "info", "Checked when the analysis is prepared.")]
+            return [Check(rt("Assumptions"), "info", words.later())]
         o = self.options(spec)
         d = raw["diagnostics"]
         n, k = raw["n"], raw["blocks"][-1]["k"]
-        checks = [Check("Independent observations", "info",
-                        "Each case should be a different person or unit (this follows from the design).")]
+        checks = [Check(rt("Independent observations"), "info",
+                        rt("Each case should be a different person or unit (this follows from the design)."))]
         if raw.get("excluded"):
-            checks.append(Check("Missing values", "info", f"{raw['excluded']} case(s) with a missing value are left "
-                                f"out; {n} cases are analysed."))
-        checks.append(Check("Sample size", "warn" if n < 10 * k else "ok",
-                            f"{n} cases for {k} predictor(s)" + (" - fewer than 10 per predictor; the estimates are "
-                                                                 "imprecise." if n < 10 * k else ".")))
+            checks.append(Check(rt("Missing values"), "info", rnt(
+                "{n} case with a missing value is left out; {rest} cases are analysed.",
+                "{n} cases with a missing value are left out; {rest} cases are analysed.", raw["excluded"], rest=n)))
+        checks.append(Check(rt("Sample size"), "warn" if n < 10 * k else "ok",
+                            rnt("{cases} cases for {n} predictor", "{cases} cases for {n} predictors", k, cases=n)
+                            + (" - " + rt("fewer than 10 per predictor; the estimates are imprecise.") if n < 10 * k
+                               else ".")))
         checks += self.many_levels_checks(spec, ds, n)
         vifs = [(c["term"], c.get("vif")) for c in raw["blocks"][-1]["coefficients"] if c.get("vif") is not None]
         if vifs:
             labels = {t["col"]: t["label"] for t in self.terms(spec, ds)}
-            high = [f"{labels.get(t, t)} (VIF = {v:.1f})" for t, v in vifs if v > 5]
+            high = [f"{labels.get(t, t)} (VIF = {f1(v)})" for t, v in vifs if v > 5]
             worst = max(v for _, v in vifs)
-            checks.append(Check("Multicollinearity", "warn" if worst > 10 else "info" if high else "ok",
-                                ("Some predictors overlap strongly: " + _list(high) + ". Their coefficients are "
-                                 "unstable; consider leaving one out." if high else
-                                 f"No problem (largest VIF = {worst:.2f}).")))
+            checks.append(Check(rt("Multicollinearity"), "warn" if worst > 10 else "info" if high else "ok",
+                                rt("Some predictors overlap strongly: {predictors}. Their coefficients are unstable; consider "
+                                   "leaving one out.", predictors=_list(high)) if high else
+                                rt("No problem (largest VIF = {vif}).", vif=f2(worst))))
         if d.get("bp_p") is not None:
             het = d["bp_p"] < 0.05
-            txt = f"Breusch-Pagan chi2({d['bp_df']}) = {d['bp_lm']:.2f}, {p_text(d['bp_p'])}. "
+            txt = words.series([f"Breusch-Pagan chi2({d['bp_df']}) = {f2(d['bp_lm'])}", p_text(d["bp_p"])]) + ". "
             if het:
-                txt += ("The spread of the residuals is not constant. " +
-                        ("HC3 robust standard errors are used for the tests." if o["robust"] else
-                         "Consider HC3 robust standard errors (option in step 3), which stay valid."))
+                txt += (rt("The spread of the residuals is not constant.") + " " +
+                        (rt("HC3 robust standard errors are used for the tests.") if o["robust"] else
+                         rt("Consider HC3 robust standard errors (option in step 3), which stay valid.")))
             else:
-                txt += "The spread of the residuals looks constant."
-            checks.append(Check("Constant variance", "warn" if het and not o["robust"] else "ok", txt))
+                txt += rt("The spread of the residuals looks constant.")
+            checks.append(Check(rt("Constant variance"), "warn" if het and not o["robust"] else "ok", txt))
         if d.get("shapiro_p") is not None:
             bad = d["shapiro_p"] < 0.05
-            txt = f"Shapiro-Wilk of the residuals W = {d['shapiro_w']:.3f}, {p_text(d['shapiro_p'])}. "
-            txt += (("The residuals are not normal" + ("; with this many cases the tests are still reliable."
-                                                       if n >= 100 else "; with a small sample the p-values may be "
-                                                       "inaccurate.")) if bad else "The residuals look normal.")
-            checks.append(Check("Normal residuals", "warn" if bad and n < 100 else "ok", txt))
+            txt = rt("Shapiro-Wilk of the residuals W = {w}, {p}.", w=f3(d["shapiro_w"]), p=p_text(d["shapiro_p"])) + " "
+            txt += (rt("The residuals look normal.") if not bad else
+                    rt("The residuals are not normal; with this many cases the tests are still reliable.") if n >= 100 else
+                    rt("The residuals are not normal; with a small sample the p-values may be inaccurate."))
+            checks.append(Check(rt("Normal residuals"), "warn" if bad and n < 100 else "ok", txt))
         if d.get("n_std_resid_large") or d.get("n_cooks_large"):
-            checks.append(Check("Unusual cases", "warn" if d.get("n_std_resid_large") else "info",
-                                f"{d['n_std_resid_large']} case(s) with a standardized residual beyond 3; "
-                                f"{d['n_cooks_large']} with Cook's distance above 4/N (largest {fmt_value(d.get('cooks_max'), 'f3')}). "
-                                "Check these cases for errors; a single case should not decide the result."))
+            checks.append(Check(rt("Unusual cases"), "warn" if d.get("n_std_resid_large") else "info", rt(
+                "Cases with a standardized residual beyond 3: {residuals}; with Cook's distance above 4/N: {cooks} (largest "
+                "{largest}). Check these cases for errors; a single case should not decide the result.",
+                residuals=d["n_std_resid_large"], cooks=d["n_cooks_large"], largest=f3(d.get("cooks_max")))))
         if d.get("n_exact"):
-            checks.append(Check("Cases fitted exactly", "warn",
-                                f"{d['n_exact']} case(s) are the only ones in their category (or combination), so the "
-                                "model fits them exactly: they have no standardized residual or Cook's distance, and the "
-                                "coefficient of that category rests on one case. Consider merging the category."))
+            checks.append(Check(rt("Cases fitted exactly"), "warn", rt(
+                "Cases that are the only ones in their category (or combination): {n}. The model fits them exactly: they have no "
+                "standardized residual or Cook's distance, and the coefficient of that category rests on one case. Consider "
+                "merging the category.", n=d["n_exact"])))
         if d.get("dw") is not None:
-            checks.append(Check("Independent residuals", "warn" if not 1.5 <= d["dw"] <= 2.5 else "info",
-                                f"Durbin-Watson = {d['dw']:.2f}. This matters only when the order of the cases "
-                                "means something (e.g. time); values near 2 indicate no autocorrelation."))
-        checks.append(Check("Linearity", "info", "Look at the plot of residuals against predicted values in the "
-                                                 "results; a curve means the relationship is not linear."))
+            checks.append(Check(rt("Independent residuals"), "warn" if not 1.5 <= d["dw"] <= 2.5 else "info",
+                                f"Durbin-Watson = {f2(d['dw'])}. "
+                                + rt("This matters only when the order of the cases means something (e.g. time); values near 2 "
+                                     "indicate no autocorrelation.")))
+        checks.append(Check(rt("Linearity"), "info", rt("Look at the plot of residuals against predicted values in the results; "
+                                                         "a curve means the relationship is not linear.")))
         return checks
 
     # ---- result
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        lvl = int(round(float(o["ci_level"]) * 100))
+        lvl = words.percent(o["ci_level"])
+        low, high = words.ci(o["ci_level"])
         terms = self.terms(spec, ds)
         labels = {t["col"]: t["label"] for t in terms}
-        labels["(Intercept)"] = "(Constant)"
+        labels["(Intercept)"] = rt("(Constant)")
         yname = self._name(spec["roles"]["outcome"][0], ds)
         blocks = self.blocks(spec)
         many = len(blocks) > 1
-        res = new_result(self.id, self.title, engine, raw)
+        res = new_result(self.id, rt(self.title), engine, raw)
         summ, anova, coef, rob = [], [], [], []
         for bi, b in enumerate(raw["blocks"], 1):
             row = {"model": str(bi), "r": b["r2"] ** 0.5, **b}
@@ -285,92 +298,107 @@ class LinearRegression(AnalysisDef):
                 coef.append({**c, **first, "term": labels.get(c["term"], c["term"])})
                 if o["robust"]:
                     rob.append({**c, **first, "term": labels.get(c["term"], c["term"])})
-        scols = [("model", "Model", "text"), ("r", "R", "f3"), ("r2", "R2", "f3"), ("adj_r2", "Adj. R2", "f3"),
-                 ("se_estimate", "SE of estimate", "f3")]
+        scols = [("model", rt("Model"), "text"), ("r", "R", "f3"), ("r2", "R2", "f3"), ("adj_r2", rt("Adj. R2"), "f3"),
+                 ("se_estimate", rt("SE of estimate"), "f3")]
         if many:
-            scols += [("r2_change", "R2 change", "f3"), ("f_change", "F change", "f2"), ("df1_change", "df1", "int"),
+            scols += [("r2_change", rt("R2 change"), "f3"), ("f_change", rt("F change"), "f2"), ("df1_change", "df1", "int"),
                       ("df2_change", "df2", "int"), ("p_change", "p", "p")]
-        notes = [f"Model {i}: " + _list([self._name(n, ds) for n in blk]) + (" added" if i > 1 else "")
+        notes = [(rt("Model {n}: {predictors} added", n=i, predictors=_list([self._name(n, ds) for n in blk])) if i > 1 else
+                  rt("Model {n}: {predictors}", n=i, predictors=_list([self._name(n, ds) for n in blk])))
                  for i, blk in enumerate(blocks, 1)] if many else []
-        notes.append(f"N = {raw['n']}" + (f" ({raw['excluded']} case(s) with missing values left out)."
-                                          if raw.get("excluded") else "."))
-        res["tables"].append(table("summary", f"Model summary: {yname}", scols, summ, notes))
-        res["tables"].append(table("anova", "Test of the model", [("model", "Model", "text"), ("f", "F", "f2"),
+        notes.append(f"N = {raw['n']}" + (
+            f" ({rnt('{n} case with missing values left out', '{n} cases with missing values left out', raw['excluded'])})."
+            if raw.get("excluded") else "."))
+        res["tables"].append(table("summary", rt("Model summary: {outcome}", outcome=yname), scols, summ, notes))
+        res["tables"].append(table("anova", rt("Test of the model"), [("model", rt("Model"), "text"), ("f", "F", "f2"),
                                                                  ("df1", "df1", "int"), ("df2", "df2", "int"),
                                                                  ("p", "p", "p")], anova))
-        ccols = [("model", "Model", "text"), ("term", "Predictor", "text"), ("b", "B", "f3"), ("se", "SE", "f3"),
-                 ("beta", "beta", "f3"), ("t", "t", "f2"), ("p", "p", "p"), ("ci_low", f"{lvl}% CI lower", "f3"),
-                 ("ci_high", f"{lvl}% CI upper", "f3"), ("vif", "VIF", "f2")]
-        res["tables"].append(table("coefficients", "Coefficients", ccols, coef,
-                                   ["beta = standardized coefficient. Dummy variables compare a category with the "
-                                    "reference category."]))
+        ccols = [("model", rt("Model"), "text"), ("term", rt("Predictor"), "text"), ("b", "B", "f3"), ("se", "SE", "f3"),
+                 ("beta", "beta", "f3"), ("t", "t", "f2"), ("p", "p", "p"), ("ci_low", low, "f3"),
+                 ("ci_high", high, "f3"), ("vif", "VIF", "f2")]
+        res["tables"].append(table("coefficients", rt("Coefficients"), ccols, coef,
+                                   [rt("beta = standardized coefficient. Dummy variables compare a category with the "
+                                       "reference category.")]))
         if o["robust"]:
             res["tables"].append(table(
-                "robust", "Coefficients with HC3 robust standard errors",
-                [("model", "Model", "text"), ("term", "Predictor", "text"), ("b", "B", "f3"), ("se_hc3", "SE (HC3)", "f3"),
-                 ("t_hc3", "t", "f2"), ("p_hc3", "p", "p"), ("ci_low_hc3", f"{lvl}% CI lower", "f3"),
-                 ("ci_high_hc3", f"{lvl}% CI upper", "f3")], rob,
-                ["HC3 standard errors stay valid when the spread of the residuals is not constant (Long & Ervin, "
-                 "2000). These p-values are used for the interpretation."]))
+                "robust", rt("Coefficients with HC3 robust standard errors"),
+                [("model", rt("Model"), "text"), ("term", rt("Predictor"), "text"), ("b", "B", "f3"), ("se_hc3", "SE (HC3)", "f3"),
+                 ("t_hc3", "t", "f2"), ("p_hc3", "p", "p"), ("ci_low_hc3", low, "f3"),
+                 ("ci_high_hc3", high, "f3")], rob,
+                [rt("HC3 standard errors stay valid when the spread of the residuals is not constant (Long & Ervin, 2000). "
+                    "These p-values are used for the interpretation.")]))
         d = raw["diagnostics"]
-        diag = [{"check": "Shapiro-Wilk test of the residuals (W)", "stat": fmt_value(d.get("shapiro_w"), "f3"),
+        diag = [{"check": rt("Shapiro-Wilk test of the residuals (W)"), "stat": f3(d.get("shapiro_w")),
                  "p": d.get("shapiro_p")},
-                {"check": "Breusch-Pagan test (Koenker), chi-square", "stat": fmt_value(d.get("bp_lm"), "f2"),
+                {"check": rt("Breusch-Pagan test (Koenker), chi-square"), "stat": f2(d.get("bp_lm")),
                  "df": d.get("bp_df"), "p": d.get("bp_p")},
-                {"check": "Durbin-Watson", "stat": fmt_value(d.get("dw"), "f2")},
-                {"check": "Largest Cook's distance", "stat": fmt_value(d.get("cooks_max"), "f3")},
-                {"check": "Cases with Cook's distance > 4/N", "stat": fmt_value(d.get("n_cooks_large"), "int")},
-                {"check": "Cases with |standardized residual| > 3", "stat": fmt_value(d.get("n_std_resid_large"), "int")},
-                {"check": "Largest leverage", "stat": fmt_value(d.get("leverage_max"), "f3")}]
-        res["tables"].append(table("diagnostics", "Diagnostics of the final model",
-                                   [("check", "Check", "text"), ("stat", "Value", "text"), ("df", "df", "int"),
+                {"check": "Durbin-Watson", "stat": f2(d.get("dw"))},
+                {"check": rt("Largest Cook's distance"), "stat": fmt_value(d.get("cooks_max"), "f3")},
+                {"check": rt("Cases with Cook's distance > 4/N"), "stat": fmt_value(d.get("n_cooks_large"), "int")},
+                {"check": rt("Cases with |standardized residual| > 3"), "stat": fmt_value(d.get("n_std_resid_large"), "int")},
+                {"check": rt("Largest leverage"), "stat": fmt_value(d.get("leverage_max"), "f3")}]
+        res["tables"].append(table("diagnostics", rt("Diagnostics of the final model"),
+                                   [("check", rt("Check"), "text"), ("stat", rt("Value"), "text"), ("df", "df", "int"),
                                     ("p", "p", "p")], diag))
         # plain words
         last = raw["blocks"][-1]
         pk, tk, lo_k, hi_k = ("p_hc3", "t_hc3", "ci_low_hc3", "ci_high_hc3") if o["robust"] else ("p", "t", "ci_low", "ci_high")
         sig_model = last["p"] < 0.05
+        say = {"percent": f1(100 * last["r2"]), "outcome": yname, "r2": r2(last["r2"]), "adjusted": r2(last["adj_r2"]),
+               "stats": self._f(last["df1"], last["df2"], last["f"], last["p"])}
         res["interpretation"].append(
-            f"The {'full ' if many else ''}model explains {100 * last['r2']:.1f}% of the variance of {yname} "
-            f"(R2 = {fmt_value(last['r2'], 'r')}, adjusted R2 = {fmt_value(last['adj_r2'], 'r')}), "
-            f"F({last['df1']}, {last['df2']}) = {last['f']:.2f}, {p_text(last['p'])}"
-            + (" - a significant prediction." if sig_model else " - not a significant prediction."))
+            (rt("The full model explains {percent}% of the variance of {outcome} (R2 = {r2}, adjusted R2 = {adjusted}), {stats}",
+                **say) if many else
+             rt("The model explains {percent}% of the variance of {outcome} (R2 = {r2}, adjusted R2 = {adjusted}), {stats}",
+                **say)) + " - "
+            + (rt("a significant prediction.") if sig_model else rt("not a significant prediction.")))
         if many:
             for bi, b in enumerate(raw["blocks"][1:], 2):
                 names = _list([self._name(n, ds) for n in blocks[bi - 1]])
                 if b.get("f_change") is None:
                     continue
+                say = {"n": bi, "predictors": names, "change": r2(b["r2_change"]),
+                       "stats": self._f(b["df1_change"], b["df2_change"], b["f_change"], b["p_change"])}
                 res["interpretation"].append(
-                    f"Block {bi} ({names}) {'adds significantly' if b['p_change'] < 0.05 else 'does not add significantly'} "
-                    f"to the earlier block(s): R2 change = {fmt_value(b['r2_change'], 'r')}, "
-                    f"F({b['df1_change']}, {b['df2_change']}) = {b['f_change']:.2f}, {p_text(b['p_change'])}.")
+                    rt("Block {n} ({predictors}) adds significantly to the earlier block(s): R2 change = {change}, {stats}.",
+                       **say) if b["p_change"] < 0.05 else
+                    rt("Block {n} ({predictors}) does not add significantly to the earlier block(s): R2 change = {change}, "
+                       "{stats}.", **say))
         sig, ns = [], []
         for c in last["coefficients"][1:]:
             lab = labels.get(c["term"], c["term"])
-            ci = f"{lvl}% CI [{c[lo_k]:.2f}, {c[hi_k]:.2f}]"
+            ci = rt("{level}% CI [{low}, {high}]", level=lvl, low=f2(c[lo_k]), high=f2(c[hi_k]))
             if c[pk] < 0.05:
                 t = next(t for t in terms if t["col"] == c["term"])
                 if t["level"] is None:
-                    sig.append(f"{lab}: one unit more goes with a {abs(c['b']):.2f} {'higher' if c['b'] > 0 else 'lower'} "
-                               f"outcome (B = {c['b']:.2f}, {ci}, beta = {fmt_value(c['beta'], 'r')}, {p_text(c[pk])})")
+                    say = {"predictor": lab, "b": f2(abs(c["b"])), "stats": words.series(
+                        [f"B = {f2(c['b'])}", ci, f"beta = {r2(c['beta'])}", p_text(c[pk])])}
+                    sig.append(rt("{predictor}: one unit more goes with a {b} higher outcome ({stats})", **say) if c["b"] > 0
+                               else rt("{predictor}: one unit more goes with a {b} lower outcome ({stats})", **say))
                 else:
-                    sig.append(f"{lab}: {abs(c['b']):.2f} {'higher' if c['b'] > 0 else 'lower'} "
-                               f"(B = {c['b']:.2f}, {ci}, {p_text(c[pk])})")
+                    say = {"predictor": lab, "b": f2(abs(c["b"])),
+                           "stats": words.series([f"B = {f2(c['b'])}", ci, p_text(c[pk])])}
+                    sig.append(rt("{predictor}: {b} higher ({stats})", **say) if c["b"] > 0 else
+                               rt("{predictor}: {b} lower ({stats})", **say))
             else:
                 ns.append(lab)
         if sig:
-            res["interpretation"].append("Holding the other predictors constant - " + "; ".join(sig) + ".")
+            res["interpretation"].append(rt("Holding the other predictors constant") + " - " + "; ".join(sig) + ".")
         if ns:
-            res["interpretation"].append(f"Not significant: {_list(ns)}.")
+            res["interpretation"].append(rt("Not significant: {predictors}.", predictors=_list(ns)))
         if o["robust"]:
-            res["interpretation"].append("The tests of the coefficients use HC3 robust standard errors.")
+            res["interpretation"].append(rt("The tests of the coefficients use HC3 robust standard errors."))
         preds = [self._name(n, ds) for n in spec["roles"]["predictors"]]
-        res["methods"] = (f"{yname} was predicted from {_list(preds)} with ordinary least squares regression"
-                          + (f", entering the predictors in {len(blocks)} blocks (hierarchical regression)" if many else "")
-                          + ". Categorical predictors were dummy coded. "
-                          + ("Tests of the coefficients used HC3 heteroscedasticity-consistent standard errors. "
+        res["methods"] = ((rt("{outcome} was predicted from {predictors} with ordinary least squares regression, entering the "
+                              "predictors in {n} blocks (hierarchical regression).", outcome=yname, predictors=_list(preds),
+                              n=len(blocks)) if many else
+                           rt("{outcome} was predicted from {predictors} with ordinary least squares regression.",
+                              outcome=yname, predictors=_list(preds)))
+                          + " " + rt("Categorical predictors were dummy coded.") + " "
+                          + (rt("Tests of the coefficients used HC3 heteroscedasticity-consistent standard errors.") + " "
                              if o["robust"] else "")
-                          + "Assumptions were checked with the Shapiro-Wilk test of the residuals, the Breusch-Pagan "
-                            "test, variance inflation factors and Cook's distance.")
+                          + rt("Assumptions were checked with the Shapiro-Wilk test of the residuals, the Breusch-Pagan "
+                               "test, variance inflation factors and Cook's distance."))
         return res
 
     # ---- scripts

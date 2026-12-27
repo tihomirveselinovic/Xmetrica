@@ -16,10 +16,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..results import fmt_value, new_result, table
+from ..i18n import rnt, rt
+from ..results import new_result, table
+from . import words
 from .base import Check, Meta, Role, SpecError
 from .regression import MAX_LEVELS, LinearRegression
-from .ttests import _list, _r_val, _rs, _rvec, _same, _short, p_text
+from .ttests import _list, _r_val, _rs, _rvec, _same, _short
+from .words import f1, f2, p_text, r2
 
 
 class LogisticRegression(LinearRegression):
@@ -172,62 +175,69 @@ class LogisticRegression(LinearRegression):
     # ---- checks
     def assumptions(self, spec, ds, raw=None):
         if raw is None:
-            return [Check("Assumptions", "info", "Checked when the analysis is prepared.")]
+            return [Check(rt("Assumptions"), "info", words.later())]
         ev, other = self._labels(spec, ds)
         n, events = raw["n"], raw["events"]
         k = raw["blocks"][-1]["k"]
         smaller = min(events, n - events)
-        checks = [Check("Independent observations", "info",
-                        "Each case should be a different person or unit (this follows from the design).")]
+        checks = [Check(rt("Independent observations"), "info",
+                        rt("Each case should be a different person or unit (this follows from the design)."))]
         if raw.get("excluded"):
-            checks.append(Check("Missing values", "info", f"{raw['excluded']} case(s) with a missing value are left "
-                                f"out; {n} cases are analysed."))
-        checks.append(Check("Events per predictor", "warn" if smaller < 10 * k else "ok",
-                            f"{events} cases with '{ev}' and {n - events} with '{other}' for {k} predictor column(s)"
-                            + (": fewer than 10 cases of the smaller category per predictor; the estimates may be "
-                               "biased and unstable." if smaller < 10 * k else ".")))
+            checks.append(Check(rt("Missing values"), "info", rnt(
+                "{n} case with a missing value is left out; {rest} cases are analysed.",
+                "{n} cases with a missing value are left out; {rest} cases are analysed.", raw["excluded"], rest=n)))
+        checks.append(Check(rt("Events per predictor"), "warn" if smaller < 10 * k else "ok",
+                            rnt("{events} cases with '{event}' and {rest} with '{other}' for {n} predictor column",
+                                "{events} cases with '{event}' and {rest} with '{other}' for {n} predictor columns", k,
+                                events=events, event=ev, rest=n - events, other=other)
+                            + (": " + rt("fewer than 10 cases of the smaller category per predictor; the estimates may be "
+                                         "biased and unstable.") if smaller < 10 * k else ".")))
         checks += self.many_levels_checks(spec, ds, n)
         if raw["blocks"][-1]["separation"]:
             culprits = self.separating(spec, ds)
-            checks.append(Check("Separation", "warn",
-                                "The outcome is perfectly (or almost perfectly) predicted"
-                                + (f" by {_list(culprits)}" if culprits else " by a combination of predictors")
-                                + ". The coefficients would be infinite, so they are not reported. Leave the "
-                                  "predictor out, merge rare categories, or collect more data."))
+            checks.append(Check(rt("Separation"), "warn", (
+                rt("The outcome is perfectly (or almost perfectly) predicted by {predictors}.", predictors=_list(culprits))
+                if culprits else
+                rt("The outcome is perfectly (or almost perfectly) predicted by a combination of predictors.")) + " "
+                + rt("The coefficients would be infinite, so they are not reported. Leave the predictor out, merge rare "
+                     "categories, or collect more data.")))
         else:
-            checks.append(Check("Separation", "ok", "No complete or quasi-complete separation."))
+            checks.append(Check(rt("Separation"), "ok", rt("No complete or quasi-complete separation.")))
             hl = raw.get("hosmer_lemeshow") or {}
             if hl.get("p") is not None:
                 bad = hl["p"] < 0.05
-                checks.append(Check("Goodness of fit", "warn" if bad else "ok",
-                                    f"Hosmer-Lemeshow chi2({hl['df']}) = {hl['chi2']:.2f}, {p_text(hl['p'])}. "
-                                    + ("The predicted probabilities do not fit the observed outcomes well."
-                                       if bad else "No evidence of poor fit.")))
-        checks.append(Check("Linearity of the log odds", "info",
-                            "Numeric predictors are assumed to change the log odds linearly (not checked)."))
+                checks.append(Check(rt("Goodness of fit"), "warn" if bad else "ok",
+                                    words.series([f"Hosmer-Lemeshow chi2({hl['df']}) = {f2(hl['chi2'])}", p_text(hl["p"])])
+                                    + ". " + (rt("The predicted probabilities do not fit the observed outcomes well.")
+                                              if bad else rt("No evidence of poor fit."))))
+        checks.append(Check(rt("Linearity of the log odds"), "info",
+                            rt("Numeric predictors are assumed to change the log odds linearly (not checked).")))
         return checks
 
     # ---- result
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        lvl = int(round(float(o["ci_level"]) * 100))
+        lvl = words.percent(o["ci_level"])
+        low, high = words.ci(o["ci_level"])
         terms = self.terms(spec, ds)
         labels = {t["col"]: t["label"] for t in terms}
-        labels["(Intercept)"] = "(Constant)"
+        labels["(Intercept)"] = rt("(Constant)")
         yname = self._name(spec["roles"]["outcome"][0], ds)
         ev, other = self._labels(spec, ds)
         blocks = self.blocks(spec)
         many = len(blocks) > 1
-        res = new_result(self.id, self.title, engine, raw)
+        res = new_result(self.id, rt(self.title), engine, raw)
         if raw["blocks"][-1]["separation"]:
             culprits = self.separating(spec, ds)
             bi = len(raw["blocks"])
             res["warnings"].append(
-                f"Complete or quasi-complete separation{' in model ' + str(bi) if many else ''}: '{ev}' is perfectly "
-                "(or almost perfectly) predicted" + (f" by {_list(culprits)}" if culprits else
-                                                    " by a combination of predictors")
-                + ". The coefficients would be infinite and their tests meaningless, so they are not reported. "
-                  "Leave that predictor out, merge rare categories, or collect more data.")
+                (rt("Complete or quasi-complete separation in model {n}:", n=bi) if many else
+                 rt("Complete or quasi-complete separation:")) + " "
+                + (rt("'{event}' is perfectly (or almost perfectly) predicted by {predictors}.", event=ev,
+                      predictors=_list(culprits)) if culprits else
+                   rt("'{event}' is perfectly (or almost perfectly) predicted by a combination of predictors.", event=ev)) + " "
+                + rt("The coefficients would be infinite and their tests meaningless, so they are not reported. Leave that "
+                     "predictor out, merge rare categories, or collect more data."))
         summ, coef = [], []
         for bi, b in enumerate(raw["blocks"], 1):
             if b["separation"]:
@@ -235,33 +245,36 @@ class LogisticRegression(LinearRegression):
             summ.append({"model": str(bi), **b})
             for j, c in enumerate(b["coefficients"]):
                 coef.append({**c, "model": str(bi) if j == 0 else "", "term": labels.get(c["term"], c["term"])})
-        scols = [("model", "Model", "text"), ("deviance", "-2LL", "f2"), ("chi2", "Model chi2", "f2"),
+        scols = [("model", rt("Model"), "text"), ("deviance", "-2LL", "f2"), ("chi2", rt("Model chi2"), "f2"),
                  ("df", "df", "int"), ("p", "p", "p")]
         if many:
-            scols += [("chi2_change", "Block chi2", "f2"), ("df_change", "df", "int"), ("p_change", "p", "p")]
+            scols += [("chi2_change", rt("Block chi2"), "f2"), ("df_change", "df", "int"), ("p_change", "p", "p")]
         scols += [("cox_snell_r2", "Cox & Snell R2", "f3"), ("nagelkerke_r2", "Nagelkerke R2", "f3"),
                   ("mcfadden_r2", "McFadden R2", "f3")]
-        notes = [f"Outcome: {yname}; event = '{ev}' (coded 1), compared with '{other}'. N = {raw['n']}, "
-                 f"{raw['events']} events" + (f"; {raw['excluded']} case(s) with missing values left out."
-                                              if raw.get("excluded") else ".")]
+        notes = [rt("Outcome: {outcome}; event = '{event}' (coded 1), compared with '{other}'. N = {n}, {events} events",
+                    outcome=yname, event=ev, other=other, n=raw["n"], events=raw["events"])
+                 + ("; " + rnt("{n} case with missing values left out", "{n} cases with missing values left out",
+                               raw["excluded"]) + "." if raw.get("excluded") else ".")]
         if many:
-            notes += [f"Model {i}: " + _list([self._name(n, ds) for n in blk]) + (" added" if i > 1 else "")
+            notes += [(rt("Model {n}: {predictors} added", n=i, predictors=_list([self._name(n, ds) for n in blk])) if i > 1 else
+                  rt("Model {n}: {predictors}", n=i, predictors=_list([self._name(n, ds) for n in blk])))
                       for i, blk in enumerate(blocks, 1)]
-        notes.append(f"Null model: -2LL = {raw['null_deviance']:.2f}. Chi-square tests are likelihood-ratio tests.")
-        res["tables"].append(table("summary", f"Model summary: {yname}", scols, summ, notes))
+        notes.append(rt("Null model: -2LL = {value}. Chi-square tests are likelihood-ratio tests.",
+                        value=f2(raw["null_deviance"])))
+        res["tables"].append(table("summary", rt("Model summary: {outcome}", outcome=yname), scols, summ, notes))
         res["tables"].append(table(
-            "coefficients", "Coefficients",
-            [("model", "Model", "text"), ("term", "Predictor", "text"), ("b", "B", "f3"), ("se", "SE", "f3"),
-             ("z", "Wald z", "f2"), ("p", "p", "p"), ("or", "OR", "f2"), ("or_ci_low", f"{lvl}% CI lower", "f2"),
-             ("or_ci_high", f"{lvl}% CI upper", "f2")], coef,
-            [f"OR = odds ratio of '{ev}'. Wald confidence intervals. Dummy variables compare a category with the "
-             "reference category."]))
+            "coefficients", rt("Coefficients"),
+            [("model", rt("Model"), "text"), ("term", rt("Predictor"), "text"), ("b", "B", "f3"), ("se", "SE", "f3"),
+             ("z", "Wald z", "f2"), ("p", "p", "p"), ("or", "OR", "f2"), ("or_ci_low", low, "f2"),
+             ("or_ci_high", high, "f2")], coef,
+            [rt("OR = odds ratio of '{event}'. Wald confidence intervals. Dummy variables compare a category with the "
+                "reference category.", event=ev)]))
         hl = raw.get("hosmer_lemeshow")
         if hl:
-            res["tables"].append(table("hosmer_lemeshow", "Hosmer-Lemeshow test",
+            res["tables"].append(table("hosmer_lemeshow", rt("Hosmer-Lemeshow test"),
                                        [("chi2", "chi2", "f2"), ("df", "df", "int"), ("p", "p", "p"),
-                                        ("groups", "Groups", "int")], [hl],
-                                       ["Groups cut at the deciles of the predicted probabilities."]))
+                                        ("groups", rt("Groups"), "int")], [hl],
+                                       [rt("Groups cut at the deciles of the predicted probabilities.")]))
         cl = raw.get("classification")
         if cl:
             n0 = cl["obs0_pred0"] + cl["obs0_pred1"]
@@ -270,55 +283,70 @@ class LogisticRegression(LinearRegression):
                      "pct": 100 * cl["obs0_pred0"] / n0 if n0 else None},
                     {"obs": ev, "p0": cl["obs1_pred0"], "p1": cl["obs1_pred1"],
                      "pct": 100 * cl["obs1_pred1"] / n1 if n1 else None},
-                    {"obs": "Overall", "pct": 100 * (cl["obs0_pred0"] + cl["obs1_pred1"]) / (n0 + n1)}]
-            res["tables"].append(table("classification", "Classification table",
-                                       [("obs", "Observed", "text"), ("p0", f"Predicted {other}", "int"),
-                                        ("p1", f"Predicted {ev}", "int"), ("pct", "% correct", "f1")], rows,
-                                       [f"Predicted '{ev}' when its probability is at least {cl['cutoff']:g}. "
-                                        f"Always predicting the larger category would give "
-                                        f"{100 * max(n0, n1) / (n0 + n1):.1f}% correct."]))
+                    {"obs": rt("Overall"), "pct": 100 * (cl["obs0_pred0"] + cl["obs1_pred1"]) / (n0 + n1)}]
+            res["tables"].append(table("classification", rt("Classification table"),
+                                       [("obs", rt("Observed"), "text"), ("p0", rt("Predicted {category}", category=other), "int"),
+                                        ("p1", rt("Predicted {category}", category=ev), "int"), ("pct", rt("% correct"), "f1")], rows,
+                                       [rt("Predicted '{event}' when its probability is at least {cutoff}. Always predicting the "
+                                           "larger category would give {percent}% correct.", event=ev,
+                                           cutoff=words.plain(cl["cutoff"]), percent=f1(100 * max(n0, n1) / (n0 + n1)))]))
         # plain words
         good = [b for b in raw["blocks"] if not b["separation"]]
         if good:
             last = good[-1]
+            say = {"outcome": yname, "event": ev, "other": other, "stats": words.series(
+                [f"chi2({last['df']}) = {f2(last['chi2'])}", p_text(last["p"]), f"Nagelkerke R2 = {r2(last['nagelkerke_r2'])}"])}
             res["interpretation"].append(
-                f"The {'full ' if many else ''}model predicts {yname} ('{ev}' vs '{other}') "
-                f"{'significantly better' if last['p'] < 0.05 else 'not significantly better'} than chance: "
-                f"chi2({last['df']}) = {last['chi2']:.2f}, {p_text(last['p'])}, Nagelkerke R2 = "
-                f"{fmt_value(last['nagelkerke_r2'], 'r')}.")
+                rt("The model predicts {outcome} ('{event}' vs '{other}') significantly better than chance: {stats}.", **say)
+                if last["p"] < 0.05 else
+                rt("The model predicts {outcome} ('{event}' vs '{other}') not significantly better than chance: {stats}.",
+                   **say))
             if many:
                 for bi, b in enumerate(good[1:], 2):
                     names = _list([self._name(n, ds) for n in blocks[bi - 1]])
+                    say = {"n": bi, "predictors": names, "stats": words.series(
+                        [f"chi2({b['df_change']}) = {f2(b['chi2_change'])}", p_text(b["p_change"])])}
                     res["interpretation"].append(
-                        f"Block {bi} ({names}) {'adds significantly' if b['p_change'] < 0.05 else 'does not add significantly'}: "
-                        f"chi2({b['df_change']}) = {b['chi2_change']:.2f}, {p_text(b['p_change'])}.")
+                        rt("Block {n} ({predictors}) adds significantly: {stats}.", **say) if b["p_change"] < 0.05 else
+                        rt("Block {n} ({predictors}) does not add significantly: {stats}.", **say))
             sig, ns = [], []
             for c in last["coefficients"][1:]:
                 lab = labels.get(c["term"], c["term"])
                 if c["p"] < 0.05:
                     t = next(t for t in terms if t["col"] == c["term"])
-                    unit = "each unit more" if t["level"] is None else "this category"
-                    change = (f"{c['or']:.2f} times the odds" if c["or"] >= 1 else
-                              f"{100 * (1 - c['or']):.0f}% lower odds")
-                    sig.append(f"{lab}: {unit} goes with {change} of '{ev}' (OR = {c['or']:.2f}, {lvl}% CI "
-                               f"[{c['or_ci_low']:.2f}, {c['or_ci_high']:.2f}], {p_text(c['p'])})")
+                    say = {"predictor": lab, "event": ev, "times": f2(c["or"]), "percent": f"{100 * (1 - c['or']):.0f}",
+                           "stats": words.series([f"OR = {f2(c['or'])}", rt("{level}% CI [{low}, {high}]", level=lvl,
+                                                                         low=f2(c["or_ci_low"]), high=f2(c["or_ci_high"])),
+                                                  p_text(c["p"])])}
+                    if t["level"] is None:
+                        sig.append(rt("{predictor}: each unit more goes with {times} times the odds of '{event}' ({stats})",
+                                      **say) if c["or"] >= 1 else
+                                   rt("{predictor}: each unit more goes with {percent}% lower odds of '{event}' ({stats})",
+                                      **say))
+                    else:
+                        sig.append(rt("{predictor}: this category goes with {times} times the odds of '{event}' ({stats})",
+                                      **say) if c["or"] >= 1 else
+                                   rt("{predictor}: this category goes with {percent}% lower odds of '{event}' ({stats})",
+                                      **say))
                 else:
                     ns.append(lab)
             if sig:
-                res["interpretation"].append("Holding the other predictors constant - " + "; ".join(sig) + ".")
+                res["interpretation"].append(rt("Holding the other predictors constant") + " - " + "; ".join(sig) + ".")
             if ns:
-                res["interpretation"].append(f"Not significant: {_list(ns)}.")
+                res["interpretation"].append(rt("Not significant: {predictors}.", predictors=_list(ns)))
             if cl:
                 tot = sum(cl[k] for k in ("obs0_pred0", "obs0_pred1", "obs1_pred0", "obs1_pred1"))
-                res["interpretation"].append(f"{100 * (cl['obs0_pred0'] + cl['obs1_pred1']) / tot:.1f}% of the cases "
-                                             "are classified correctly.")
+                res["interpretation"].append(rt("{percent}% of the cases are classified correctly.",
+                                                percent=f1(100 * (cl["obs0_pred0"] + cl["obs1_pred1"]) / tot)))
         preds = [self._name(n, ds) for n in spec["roles"]["predictors"]]
-        res["methods"] = (f"{yname} ('{ev}' vs '{other}') was predicted from {_list(preds)} with binary logistic "
-                          "regression (maximum likelihood)"
-                          + (f", entering the predictors in {len(blocks)} blocks" if many else "")
-                          + ". Categorical predictors were dummy coded. Odds ratios are reported with Wald "
-                            f"{lvl}% confidence intervals; model fit was assessed with likelihood-ratio tests, "
-                            "Nagelkerke's R2 and the Hosmer-Lemeshow test.")
+        say = {"outcome": yname, "event": ev, "other": other, "predictors": _list(preds)}
+        res["methods"] = (
+            rt("{outcome} ('{event}' vs '{other}') was predicted from {predictors} with binary logistic regression (maximum "
+               "likelihood), entering the predictors in {n} blocks.", n=len(blocks), **say) if many else
+            rt("{outcome} ('{event}' vs '{other}') was predicted from {predictors} with binary logistic regression (maximum "
+               "likelihood).", **say)) + " " + rt(
+            "Categorical predictors were dummy coded. Odds ratios are reported with Wald {level}% confidence intervals; model "
+            "fit was assessed with likelihood-ratio tests, Nagelkerke's R2 and the Hosmer-Lemeshow test.", level=lvl)
         return res
 
     # ---- scripts
