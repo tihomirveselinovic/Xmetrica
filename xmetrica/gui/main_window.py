@@ -913,7 +913,7 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         ok, msg = engines.get_engine(name).available()
         text = tr("Engine: {engine}", engine=engines.ENGINE_LABELS[name])
         if not ok:
-            text += " - " + tr("not found. {reason}", reason=msg)
+            text += " - " + tr("not found. {reason}", reason=engines.explain(msg))
         if self.session.verify:
             text += "\n" + tr("Every result is checked with both engines.")
         if hasattr(self, "verify_action"):
