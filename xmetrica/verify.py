@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 
+from .engines.messages import explain
 from .i18n import number, rt
 
 # Two independent computations in double precision agree to about 12-15 significant digits.
@@ -82,7 +83,7 @@ def skipped(why: str) -> dict:
 def text(ver: dict) -> str:
     """What the check found, in the language of the results."""
     if ver["status"] == "skipped":
-        return rt("Not checked with a second engine: {why}", why=ver.get("why", "")) if "why" in ver else ver["text"]
+        return rt("Not checked with a second engine: {why}", why=explain(ver.get("why", ""), rt)) if "why" in ver else ver["text"]
     first, second = ver["engines"]
     if ver["status"] == "disagree":
         diffs = ver["differences"]
