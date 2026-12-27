@@ -14,8 +14,10 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 from __future__ import annotations
 
 from ..data import Dataset
+from ..i18n import rnt, rt
 from ..results import new_result, table
 from .base import AnalysisDef, Check, Meta, Role
+from .words import f2, listed
 
 STAT_KEYS = ("n", "missing", "mean", "se_mean", "median", "sd", "variance", "min", "max", "range",
              "sum", "p25", "p75", "skewness", "se_skewness", "kurtosis", "se_kurtosis")
@@ -56,46 +58,47 @@ class Descriptives(AnalysisDef):
         return errors
 
     def assumptions(self, spec, ds, raw=None):
-        checks = [Check("No assumptions", "ok",
-                        "Descriptive statistics only summarise the data; there is nothing to test.")]
+        checks = [Check(rt("No assumptions"), "ok",
+                        rt("Descriptive statistics only summarise the data; there is nothing to test."))]
         for n in spec.get("roles", {}).get("variables", []):
             if n in ds and ds.variable(n).measure == "nominal":
-                checks.append(Check(f"{n} is nominal", "warn",
-                                    "A mean of category codes usually has no meaning. "
-                                    "Use frequencies for nominal variables."))
+                checks.append(Check(rt("{variable} is nominal", variable=n), "warn",
+                                    rt("A mean of category codes usually has no meaning. Use frequencies for nominal "
+                                       "variables.")))
         return checks
 
     # ------------------------------------------------------------------ result
     def build_result(self, raw, spec, ds, engine):
         opts = self.options(spec)
-        res = new_result(self.id, self.title, engine, raw)
+        res = new_result(self.id, rt(self.title), engine, raw)
         rows = []
         for item in raw["variables"]:
             v = ds.variable(item["name"]) if item["name"] in ds else None
             rows.append({"variable": v.display_name() if v else item["name"], **{k: item.get(k) for k in STAT_KEYS}})
         res["tables"].append(table(
-            "descriptives", "Descriptive statistics",
-            [("variable", "Variable", "text"), ("n", "N", "int"), ("missing", "Missing", "int"),
+            "descriptives", rt("Descriptive statistics"),
+            [("variable", rt("Variable"), "text"), ("n", "N", "int"), ("missing", rt("Missing"), "int"),
              ("mean", "M", "f2"), ("sd", "SD", "f2"), ("median", "Mdn", "f2"),
              ("min", "Min", "f2"), ("max", "Max", "f2")],
             rows))
-        pct = ("weighted average at (n + 1)p" if opts["percentile_method"] == "weighted"
-               else "linear interpolation at 1 + (n - 1)p")
+        pct = (rt("weighted average at (n + 1)p") if opts["percentile_method"] == "weighted"
+               else rt("linear interpolation at 1 + (n - 1)p"))
         res["tables"].append(table(
-            "details", "Spread and shape",
-            [("variable", "Variable", "text"), ("se_mean", "SE of M", "f3"), ("variance", "Variance", "f3"),
-             ("range", "Range", "f2"), ("p25", "P25", "f2"), ("p75", "P75", "f2"),
-             ("skewness", "Skewness", "f3"), ("se_skewness", "SE", "f3"),
-             ("kurtosis", "Kurtosis", "f3"), ("se_kurtosis", "SE", "f3")],
+            "details", rt("Spread and shape"),
+            [("variable", rt("Variable"), "text"), ("se_mean", rt("SE of M"), "f3"), ("variance", rt("Variance"), "f3"),
+             ("range", rt("Range"), "f2"), ("p25", "P25", "f2"), ("p75", "P75", "f2"),
+             ("skewness", rt("Skewness"), "f3"), ("se_skewness", "SE", "f3"),
+             ("kurtosis", rt("Kurtosis"), "f3"), ("se_kurtosis", "SE", "f3")],
             rows,
-            [f"Percentiles: {pct}. Kurtosis is excess kurtosis (0 for a normal distribution). "
-             "Missing values are left out separately for each variable."]))
+            [rt("Percentiles: {method}. Kurtosis is excess kurtosis (0 for a normal distribution). Missing values are left "
+                "out separately for each variable.", method=pct)]))
         res["interpretation"] = [self._plain(item, ds) for item in raw["variables"] if item.get("n")]
         for item in raw["variables"]:
             if not item.get("n"):
-                res["warnings"].append(f"{item['name']}: no valid values.")
+                res["warnings"].append(rt("{variable}: no valid values.", variable=item["name"]))
             elif item["n"] < 3:
-                res["warnings"].append(f"{item['name']}: fewer than 3 values; skewness is not defined.")
+                res["warnings"].append(rt("{variable}: fewer than 3 values; skewness is not defined.",
+                                          variable=item["name"]))
         res["methods"] = self._methods(raw, ds)
         return res
 
@@ -106,30 +109,33 @@ class Descriptives(AnalysisDef):
     def _plain(self, item, ds):
         name = self._label(item["name"], ds)
         if item.get("sd") is None:   # one valid value: no spread, no shape
-            text = f"{name}: only one valid value ({item['mean']:.2f}); spread and shape are not defined"
+            text = rt("{variable}: only one valid value ({value}); spread and shape are not defined", variable=name,
+                      value=f2(item["mean"]))
             if item.get("missing"):
-                text += f" ({item['missing']} missing)"
+                text += f" ({rt('{n} missing', n=item['missing'])})"
             return text + "."
-        text = (f"{name}: on average {item['mean']:.2f} (SD = {item['sd']:.2f}), "
-                f"from {item['min']:.2f} to {item['max']:.2f}, based on {item['n']} cases")
+        text = rnt("{variable}: on average {mean} (SD = {sd}), from {low} to {high}, based on {n} case",
+                   "{variable}: on average {mean} (SD = {sd}), from {low} to {high}, based on {n} cases", item["n"],
+                   variable=name, mean=f2(item["mean"]), sd=f2(item["sd"]), low=f2(item["min"]), high=f2(item["max"]))
         if item.get("missing"):
-            text += f" ({item['missing']} missing)"
+            text += f" ({rt('{n} missing', n=item['missing'])})"
         sk = item.get("skewness")
         if sk is not None and item.get("se_skewness"):
             z = sk / item["se_skewness"]
             if abs(sk) >= 1:
-                text += f"; the distribution is clearly {'right' if sk > 0 else 'left'}-skewed (skewness = {sk:.2f})"
+                text += "; " + (rt("the distribution is clearly right-skewed (skewness = {value})", value=f2(sk)) if sk > 0
+                                else rt("the distribution is clearly left-skewed (skewness = {value})", value=f2(sk)))
             elif abs(z) > 1.96:
-                text += f"; slightly {'right' if sk > 0 else 'left'}-skewed (skewness = {sk:.2f})"
+                text += "; " + (rt("slightly right-skewed (skewness = {value})", value=f2(sk)) if sk > 0
+                                else rt("slightly left-skewed (skewness = {value})", value=f2(sk)))
             else:
-                text += "; roughly symmetric"
+                text += "; " + rt("roughly symmetric")
         return text + "."
 
     def _methods(self, raw, ds):
         names = [self._label(i["name"], ds) for i in raw["variables"]]
-        listed = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
-        return (f"Means, standard deviations, medians, ranges, skewness and kurtosis were computed for "
-                f"{listed}. Missing values were excluded variable by variable.")
+        return rt("Means, standard deviations, medians, ranges, skewness and kurtosis were computed for {variables}. "
+                  "Missing values were excluded variable by variable.", variables=listed(names))
 
     # ------------------------------------------------------------------ scripts
     def script_body(self, language, spec):

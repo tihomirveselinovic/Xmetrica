@@ -59,3 +59,10 @@ def test_charts_for_every_analysis():
     assert html.count("data:image/svg+xml;base64,") >= 10
     assert "data:image/svg" not in s.report_html(with_charts=False)
     assert charts.charts_for(reg.result, reg.spec, None) == []
+
+
+def test_labels_of_an_axis_are_not_rounded():
+    from xmetrica.charts import _fmt_tick, nice_ticks
+    for lo, hi in ((58.2, 69.4), (0, 11), (0.01, 0.12), (3, 480), (-0.3, 0.9), (1000, 9000)):
+        ticks = nice_ticks(lo, hi)
+        assert all(abs(float(_fmt_tick(t, ticks)) - t) < 1e-9 for t in ticks), ticks

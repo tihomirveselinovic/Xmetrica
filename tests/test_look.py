@@ -449,12 +449,12 @@ def test_language_look_and_keyboard():
     from xmetrica.gui.main_window import MainWindow
     app = make_app()
     w = MainWindow()
-    keys = (preferences.LANGUAGE, preferences.THEME, "recent")
+    keys = (preferences.LANGUAGE, preferences.THEME, preferences.REPORT, "recent")
     old = {k: w.settings.value(k) for k in keys}
     try:
         w.settings.remove(preferences.LANGUAGE)
         w.settings.setValue(preferences.THEME, "nonsense")
-        assert preferences.saved() == ("en", "light")
+        assert preferences.saved() == ("en", "light", "en")
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "many.csv")
             pd.DataFrame({f"q{i}": [(r * (i + 2)) % 5 + 1 for r in range(20)] for i in range(12)}).to_csv(path, index=False)
@@ -470,7 +470,7 @@ def test_language_look_and_keyboard():
             assert w.session is session and w.shown_item is item and w.stack.currentIndex() == 4 and w.modified
             assert w.steps.item(0).text() == "1  Podaci" and "Deskriptivna" in w.plan_list.item(0).text()
             assert [a.text() for a in w.menuBar().actions()][0] == "&Datoteka"
-            assert "Jednostavnim" in w.result_view.toPlainText()
+            assert "In plain words" in w.result_view.toPlainText()           # results have their own language
             box = QMessageBox(QMessageBox.Question, "x", "x", QMessageBox.Yes | QMessageBox.No)
             assert {b.text().replace("&", "") for b in box.buttons()} == {"Da", "Ne"}
             box.deleteLater()
@@ -523,6 +523,7 @@ def test_messages_in_the_language_of_the_program_but_scripts_in_english():
 
 
 def test_results_page_without_results():
+    from PySide6.QtWidgets import QApplication
     from xmetrica import analyses
     from xmetrica.gui import make_app
     from xmetrica.gui.main_window import MainWindow
@@ -531,6 +532,10 @@ def test_results_page_without_results():
     w = MainWindow()
     try:
         assert "no results yet" in w.result_view.toPlainText()
+        w.steps.setCurrentRow(4)                        # no data: the first step stays marked
+        for _ in range(3):
+            QApplication.processEvents()
+        assert w.steps.currentRow() == 0 and w.stack.currentIndex() == 0
         w.session.engine_name = "python"
         w.session.open_data(os.path.join(examples_dir(), "students.sav"))
         a, b = [w.session.add_and_run(analyses.get("descriptives").new_spec({"variables": [v]})) for v in ("age", "exam_score")]
