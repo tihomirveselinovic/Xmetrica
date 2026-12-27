@@ -12,7 +12,7 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
-from ..i18n import R_, rnt, rt
+from ..i18n import R_, rnt, rt, tr
 from ..results import new_result, table
 from . import words
 from .base import AnalysisDef, Check, Meta, Role
@@ -84,19 +84,19 @@ class Correlation(AnalysisDef):
         o = self.options(spec)
         m = o.get("methods") or []
         if not m or any(x not in METHODS for x in m):
-            errors.append("Methods must be pearson and/or spearman.")
+            errors.append(tr("Methods must be pearson and/or spearman."))
         if o.get("adjust") not in ADJUST:
-            errors.append("Adjustment must be holm, bonferroni or none.")
+            errors.append(tr("Adjustment must be holm, bonferroni or none."))
         if o.get("missing") not in ("pairwise", "listwise"):
-            errors.append("Missing values must be pairwise or listwise.")
+            errors.append(tr("Missing values must be pairwise or listwise."))
         if not (0.5 < float(o.get("ci_level", 0.95)) < 1):
-            errors.append("Confidence level must be between 0.5 and 1.")
+            errors.append(tr("Confidence level must be between 0.5 and 1 (e.g. 0.95)."))
         names = spec.get("roles", {}).get("variables", [])
         if len(set(names)) != len(names):
-            errors.append("Each variable can be chosen once.")
+            errors.append(tr("Each variable can be chosen once."))
         for n in names:
             if n in ds and ds.variable(n).type != "numeric":
-                errors.append(f"'{n}' is not numeric.")
+                errors.append(tr("'{name}' is not numeric.", name=n))
         return errors
 
     def _name(self, n, ds):

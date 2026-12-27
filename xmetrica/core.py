@@ -151,7 +151,7 @@ class Session:
 
     def _need_data(self) -> Dataset:
         if self.dataset is None:
-            raise analyses.SpecError("Open a data file first.")
+            raise analyses.SpecError(tr("Open a data file first."))
         return self.dataset
 
     # ---------------------------------------------------------------- analyses
@@ -175,7 +175,7 @@ class Session:
         res["data"] = record
         if substitute:
             res["substitute"] = substitute
-            res["notes"].append(rt("{why}; {engine} was used instead.", why=substitute["why"],
+            res["notes"].append(rt("{why}; {engine} was used instead.", why=engines.explain(substitute["why"], rt).rstrip("."),
                                    engine=substitute["engine"]))
         if record.get("filters"):
             res["notes"].append(rt("Selected cases: {condition} ({n} of {total} cases).",
@@ -253,14 +253,14 @@ class Session:
         usable = [e for e in others if e.available()[0]]
         if not usable:
             return verify.skipped(others[0].available()[1] if others else
-                                  rt("no second engine can run this analysis yet"))
+                                  "no second engine can run this analysis yet")
         second = usable[0]
         try:
             raw2 = second.run(a.id, frame, a.options(spec), a.roles_for_frame(spec, frame), cancel=cancel)
         except engines.EngineCancelled:
             raise
         except engines.EngineError as e:
-            return verify.skipped(str(e))
+            return verify.skipped(e.english)
         worst, diffs = verify.compare(raw, raw2, tolerances=a.tolerances)
         if diffs:
             log.warning("engines disagree on %s: %s", a.id, diffs[:5])

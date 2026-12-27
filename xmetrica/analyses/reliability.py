@@ -11,7 +11,7 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
-from ..i18n import R_, rnt, rt
+from ..i18n import R_, ntr, rnt, rt, tr
 from ..results import new_result, table
 from . import words
 from .base import AnalysisDef, Check, Meta, Role
@@ -86,21 +86,22 @@ class Reliability(AnalysisDef):
         errors = super().validate(spec, ds)
         names = spec.get("roles", {}).get("items", [])
         if len(set(names)) != len(names):
-            errors.append("Each item can be chosen once.")
+            errors.append(tr("Each item can be chosen once."))
         for n in names:
             if n in ds and ds.variable(n).type != "numeric":
-                errors.append(f"'{n}' is text; recode its answers to numbers first (Transform > Recode values).")
+                errors.append(tr("'{name}' is text; recode its answers to numbers first (Transform > Recode values).", name=n))
         if not (0.5 < float(self.options(spec).get("ci_level", 0.95)) < 1):
-            errors.append("Confidence level must be between 0.5 and 1.")
+            errors.append(tr("Confidence level must be between 0.5 and 1 (e.g. 0.95)."))
         if not errors:
             f = ds.analysis_frame(names).dropna()
             if len(f) < 3:
-                errors.append(f"Only {len(f)} case(s) answered all items; at least 3 are needed.")
+                errors.append(ntr("Only {n} case answered all items; at least 3 are needed.",
+                                  "Only {n} cases answered all items; at least 3 are needed.", len(f)))
             else:
                 same = [n for n in names if f[n].max() == f[n].min()]
                 if same:
-                    errors.append(f"{_list(same)}: all cases gave the same answer, so it says nothing about "
-                                  "reliability. Leave it out.")
+                    errors.append(tr("{items}: all cases gave the same answer, so it says nothing about reliability. "
+                                     "Leave it out.", items=", ".join(same)))
         return errors
 
     def _name(self, n, ds):
