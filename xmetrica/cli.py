@@ -18,6 +18,7 @@ import sys
 from . import __version__, analyses, engines, results
 from .core import Session
 from .data import DataError
+from .i18n import report_in, report_languages
 from .project import DataFileMissing, ProjectError
 
 COMMANDS = ("engines", "describe", "run", "script", "selftest")
@@ -25,6 +26,8 @@ COMMANDS = ("engines", "describe", "run", "script", "selftest")
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="xmetrica", description=f"Xmetrica {__version__} command line")
+    p.add_argument("--report-language", choices=list(report_languages()), default="en",
+                   help="the language of the results (default: en)")
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("engines", help="show which engines are available")
     d = sub.add_parser("describe", help="descriptive statistics for variables of a data file")
@@ -67,6 +70,11 @@ def _png_renderer():
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    with report_in(args.report_language):
+        return _run(args)
+
+
+def _run(args) -> int:
     try:
         if args.command == "engines":
             for name, eng in engines.ENGINES.items():
