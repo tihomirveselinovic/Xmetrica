@@ -1,6 +1,6 @@
 # Changes
 
-## 1.2 (in development)
+## 1.2.0 (2026-12-27)
 
 - **Exploratory factor analysis** (step 3 "Check a scale", and the Analyze menu): KMO and Bartlett's test, the number
   of factors by parallel analysis with a scree plot, principal axis factoring or maximum likelihood, direct oblimin or
@@ -17,10 +17,12 @@
   choices stand side by side and fit on the page; from nine variables on there is a search field, and Enter ticks
   the only match. The Report page lists the analyses with their findings instead of repeating all tables. Exports
   still have everything. Words in tables are aligned left, numbers right (in Word and Excel centred).
-- **Bosnian windows**: Settings > Program language. Results and reports stay in English for now. Other languages can be
+- **Bosnian windows**: Settings > Program language. Results, reports, the checks of step 4 and the guide stay in English for now. Other languages can be
   added as a file (`xmetrica/resources/lang`, `tools/collect_texts.py`).
 - **Dark look**: Settings > Appearance (light, dark, or the same as in Windows). Exported charts and reports stay white.
 - **Keyboard**: Ctrl+1 to Ctrl+6 for the steps, Ctrl+Enter for the main button of the page, Ctrl+F for the search.
+- Long variable labels no longer make the window wider than a small screen.
+- When the shown analysis is removed from the plan, its result is no longer left on the Results page.
 - **Help > How to cite** gives the DOI of Xmetrica (Zenodo), which stands for all versions.
 
 ## 1.1.0 (2026-12-24)

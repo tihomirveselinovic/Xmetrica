@@ -545,3 +545,41 @@ def test_results_page_without_results():
         w.modified = False
         w.close()
         w.deleteLater()
+
+
+def test_every_page_fits_on_a_small_screen():
+    """A window of 1093 x 580 (1366 x 768 at 125 %) with long labels: nothing is cut off at the right."""
+    from PySide6.QtWidgets import QScrollArea
+    from xmetrica.gui import make_app
+    from xmetrica.gui.main_window import MainWindow
+    from xmetrica.paths import examples_dir
+    app = make_app()
+    try:
+        for language in ("en", "bs"):
+            i18n.set_language(language)
+            w = MainWindow()
+            w.show()
+            w.showNormal()
+            w.open_data(os.path.join(examples_dir(), "students.sav"))
+            for v in w.session.dataset.variables:
+                v.label = "A question of a questionnaire with a very long wording " * 3
+            w._data_loaded()
+            w.resize(1093, 580)
+            w.go(2)
+            for name, card in w.q_cards.items():
+                card.click()
+                panel = getattr(w, name + "_panel", None)
+                for kind, b in list(getattr(panel, "kind_buttons", {}).items()) or [("", None)]:
+                    if b is not None:
+                        b.setChecked(True)
+                    for _ in range(5):
+                        app.processEvents()
+                    assert w.width() <= 1093, (language, name, kind, w.width())
+                    for a in w.findChildren(QScrollArea):
+                        if a.isVisible():
+                            assert a.horizontalScrollBar().maximum() == 0, (language, name, kind)
+            w.modified = False
+            w.close()
+            w.deleteLater()
+    finally:
+        i18n.set_language("en")
