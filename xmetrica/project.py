@@ -9,6 +9,7 @@ import json
 import os
 
 from . import __version__
+from .i18n import tr
 
 EXTENSION = ".xmetrica"
 FORMAT = "xmetrica.project"
@@ -23,8 +24,8 @@ class DataFileMissing(ProjectError):
     """The project's data file is not where the project says. The window offers to locate it."""
 
     def __init__(self, path: str):
-        super().__init__(f"The data file of this project was not found:\n{path}\n\n"
-                         "It may have been moved or renamed.")
+        super().__init__(tr("The data file of this project was not found:\n{path}\n\nIt may have been moved or renamed.",
+                            path=path))
         self.path = path
 
 
@@ -62,11 +63,11 @@ def load_project_dict(path: str) -> dict:
         with open(path, encoding="utf-8") as f:
             d = json.load(f)
     except (OSError, json.JSONDecodeError) as e:
-        raise ProjectError(f"Could not open {os.path.basename(path)}: {e}") from e
+        raise ProjectError(tr("Could not open {file}: {why}", file=os.path.basename(path), why=e)) from e
     if d.get("format") != FORMAT:
-        raise ProjectError(f"{os.path.basename(path)} is not an Xmetrica project.")
+        raise ProjectError(tr("{file} is not an Xmetrica project.", file=os.path.basename(path)))
     if int(d.get("version", 0)) > FORMAT_VERSION:
-        raise ProjectError("This project was made by a newer Xmetrica. Please update the program.")
+        raise ProjectError(tr("This project was made by a newer Xmetrica. Please update the program."))
     data = d.get("data")
     if data and data.get("file") and not os.path.isabs(data["file"]):
         data["file"] = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(path)), data["file"]))

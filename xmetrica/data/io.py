@@ -9,6 +9,7 @@ import os
 
 import pandas as pd
 
+from ..i18n import tr
 from .dataset import Dataset, Variable
 
 SUPPORTED = {
@@ -30,7 +31,7 @@ class DataError(Exception):
 def file_format(path: str) -> str:
     fmt = SUPPORTED.get(os.path.splitext(path)[1].lower())
     if not fmt:
-        raise DataError(f"Unknown data file type: {os.path.basename(path)}")
+        raise DataError(tr("Unknown data file type: {file}", file=os.path.basename(path)))
     return fmt
 
 
@@ -48,7 +49,7 @@ def fingerprint(path: str) -> dict:
 def read_data(path: str, options: dict | None = None) -> Dataset:
     """Read a data file. options: csv -> sep, decimal, encoding; excel -> sheet."""
     if not os.path.isfile(path):
-        raise DataError(f"File not found: {path}")
+        raise DataError(tr("File not found: {path}", path=path))
     ds = _read(path, dict(options or {}))
     ds.source["fingerprint"] = fingerprint(path)
     return ds
@@ -69,7 +70,7 @@ def _read(path: str, options: dict) -> Dataset:
     except DataError:
         raise
     except Exception as e:  # pandas/pyreadstat errors become one readable message
-        raise DataError(f"Could not read {os.path.basename(path)}: {e}") from e
+        raise DataError(tr("Could not read {file}: {why}", file=os.path.basename(path), why=e)) from e
 
 
 def _read_csv(path: str, options: dict) -> tuple[pd.DataFrame, dict]:
@@ -165,7 +166,7 @@ def write_data(ds: Dataset, path: str) -> dict:
     measurement levels, value labels and the missing codes that were cleared."""
     ext = os.path.splitext(path)[1].lower()
     if ext not in (".csv", ".xlsx"):
-        raise DataError("Data can be saved as .csv or .xlsx.")
+        raise DataError(tr("Data can be saved as .csv or .xlsx."))
     frame = pd.DataFrame({v.name: ds.column(v.name) for v in ds.variables})
     for v in ds.variables:                       # whole numbers stay whole (1, not 1.0)
         s = frame[v.name]
