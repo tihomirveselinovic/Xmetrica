@@ -11,26 +11,29 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
-from ..results import fmt_value, new_result, table
+from ..i18n import R_, rnt, rt
+from ..results import new_result, table
+from . import words
 from .base import AnalysisDef, Check, Meta, Role
 from .ttests import _list, _rvec
+from .words import r2
 
 LOW_ITEM = 0.30        # corrected item-total correlation below this is pointed out (a common rule of thumb)
 OMEGA_WHY = {
-    "two_items": "Omega needs at least three items.",
-    "heywood": "Omega is not reported: the one-factor model has no proper solution for these items (a residual "
-               "variance at zero). The items may measure more than one thing, or there are too few items or cases.",
-    "failed": "Omega is not reported: the one-factor model could not be estimated (for example, two items are "
-              "copies of each other).",
+    "two_items": R_("Omega needs at least three items."),
+    "heywood": R_("Omega is not reported: the one-factor model has no proper solution for these items (a residual variance "
+                  "at zero). The items may measure more than one thing, or there are too few items or cases."),
+    "failed": R_("Omega is not reported: the one-factor model could not be estimated (for example, two items are copies of "
+                 "each other)."),
 }
 
 
 def level_text(a: float) -> str:
     """Nunnally & Bernstein's (1994) conventions, worded as conventions."""
-    return ("below the conventional minimum of .70" if a < 0.70 else
-            "above the conventional minimum of .70" if a < 0.80 else
-            "good by the usual conventions (.80 or higher)" if a < 0.90 else
-            "very high (.90 or higher)")
+    return (rt("below the conventional minimum of .70") if a < 0.70 else
+            rt("above the conventional minimum of .70") if a < 0.80 else
+            rt("good by the usual conventions (.80 or higher)") if a < 0.90 else
+            rt("very high (.90 or higher)"))
 
 
 class Reliability(AnalysisDef):
@@ -109,104 +112,118 @@ class Reliability(AnalysisDef):
         checks = []
         nominal = [self._name(n, ds) for n in names if ds.variable(n).measure == "nominal"]
         if nominal:
-            checks.append(Check("Measurement level", "warn", f"{_list(nominal)}: measured as nominal. Items should be "
-                                "ordered answers (such as 1-5); change the level on the Variables page if they are."))
+            checks.append(Check(rt("Measurement level"), "warn", rt(
+                "{items}: measured as nominal. Items should be ordered answers (such as 1-5); change the level on the "
+                "Variables page if they are.", items=_list(nominal))))
         lo, hi = f.min(), f.max()
         if (hi - lo).max() > 2 * (hi - lo).min():
-            checks.append(Check("Answer scales", "warn", "The items use quite different ranges of values, so the items "
-                                "with larger numbers dominate the score. Look at the standardized alpha, and check "
-                                "that all variables are items of this scale."))
+            checks.append(Check(rt("Answer scales"), "warn", rt(
+                "The items use quite different ranges of values, so the items with larger numbers dominate the score. Look at "
+                "the standardized alpha, and check that all variables are items of this scale.")))
         if raw:
             neg = [self._name(i["name"], ds) for i in raw["items"] if i["r_drop"] is not None and i["r_drop"] < 0]
             if neg:
-                checks.append(Check("Direction of the items", "warn", f"{_list(neg)}: correlates negatively with the "
-                                    "rest of the scale. If the wording is negative, reverse the item first (Transform "
-                                    "> Reverse items) and use the reversed one."))
+                checks.append(Check(rt("Direction of the items"), "warn", rt(
+                    "{items}: correlates negatively with the rest of the scale. If the wording is negative, reverse the item "
+                    "first (Transform > Reverse items) and use the reversed one.", items=_list(neg))))
             else:
-                checks.append(Check("Direction of the items", "ok", "All items go in the same direction as the rest "
-                                    "of the scale."))
+                checks.append(Check(rt("Direction of the items"), "ok",
+                                    rt("All items go in the same direction as the rest of the scale.")))
             n = raw["n"]
-            checks.append(Check("Number of cases", "ok" if n >= 100 else "warn", f"{n} cases answered all items"
-                                + (f" ({raw['n_missing']} left out)" if raw["n_missing"] else "") + "."
-                                + ("" if n >= 100 else " With fewer than about 100 cases the coefficients are "
-                                   "imprecise; look at the confidence interval.")))
+            checks.append(Check(rt("Number of cases"), "ok" if n >= 100 else "warn",
+                                rnt("{n} case answered all items", "{n} cases answered all items", n)
+                                + (f" ({rt('{n} left out', n=raw['n_missing'])})" if raw["n_missing"] else "") + "."
+                                + ("" if n >= 100 else " " + rt("With fewer than about 100 cases the coefficients are "
+                                                                "imprecise; look at the confidence interval."))))
             if raw["n_missing"] > 0.1 * (n + raw["n_missing"]):
-                checks.append(Check("Missing answers", "warn", f"{raw['n_missing']} of {n + raw['n_missing']} cases "
-                                    "skipped at least one item and are not used."))
+                checks.append(Check(rt("Missing answers"), "warn", rt(
+                    "{n} of {total} cases skipped at least one item and are not used.", n=raw["n_missing"],
+                    total=n + raw["n_missing"])))
             if raw["omega_status"] in ("heywood", "failed"):
-                checks.append(Check("One factor", "warn", OMEGA_WHY[raw["omega_status"]]))
-        checks.append(Check("One thing measured", "info", "A high coefficient does not prove that the items measure "
-                            "only one thing. Analyse each scale of the questionnaire separately."))
+                checks.append(Check(rt("One factor"), "warn", rt(OMEGA_WHY[raw["omega_status"]])))
+        checks.append(Check(rt("One thing measured"), "info", rt(
+            "A high coefficient does not prove that the items measure only one thing. Analyse each scale of the questionnaire "
+            "separately.")))
         if len(names) == 2:
-            checks.append(Check("Two items", "info", "For two items the Spearman-Brown coefficient is the better "
-                                "estimate (Eisinga et al., 2013); it is reported as well."))
+            checks.append(Check(rt("Two items"), "info", rt(
+                "For two items the Spearman-Brown coefficient is the better estimate (Eisinga et al., 2013); it is reported as "
+                "well.")))
         return checks
 
     def build_result(self, raw, spec, ds, engine):
-        lvl = int(round(float(self.options(spec)["ci_level"]) * 100))
-        res = new_result(self.id, self.title, engine, raw)
+        level = self.options(spec)["ci_level"]
+        lvl = words.percent(level)
+        low, high = words.ci(level)
+        res = new_result(self.id, rt(self.title), engine, raw)
         k, n = raw["k"], raw["n"]
-        left = f"N = {n} cases with {'both' if k == 2 else f'all {k}'} items" + (f" ({raw['n_missing']} left out)." if raw["n_missing"] else ".")
-        rows = [{"c": "Cronbach's alpha", "v": raw["alpha"], "lo": raw.get("alpha_ci_low"),
+        left = (rt("N = {n} cases with both items", n=n) if k == 2 else rt("N = {n} cases with all {k} items", n=n, k=k)) + (
+            f" ({rt('{n} left out', n=raw['n_missing'])})." if raw["n_missing"] else ".")
+        rows = [{"c": rt("Cronbach's alpha"), "v": raw["alpha"], "lo": raw.get("alpha_ci_low"),
                  "hi": raw.get("alpha_ci_high")},
-                {"c": "Standardized alpha", "v": raw["alpha_std"]}]
+                {"c": rt("Standardized alpha"), "v": raw["alpha_std"]}]
         if raw.get("omega") is not None:
-            rows.append({"c": "McDonald's omega", "v": raw["omega"]})
+            rows.append({"c": rt("McDonald's omega"), "v": raw["omega"]})
         if k == 2:
-            rows.append({"c": "Spearman-Brown coefficient", "v": raw["spearman_brown"]})
-        res["tables"].append(table("reliability", "Reliability of the scale",
-                                   [("c", "Coefficient", "text"), ("v", "Value", "f3"), ("lo", f"{lvl}% CI lower", "f3"),
-                                    ("hi", f"{lvl}% CI upper", "f3")], rows,
-                                   [left + " Feldt's confidence interval for alpha."]
-                                   + ([OMEGA_WHY[raw["omega_status"]]] if raw["omega_status"] != "ok" else [])))
-        cols = [("item", "Item", "text"), ("mean", "M", "f2"), ("sd", "SD", "f2"),
-                ("r_drop", "Item-total r", "r")]
+            rows.append({"c": rt("Spearman-Brown coefficient"), "v": raw["spearman_brown"]})
+        res["tables"].append(table("reliability", rt("Reliability of the scale"),
+                                   [("c", rt("Coefficient"), "text"), ("v", rt("Value"), "f3"), ("lo", low, "f3"),
+                                    ("hi", high, "f3")], rows,
+                                   [left + " " + rt("Feldt's confidence interval for alpha.")]
+                                   + ([rt(OMEGA_WHY[raw["omega_status"]])] if raw["omega_status"] != "ok" else [])))
+        cols = [("item", rt("Item"), "text"), ("mean", "M", "f2"), ("sd", "SD", "f2"),
+                ("r_drop", rt("Item-total r"), "r")]
         if k > 2:
-            cols.append(("alpha_drop", "Alpha if deleted", "f3"))
+            cols.append(("alpha_drop", rt("Alpha if deleted"), "f3"))
         if raw["omega_status"] == "ok":
-            cols.append(("loading", "Loading", "r"))
-        res["tables"].append(table("items", "Items", cols,
+            cols.append(("loading", rt("Loading"), "r"))
+        res["tables"].append(table("items", rt("Items"), cols,
                                    [{**i, "item": self._name(i["name"], ds)} for i in raw["items"]],
-                                   ["Item-total r = correlation of the item with the sum of the other items."
-                                    + (" Loading = standardized loading in the one-factor model."
+                                   [rt("Item-total r = correlation of the item with the sum of the other items.")
+                                    + (" " + rt("Loading = standardized loading in the one-factor model.")
                                        if raw["omega_status"] == "ok" else "")]))
-        res["tables"].append(table("scale", "Scale", [
-            ("k", "Items", "int"), ("scale_mean", "M of the sum", "f2"), ("scale_sd", "SD of the sum", "f2"),
-            ("mean_r", "Mean inter-item r", "r"), ("min_r", "Lowest", "r"), ("max_r", "Highest", "r")], [raw]))
+        res["tables"].append(table("scale", rt("Scale"), [
+            ("k", rt("Items"), "int"), ("scale_mean", rt("M of the sum"), "f2"), ("scale_sd", rt("SD of the sum"), "f2"),
+            ("mean_r", rt("Mean inter-item r"), "r"), ("min_r", rt("Lowest"), "r"), ("max_r", rt("Highest"), "r")], [raw]))
         # plain words
         a, say = raw["alpha"], res["interpretation"]
         if a is None:
-            res["warnings"].append("Alpha is not defined: the sum of the items does not vary.")
+            res["warnings"].append(rt("Alpha is not defined: the sum of the items does not vary."))
         else:
-            ci = f", {lvl}% CI [{fmt_value(raw['alpha_ci_low'], 'r')}, {fmt_value(raw['alpha_ci_high'], 'r')}]"
-            stat = f"Cronbach's alpha = {fmt_value(a, 'r')}{ci}"
-            om = f", McDonald's omega = {fmt_value(raw['omega'], 'r')}" if raw.get("omega") is not None else ""
-            sb = f", Spearman-Brown = {fmt_value(raw['spearman_brown'], 'r')}" if k == 2 else ""
+            stat = [rt("Cronbach's alpha") + f" = {r2(a)}", words.ci_text(level, raw["alpha_ci_low"], raw["alpha_ci_high"])]
             if a < 0:
-                say.append(f"The items do not form a scale as they are scored now ({stat}). Alpha is negative, which "
-                           "usually means that some items must be reversed.")
+                say.append(rt("The items do not form a scale as they are scored now ({stats}). Alpha is negative, which "
+                              "usually means that some items must be reversed.", stats=words.series(stat)))
             else:
-                say.append(f"The reliability of the {k} items is {level_text(a)}, {stat}{om}{sb}.")
+                if raw.get("omega") is not None:
+                    stat.append(rt("McDonald's omega") + f" = {r2(raw['omega'])}")
+                if k == 2:
+                    stat.append(f"Spearman-Brown = {r2(raw['spearman_brown'])}")
+                say.append(rt("The reliability of the {k} items is {level}, {stats}.", k=k, level=level_text(a),
+                              stats=words.series(stat)))
         neg = [self._name(i["name"], ds) for i in raw["items"] if i["r_drop"] is not None and i["r_drop"] < 0]
-        low = [i for i in raw["items"] if i["r_drop"] is not None and 0 <= i["r_drop"] < LOW_ITEM]
+        weak = [i for i in raw["items"] if i["r_drop"] is not None and 0 <= i["r_drop"] < LOW_ITEM]
         if neg:
-            res["warnings"].append(f"{_list(neg)}: negative item-total correlation. Check whether the item must be "
-                                   "reversed; until then the coefficients are too low.")
-        if low:
-            say.append(f"Weakly related to the rest of the scale (item-total r below {fmt_value(LOW_ITEM, 'r')}): "
-                       + _list([f"{self._name(i['name'], ds)} ({fmt_value(i['r_drop'], 'r')})" for i in low]) + ".")
+            res["warnings"].append(rt("{items}: negative item-total correlation. Check whether the item must be reversed; "
+                                      "until then the coefficients are too low.", items=_list(neg)))
+        if weak:
+            say.append(rt("Weakly related to the rest of the scale (item-total r below {limit}): {items}.", limit=r2(LOW_ITEM),
+                          items=_list([f"{self._name(i['name'], ds)} ({r2(i['r_drop'])})" for i in weak])))
         if k > 2 and a is not None and not neg:
             better = [i for i in raw["items"] if i["alpha_drop"] is not None and i["alpha_drop"] > a + 0.01]
             if better:
                 b = max(better, key=lambda i: i["alpha_drop"])
-                say.append(f"Without {self._name(b['name'], ds)} alpha would be {fmt_value(b['alpha_drop'], 'r')}. Remove "
-                           "an item only when its content also justifies it.")
-        res["methods"] = (f"The internal consistency of the {k} items was estimated with Cronbach's alpha ({lvl}% "
-                          "confidence interval by Feldt's method)"
-                          + (" and McDonald's omega from a one-factor maximum likelihood model"
-                             if raw.get("omega") is not None else "")
-                          + (" and the Spearman-Brown coefficient" if k == 2 else "")
-                          + f", using the {n} cases with answers to all items.")
+                say.append(rt("Without {item} alpha would be {alpha}. Remove an item only when its content also justifies it.",
+                              item=self._name(b["name"], ds), alpha=r2(b["alpha_drop"])))
+        about = {"k": k, "n": n, "level": lvl}
+        res["methods"] = (
+            rt("The internal consistency of the {k} items was estimated with Cronbach's alpha ({level}% confidence interval by "
+               "Feldt's method) and McDonald's omega from a one-factor maximum likelihood model, using the {n} cases with "
+               "answers to all items.", **about) if raw.get("omega") is not None else
+            rt("The internal consistency of the {k} items was estimated with Cronbach's alpha ({level}% confidence interval by "
+               "Feldt's method) and the Spearman-Brown coefficient, using the {n} cases with answers to all items.", **about)
+            if k == 2 else
+            rt("The internal consistency of the {k} items was estimated with Cronbach's alpha ({level}% confidence interval by "
+               "Feldt's method), using the {n} cases with answers to all items.", **about))
         return res
 
     def script_body(self, language, spec):

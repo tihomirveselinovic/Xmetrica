@@ -12,28 +12,40 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
-from ..results import fmt_value, new_result, table
+from ..i18n import R_, rnt, rt
+from ..results import new_result, table
+from . import words
 from .base import AnalysisDef, Check, Meta, Role
 from .ttests import _list, _rvec
+from .words import f1, f2, p_text, r2
 
 MOST_ANSWERS = 10          # polychoric correlations: at most this many different answers per item
-METHODS = {"paf": "principal axis factoring", "ml": "maximum likelihood"}
-ROTATIONS = {"oblimin": "direct oblimin", "varimax": "varimax", "none": "none"}
+METHODS = {"paf": R_("principal axis factoring"), "ml": R_("maximum likelihood")}
+ROTATIONS = {"oblimin": R_("direct oblimin"), "varimax": R_("varimax"), "none": "none"}
 NO_SOLUTION = {
-    "heywood": "With {q} there is no proper solution: the unique variance of an item goes to zero (a Heywood case).",
-    "failed": "With {q} no solution was found; the items do not hold that many factors.",
+    "heywood": R_("With this number of factors ({n}) there is no proper solution: the unique variance of an item goes to zero "
+                  "(a Heywood case)."),
+    "failed": R_("With this number of factors ({n}) no solution was found; the items do not hold that many factors."),
 }
-ADVICE = " Choose fewer factors, the other extraction method, or leave out an item that is almost a copy of another."
+ADVICE = R_("Choose fewer factors, the other extraction method, or leave out an item that is almost a copy of another.")
 
 
 def kmo_word(x: float) -> str:
     """Kaiser's (1974) steps in plain words."""
-    return ("unacceptable" if x < 0.5 else "poor" if x < 0.6 else "mediocre" if x < 0.7 else
-            "acceptable" if x < 0.8 else "good" if x < 0.9 else "excellent")
+    return (rt("unacceptable") if x < 0.5 else rt("poor") if x < 0.6 else rt("mediocre") if x < 0.7 else
+            rt("acceptable") if x < 0.8 else rt("good") if x < 0.9 else rt("excellent"))
 
 
 def _factors(q: int) -> str:
     return "1 factor" if q == 1 else f"{q} factors"
+
+
+def _suggests(q: int) -> str:
+    return rnt("Parallel analysis suggests {n} factor.", "Parallel analysis suggests {n} factors.", q)
+
+
+def _no_solution(raw: dict) -> str:
+    return rt(NO_SOLUTION[raw["status"]], n=raw["n_factors"]) + " " + rt(ADVICE)
 
 
 def factor_items(raw: dict, cutoff: float) -> list[list[tuple[str, float]]]:
@@ -151,72 +163,81 @@ class FactorAnalysis(AnalysisDef):
         checks = []
         nominal = [self._name(n, ds) for n in names if ds.variable(n).measure == "nominal"]
         if nominal:
-            checks.append(Check("Measurement level", "warn", f"{_list(nominal)}: measured as nominal. Items should be "
-                                "ordered answers (such as 1-5); change the level on the Variables page if they are."))
+            checks.append(Check(rt("Measurement level"), "warn", rt(
+                "{items}: measured as nominal. Items should be ordered answers (such as 1-5); change the level on the "
+                "Variables page if they are.", items=_list(nominal))))
         if raw:
             n, k = raw["n"], raw["k"]
-            checks.append(Check("Are the items related?", "ok" if raw["kmo"] >= 0.6 else "warn",
-                                f"KMO = {fmt_value(raw['kmo'], 'r')}, {kmo_word(raw['kmo'])}"
-                                + ("." if raw["kmo"] >= 0.6 else "; factor analysis may not be useful for these items.")))
+            checks.append(Check(rt("Are the items related?"), "ok" if raw["kmo"] >= 0.6 else "warn",
+                                f"KMO = {r2(raw['kmo'])} ({kmo_word(raw['kmo'])})"
+                                + ("." if raw["kmo"] >= 0.6 else
+                                   "; " + rt("factor analysis may not be useful for these items."))))
             low = [self._name(i["name"], ds) for i in raw["items"] if i["msa"] < 0.5]
             if low:
-                checks.append(Check("Items that do not fit", "warn", f"{_list(low)}: KMO of the item below .50. It shares "
-                                    "little with the other items; consider leaving it out."))
+                checks.append(Check(rt("Items that do not fit"), "warn", rt(
+                    "{items}: KMO of the item below .50. It shares little with the other items; consider leaving it out.",
+                    items=_list(low))))
             p = raw["bartlett_p"]
-            checks.append(Check("Bartlett's test", "ok" if p < 0.05 else "warn",
-                                f"chi2({int(raw['bartlett_df'])}) = {raw['bartlett_chi2']:.2f}, p "
-                                + (fmt_value(p, "p") if p < 0.001 else "= " + fmt_value(p, "p"))
-                                + (". The items are correlated." if p < 0.05 else ". There is no evidence that the items "
-                                   "are correlated at all.")))
+            checks.append(Check(rt("Bartlett's test"), "ok" if p < 0.05 else "warn",
+                                words.series([f"chi2({int(raw['bartlett_df'])}) = {f2(raw['bartlett_chi2'])}", p_text(p)])
+                                + ". " + (rt("The items are correlated.") if p < 0.05 else
+                                          rt("There is no evidence that the items are correlated at all."))))
             few = n < 100 or n < 5 * k
-            checks.append(Check("Number of cases", "warn" if few else "ok", f"{n} cases answered all {k} items"
-                                + (f" ({raw['n_missing']} left out)" if raw["n_missing"] else "") + f", {n / k:.0f} per item."
-                                + (" With fewer than 100 cases or 5 per item the solution may look different in another "
-                                   "sample." if few else "")))
+            checks.append(Check(rt("Number of cases"), "warn" if few else "ok",
+                                rnt("{n} case answered all {k} items", "{n} cases answered all {k} items", n, k=k)
+                                + (f" ({rt('{n} left out', n=raw['n_missing'])})" if raw["n_missing"] else "") + ", "
+                                + rt("{n} per item.", n=f"{n / k:.0f}")
+                                + (" " + rt("With fewer than 100 cases or 5 per item the solution may look different in "
+                                            "another sample.") if few else "")))
             if raw["n_missing"] > 0.1 * (n + raw["n_missing"]):
-                checks.append(Check("Missing answers", "warn", f"{raw['n_missing']} of {n + raw['n_missing']} cases "
-                                    "skipped at least one item and are not used."))
-            checks.append(Check("Number of factors", "info" if raw["suggested"] else "warn",
-                                (f"Parallel analysis suggests {_factors(raw['suggested'])}." if raw["suggested"] else
-                                 "Parallel analysis finds no factor: the items are hardly more related than random numbers.")
-                                + (f" You chose {o['n_factors']}." if o["n_factors"] else "")))
+                checks.append(Check(rt("Missing answers"), "warn", rt(
+                    "{n} of {total} cases skipped at least one item and are not used.", n=raw["n_missing"],
+                    total=n + raw["n_missing"])))
+            checks.append(Check(rt("Number of factors"), "info" if raw["suggested"] else "warn",
+                                (_suggests(raw["suggested"]) if raw["suggested"] else
+                                 rt("Parallel analysis finds no factor: the items are hardly more related than random "
+                                    "numbers.")) + (" " + rt("You chose {n}.", n=o["n_factors"]) if o["n_factors"] else "")))
             if raw["status"] != "ok":
-                checks.append(Check("Solution", "warn", NO_SOLUTION[raw["status"]].format(q=_factors(raw["n_factors"])) + ADVICE))
+                checks.append(Check(rt("Solution"), "warn", _no_solution(raw)))
         f = ds.analysis_frame(names)
         if o["correlation"] == "pearson" and max(f[n].nunique() for n in names) <= 5:
-            checks.append(Check("Few answers per item", "info", "The items have five or fewer different answers. Polychoric "
-                                "correlations (step 3) treat them as ordered categories; compare the two solutions."))
+            checks.append(Check(rt("Few answers per item"), "info", rt(
+                "The items have five or fewer different answers. Polychoric correlations (step 3) treat them as ordered "
+                "categories; compare the two solutions.")))
         if o["extraction"] == "ml":
-            checks.append(Check("Normal distribution", "info", "The test of fit of maximum likelihood assumes normally "
-                                "distributed items; with many cases it is significant even for good solutions."))
+            checks.append(Check(rt("Normal distribution"), "info", rt(
+                "The test of fit of maximum likelihood assumes normally distributed items; with many cases it is significant "
+                "even for good solutions.")))
         return checks
 
     # ---------------------------------------------------------------- result
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        res = new_result(self.id, self.title, engine, raw)
+        res = new_result(self.id, rt(self.title), engine, raw)
         n, k, q, cut = raw["n"], raw["k"], raw["n_factors"], float(o["cutoff"])
         poly = o["correlation"] == "polychoric"
         say, warn, tables = res["interpretation"], res["warnings"], res["tables"]
-        left = f"N = {n} cases with all {k} items" + (f" ({raw['n_missing']} left out)." if raw["n_missing"] else ".")
-        tables.append(table("suitability", "Suitability of the items", [
-            ("kmo", "KMO", "f3"), ("bartlett_chi2", "Bartlett's chi2", "f2"), ("bartlett_df", "df", "int"),
-            ("bartlett_p", "p", "p")], [raw], [left + (" Polychoric correlations." if poly else "")]))
-        eigen = table("eigen", "Eigenvalues and parallel analysis", [
-            ("f", "Factor", "int"), ("value", "Eigenvalue", "f3"), ("share", "% of variance", "f1"),
-            ("random_mean", "Random data: mean", "f3"), ("random_high", "95th percentile", "f3")],
+        left = rt("N = {n} cases with all {k} items", n=n, k=k) + (
+            f" ({rt('{n} left out', n=raw['n_missing'])})." if raw["n_missing"] else ".")
+        tables.append(table("suitability", rt("Suitability of the items"), [
+            ("kmo", "KMO", "f3"), ("bartlett_chi2", rt("Bartlett's chi2"), "f2"), ("bartlett_df", "df", "int"),
+            ("bartlett_p", "p", "p")], [raw], [left + (" " + rt("Polychoric correlations.") if poly else "")]))
+        eigen = table("eigen", rt("Eigenvalues and parallel analysis"), [
+            ("f", rt("Factor"), "int"), ("value", rt("Eigenvalue"), "f3"), ("share", rt("% of variance"), "f1"),
+            ("random_mean", rt("Random data: mean"), "f3"), ("random_high", rt("95th percentile"), "f3")],
             [{**e, "f": i, "share": 100 * e["value"] / k} for i, e in enumerate(raw["eigen"], 1)],
-            ["A factor is kept while its eigenvalue is above the 95th percentile of the eigenvalues of 500 random data "
-             "sets of the same size." + (" Eigenvalues of the Pearson correlations." if poly else "")])
+            [rt("A factor is kept while its eigenvalue is above the 95th percentile of the eigenvalues of 500 random data sets of "
+                "the same size.") + (" " + rt("Eigenvalues of the Pearson correlations.") if poly else "")])
         good = raw["kmo"] >= 0.6 and raw["bartlett_p"] < 0.05
         p = raw["bartlett_p"]
-        say.append(f"The items are {'suitable' if good else 'hardly suitable'} for factor analysis: KMO = "
-                   f"{fmt_value(raw['kmo'], 'r')} ({kmo_word(raw['kmo'])}), Bartlett's chi2({int(raw['bartlett_df'])}) = "
-                   f"{raw['bartlett_chi2']:.2f}, p {'' if p < 0.001 else '= '}{fmt_value(p, 'p')}.")
+        stat = words.series([f"KMO = {r2(raw['kmo'])} ({kmo_word(raw['kmo'])})",
+                             rt("Bartlett's chi2") + f"({int(raw['bartlett_df'])}) = {f2(raw['bartlett_chi2'])}", p_text(p)])
+        say.append(rt("The items are suitable for factor analysis: {stats}.", stats=stat) if good else
+                   rt("The items are hardly suitable for factor analysis: {stats}.", stats=stat))
         sug = raw["suggested"]
         if raw["status"] != "ok":
-            warn.append(NO_SOLUTION[raw["status"]].format(q=_factors(q)) + ADVICE)
-            say.append(f"Parallel analysis suggests {_factors(sug)}." if sug else "Parallel analysis finds no factor.")
+            warn.append(_no_solution(raw))
+            say.append(_suggests(sug) if sug else rt("Parallel analysis finds no factor."))
             tables.append(eigen)
             tables.append(self._item_table(raw, ds))
             res["methods"] = ""
@@ -227,100 +248,112 @@ class FactorAnalysis(AnalysisDef):
         for it in sorted(raw["items"], key=lambda i: order[i["name"]]):
             rows.append({"item": self._name(it["name"], ds), "h2": it["h2"],
                          **{f"f{j}": v if abs(v) >= cut else None for j, v in enumerate(it["loadings"])}})
-        fcols = [(f"f{j}", f"Factor {j + 1}", "r") for j in range(q)]
+        fcols = [(f"f{j}", rt("Factor {n}", n=j + 1), "r") for j in range(q)]
         oblique = raw.get("phi") is not None
-        title = ("Factor loadings" if q == 1 or o["rotation"] == "none" else
-                 "Rotated factor loadings (pattern matrix)" if oblique else "Rotated factor loadings")
-        how = f"Extraction: {METHODS[o['extraction']]}" + (
-            f"; rotation: {ROTATIONS[o['rotation']]} with Kaiser normalization." if q > 1 and o["rotation"] != "none" else ".")
-        tables.append(table("loadings", title, [("item", "Item", "text")] + fcols + [("h2", "Communality", "f2")], rows,
-                            [how + (f" Loadings below {fmt_value(cut, 'r')} are not shown." if cut > 0 else "")
-                             + " Items are sorted by factor and size of the loading."]))
+        title = (rt("Factor loadings") if q == 1 or o["rotation"] == "none" else
+                 rt("Rotated factor loadings (pattern matrix)") if oblique else rt("Rotated factor loadings"))
+        turned = q > 1 and o["rotation"] != "none"
+        how = rt("Extraction: {method}", method=rt(METHODS[o["extraction"]])) + (
+            "; " + rt("rotation: {method} with Kaiser normalization", method=rt(ROTATIONS[o["rotation"]])) if turned else "") + "."
+        tables.append(table("loadings", title, [("item", rt("Item"), "text")] + fcols + [("h2", rt("Communality"), "f2")], rows,
+                            [how + (" " + rt("Loadings below {limit} are not shown.", limit=r2(cut)) if cut > 0 else "")
+                             + " " + rt("Items are sorted by factor and size of the loading.")]))
         total, rows = 0.0, []
         for j, f in enumerate(raw["factors"]):
             total += f["share"]
-            rows.append({"f": f"Factor {j + 1}", "ss": f["ss"], "share": 100 * f["share"], "cum": 100 * total,
+            rows.append({"f": rt("Factor {n}", n=j + 1), "ss": f["ss"], "share": 100 * f["share"], "cum": 100 * total,
                          "r2": raw["score_r2"][j]})
-        tables.append(table("variance", "Variance explained", [
-            ("f", "Factor", "text"), ("ss", "Sum of squared loadings", "f2"), ("share", "% of variance", "f1"),
-            ("cum", "Cumulative %", "f1"), ("r2", "R2 of the scores", "f2")], rows,
-            [("The factors are correlated; the variance they share is divided between them. " if oblique else "")
-             + "R2 of the scores = how well factor scores represent the factor (1 = perfectly)."]))
+        tables.append(table("variance", rt("Variance explained"), [
+            ("f", rt("Factor"), "text"), ("ss", rt("Sum of squared loadings"), "f2"), ("share", rt("% of variance"), "f1"),
+            ("cum", rt("Cumulative %"), "f1"), ("r2", rt("R2 of the scores"), "f2")], rows,
+            [(rt("The factors are correlated; the variance they share is divided between them.") + " " if oblique else "")
+             + rt("R2 of the scores = how well factor scores represent the factor (1 = perfectly).")]))
         if oblique:
-            tables.append(table("phi", "Correlations of the factors", [("f", "Factor", "text")] + fcols,
-                                [{"f": f"Factor {i + 1}", **{f"f{j}": r[j] for j in range(i + 1)}}
+            tables.append(table("phi", rt("Correlations of the factors"), [("f", rt("Factor"), "text")] + fcols,
+                                [{"f": rt("Factor {n}", n=i + 1), **{f"f{j}": r[j] for j in range(i + 1)}}
                                  for i, r in enumerate(raw["phi"])]))
-        fit = [("rmsr", "RMSR", "f3"), ("large", "Residuals above .05 (%)", "f1")]
+        fit = [("rmsr", "RMSR", "f3"), ("large", rt("Residuals above .05 (%)"), "f1")]
         row = {**raw, "large": 100 * raw["large_residuals"] / raw["n_residuals"]}
         if raw.get("chi2") is not None:
             fit = [("chi2", "chi2", "f2"), ("df", "df", "int"), ("p", "p", "p"), ("rmsea", "RMSEA", "f3"),
                    ("tli", "TLI", "f3")] + fit
-        tables.append(table("fit", "Fit of the solution", fit, [row],
-                            ["RMSR = root mean square of the residual correlations; small values mean that the factors "
-                             "reproduce the correlations well."
-                             + (" chi2 with Bartlett's correction; RMSEA and TLI are computed from it."
+        tables.append(table("fit", rt("Fit of the solution"), fit, [row],
+                            [rt("RMSR = root mean square of the residual correlations; small values mean that the factors "
+                                "reproduce the correlations well.")
+                             + (" " + rt("chi2 with Bartlett's correction; RMSEA and TLI are computed from it.")
                                 if raw.get("chi2") is not None else "")]))
         tables.append(eigen)
         if oblique:
-            tables.append(table("structure", "Structure matrix", [("item", "Item", "text")] + fcols,
+            tables.append(table("structure", rt("Structure matrix"), [("item", rt("Item"), "text")] + fcols,
                                 [{"item": self._name(it["name"], ds), **{f"f{j}": v for j, v in enumerate(it["structure"])}}
                                  for it in sorted(raw["items"], key=lambda i: order[i["name"]])],
-                                ["Correlations of the items with the factors."]))
+                                [rt("Correlations of the items with the factors.")]))
         tables.append(self._item_table(raw, ds))
         # ---- plain words
-        share = f"{100 * total:.1f}% of the variance of the items"
-        does = "explains" if q == 1 else "together explain"
+        share = f1(100 * total)
         if o["n_factors"] is None and sug == q:
-            say.append(f"Parallel analysis suggests {_factors(q)}, which {does} {share}.")
+            say.append(rnt("Parallel analysis suggests {n} factor, which explains {percent}% of the variance of the items.",
+                           "Parallel analysis suggests {n} factors, which together explain {percent}% of the variance of the "
+                           "items.", q, percent=share))
         elif o["n_factors"] is None and sug == 0:
-            say.append(f"Parallel analysis finds no factor in these items. For information, 1 factor is shown; it explains {share}.")
-            warn.append("The items are hardly more related than random numbers; do not interpret the factor.")
+            say.append(rt("Parallel analysis finds no factor in these items. For information, 1 factor is shown; it explains "
+                          "{percent}% of the variance of the items.", percent=share))
+            warn.append(rt("The items are hardly more related than random numbers; do not interpret the factor."))
         elif o["n_factors"] is None:
-            say.append(f"{_factors(q)} {does} {share}.")
-            warn.append(f"Parallel analysis suggests {_factors(sug)}, but that number has no proper solution for these "
-                        f"items, so {_factors(q)} {'is' if q == 1 else 'are'} shown.")
+            say.append(rnt("{n} factor explains {percent}% of the variance of the items.",
+                           "{n} factors together explain {percent}% of the variance of the items.", q, percent=share))
+            warn.append(rt("The number of factors that parallel analysis suggests ({suggested}) has no proper solution for "
+                           "these items; the solution shown has fewer ({n}).", suggested=sug, n=q))
         else:
-            say.append(f"The chosen {_factors(q)} {does} {share}"
-                       + (f"; parallel analysis suggests {sug or 'none'}." if sug != q else ", as parallel analysis suggests."))
+            say.append(rnt("The chosen {n} factor explains {percent}% of the variance of the items",
+                           "The chosen {n} factors together explain {percent}% of the variance of the items", q, percent=share)
+                       + (", " + rt("as parallel analysis suggests.") if sug == q else
+                          "; " + (rt("parallel analysis suggests {n}.", n=sug) if sug else
+                                  rt("parallel analysis suggests none."))))
         show = max(cut, 0.10)
         groups = factor_items(raw, show)
         for j, g in enumerate(groups):
             if not g:
-                say.append(f"Factor {j + 1}: no item has its largest loading here.")
+                say.append(rt("Factor {n}: no item has its largest loading here.", n=j + 1))
                 continue
-            names = [f"{self._name(a, ds)} ({fmt_value(v, 'r')})" for a, v in g[:8]]
-            more = f" and {len(g) - 8} more" if len(g) > 8 else ""
-            say.append(f"Factor {j + 1}: {_list(names) if not more else ', '.join(names) + more}.")
+            names = [f"{self._name(a, ds)} ({r2(v)})" for a, v in g[:8]]
+            if len(g) > 8:
+                names.append(rt("{n} more", n=len(g) - 8))
+            say.append(rt("Factor {n}", n=j + 1) + f": {_list(names)}.")
         cross = [self._name(i["name"], ds) for i in raw["items"] if sum(abs(v) >= show for v in i["loadings"]) > 1]
         none = [self._name(i["name"], ds) for i in raw["items"] if max(abs(v) for v in i["loadings"]) < show]
         if cross:
-            say.append(f"Loads on more than one factor: {_list(cross)}.")
+            say.append(rt("Loads on more than one factor: {items}.", items=_list(cross)))
         if none:
-            say.append(f"Belongs to no factor (all loadings below {fmt_value(show, 'r')}): {_list(none)}.")
+            say.append(rt("Belongs to no factor (all loadings below {limit}): {items}.", limit=r2(show), items=_list(none)))
         if oblique and q > 1:
             v, a, b = max(((raw["phi"][i][j], j + 1, i + 1) for i in range(q) for j in range(i)), key=lambda t: abs(t[0]))
-            say.append(f"The strongest correlation is between factors {a} and {b}, r = {fmt_value(v, 'r')}."
-                       if q > 2 else f"The two factors correlate, r = {fmt_value(v, 'r')}.")
+            say.append(rt("The strongest correlation is between factors {first} and {second}, r = {r}.", first=a, second=b, r=r2(v))
+                       if q > 2 else rt("The two factors correlate, r = {r}.", r=r2(v)))
         small = [j + 1 for j, g in enumerate(groups) if len(g) < 3]
         if small and q > 1:
-            warn.append(f"Fewer than three items on {'factor' if len(small) == 1 else 'factors'} "
-                        f"{_list([str(s) for s in small])}; such a factor is weak and may not come back in another sample.")
+            which = _list([str(s) for s in small])
+            warn.append((rt("Fewer than three items on factor {which};", which=which) if len(small) == 1 else
+                         rt("Fewer than three items on factors {which};", which=which)) + " "
+                        + rt("such a factor is weak and may not come back in another sample."))
         # ---- methods
         res["methods"] = (
-            f"The {k} items were examined with an exploratory factor analysis ({METHODS[o['extraction']]}"
-            + (" of the polychoric correlations" if poly else "")
-            + (f", {ROTATIONS[o['rotation']]} rotation with Kaiser normalization" if q > 1 and o["rotation"] != "none" else "")
-            + f"), using the {n} cases with answers to all items. The suitability of the items was checked with the "
-              "Kaiser-Meyer-Olkin measure and Bartlett's test. "
-            + ("The number of factors was determined by parallel analysis (500 random data sets, 95th percentile)."
+            rt("The {k} items were examined with an exploratory factor analysis ({details}), using the {n} cases with answers to "
+               "all items. The suitability of the items was checked with the Kaiser-Meyer-Olkin measure and Bartlett's test.",
+               k=k, n=n, details=(rt("{method} of the polychoric correlations", method=rt(METHODS[o["extraction"]])) if poly
+                                  else rt(METHODS[o["extraction"]]))
+               + (", " + rt("{method} rotation with Kaiser normalization", method=rt(ROTATIONS[o["rotation"]])) if turned
+                  else "")) + " "
+            + (rt("The number of factors was determined by parallel analysis (500 random data sets, 95th percentile).")
                if o["n_factors"] is None and sug == q else
-               f"{q} factor{'s were' if q > 1 else ' was'} extracted; parallel analysis (500 random data sets, 95th percentile) "
-               f"suggested {sug or 'none'}."))
+               rnt("{n} factor was extracted;", "{n} factors were extracted;", q) + " "
+               + (rt("parallel analysis (500 random data sets, 95th percentile) suggested {n}.", n=sug) if sug else
+                  rt("parallel analysis (500 random data sets, 95th percentile) suggested none."))))
         return res
 
     def _item_table(self, raw, ds):
-        return table("items", "Items", [("item", "Item", "text"), ("mean", "M", "f2"), ("sd", "SD", "f2"),
-                                        ("msa", "KMO of the item", "f3")],
+        return table("items", rt("Items"), [("item", rt("Item"), "text"), ("mean", "M", "f2"), ("sd", "SD", "f2"),
+                                        ("msa", rt("KMO of the item"), "f3")],
                      [{**i, "item": self._name(i["name"], ds)} for i in raw["items"]])
 
     # ---------------------------------------------------------------- scripts
