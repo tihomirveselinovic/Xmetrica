@@ -15,7 +15,7 @@ from .. import analyses
 from ..data import Dataset
 from ..i18n import N_, tr
 from .style import color
-from .widgets import SearchList, dress, ds_state, side_by_side, stacked, variable_text, show_problem, spec_problem
+from .widgets import SearchList, dress, ds_state, side_by_side, stacked, variable_list, variable_text, show_problem, spec_problem
 
 KINDS = [("ttest_independent", N_("Two groups of cases"), N_("e.g. women and men, two faculties")),
          ("anova_oneway", N_("Three or more groups of cases"), N_("e.g. three faculties")),
@@ -79,7 +79,7 @@ def checked(lw: QListWidget) -> list[str]:
 
 
 def var_combo(ds: Dataset, measures=None, numeric_only=True, empty: str | None = None) -> QComboBox:
-    cb = QComboBox()
+    cb = variable_list()
     if empty:
         cb.addItem(empty, None)
     for v in ds.variables if ds else []:
@@ -207,7 +207,7 @@ class ComparePanel(QWidget):
         self.ind_outcomes.itemChanged.connect(lambda _: self.changed.emit())
         self.ind_group = var_combo(self.ds, ("nominal", "ordinal"), numeric_only=False, empty=tr("choose..."))
         self.ind_group.currentIndexChanged.connect(self._group_changed)
-        self.ind_a, self.ind_b = QComboBox(), QComboBox()
+        self.ind_a, self.ind_b = variable_list(), variable_list()
         for cb in (self.ind_a, self.ind_b):
             cb.currentIndexChanged.connect(lambda _: self.changed.emit())
         return side_by_side(tr("Outcomes:"), SearchList(self.ind_outcomes), [

@@ -14,7 +14,7 @@ from .. import analyses
 from ..data import Dataset
 from .compare import group_values
 from ..i18n import ntr, tr
-from .widgets import SearchList, dress, ds_state, variable_text, show_problem, spec_problem
+from .widgets import SearchList, dress, ds_state, variable_list, variable_text, show_problem, spec_problem
 
 MAX_BLOCKS = 6
 
@@ -35,10 +35,8 @@ class PredictPanel(QWidget):
         columns.addLayout(right, 5)
         lay.setSpacing(6)
         right.setSpacing(6)
-        self.outcome = QComboBox()
+        self.outcome = variable_list()
         self.outcome.currentIndexChanged.connect(self._outcome_changed)
-        self.outcome.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-        self.outcome.setMinimumContentsLength(20)
         lay.addWidget(QLabel(tr("Outcome:")))
         lay.addWidget(self.outcome)
         self.event = QComboBox()
@@ -197,7 +195,7 @@ class PredictPanel(QWidget):
         for name in self.blocks_flat():
             if not self.reg.is_categorical(self.ds, name):
                 continue
-            cb = QComboBox()
+            cb = variable_list()
             for v, lab in group_values(self.ds, name):
                 if self.ds.variable(name).missing_values and v in self.ds.variable(name).missing_values:
                     continue

@@ -15,7 +15,7 @@ from .. import analyses
 from ..data import Dataset
 from ..i18n import N_, ntr, tr
 from .style import color
-from .widgets import SearchList, side_by_side, stacked, dress, ds_state, variable_text, show_problem, spec_problem
+from .widgets import SearchList, side_by_side, stacked, dress, ds_state, variable_list, variable_text, show_problem, spec_problem
 
 CATEGORICAL = ("nominal", "ordinal")
 KINDS = [("correlation", N_("Numeric or ordinal variables"), N_("correlation, e.g. study hours and exam score")),
@@ -112,7 +112,7 @@ class RelatePanel(QWidget):
         # ---- cross table
         self.rows = category_list(None)
         self.rows.itemChanged.connect(lambda _: self.changed.emit())
-        self.col = QComboBox()
+        self.col = variable_list()
         self.col.currentIndexChanged.connect(lambda _: self.changed.emit())
         self.pct = {}
         for key, text in (("row", tr("row %")), ("column", tr("column %")), ("total", tr("total %"))):
