@@ -7,7 +7,8 @@ from __future__ import annotations
 import sys
 
 
-def make_app():
+def make_app(saved: bool = False):
+    """saved: with the language and the look chosen in the settings (the tests use English and the light look)"""
     from PySide6.QtWidgets import QApplication
     from . import style
     app = QApplication.instance() or QApplication(sys.argv)
@@ -15,6 +16,9 @@ def make_app():
     app.setOrganizationName("Xmetrica")
     app.setStyle("Fusion")
     style.use(app)
+    if saved:
+        from . import preferences
+        preferences.apply(app, *preferences.saved())
     return app
 
 
@@ -33,10 +37,10 @@ def close_windows():
 
 
 def main(project_path: str | None = None) -> int:
-    app = make_app()
+    app = make_app(saved=True)
     from .main_window import MainWindow
-    w = MainWindow(project_path)
-    w.show()
+    app._xmetrica_window = MainWindow(project_path)
+    app._xmetrica_window.show()
     code = app.exec()
     close_windows()
     return code

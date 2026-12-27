@@ -10,15 +10,17 @@
 - **New look, part 1**: one palette, clearer controls (lists, check boxes, fields), icons for the steps, questions and
   buttons, and on every page one main button that leads on. Steps that are done have a check mark.
 - **New look, part 2**: the analysis plan is on the left below the steps, so data and results have the whole width.
-  The first page lists the last projects and data files (also **File > Open recent**). Short messages appear over
-  the bottom of the window and no longer move the page, and opening other data goes to the Data page.
+  The first page lists the last projects and data files (also **File > Open recent**). Short messages appear at
+  the top of the window and no longer move the page, and opening other data goes to the Data page.
 - **New look, part 3**: a result begins with its findings in plain words; diagnostics, further tables and the methods
   text open with a click, and what you open stays open for the next results. In step 3 the variables and the other
   choices stand side by side and fit on the page; from nine variables on there is a search field, and Enter ticks
   the only match. The Report page lists the analyses with their findings instead of repeating all tables. Exports
   still have everything. Words in tables are aligned left, numbers right (in Word and Excel centred).
-- The texts of the windows are ready for translation (`xmetrica/i18n.py`, `tools/collect_texts.py`); English is still
-  the only language.
+- **Bosnian windows**: Settings > Program language. Results and reports stay in English for now. Other languages can be
+  added as a file (`xmetrica/resources/lang`, `tools/collect_texts.py`).
+- **Dark look**: Settings > Appearance (light, dark, or the same as in Windows). Exported charts and reports stay white.
+- **Keyboard**: Ctrl+1 to Ctrl+6 for the steps, Ctrl+Enter for the main button of the page, Ctrl+F for the search.
 - **Help > How to cite** gives the DOI of Xmetrica (Zenodo), which stands for all versions.
 
 ## 1.1.0 (2026-12-24)

@@ -34,7 +34,22 @@ To check that both engines compute correctly on your computer, choose **Help > C
 (self-test)**. It runs known reference problems in R and in Python and reports "SELFTEST PASSED"
 when every number is right.
 
+## Language, look and keyboard
+
+From version 1.2 the windows can also be in Bosnian: **Settings > Program language**. The results, the reports, the
+checks of step 4 and this guide are in English. **Settings > Appearance** has a light and a dark look, or the same as in Windows;
+saved charts and reports are always on white. Both are used at once and your project stays open.
+
+| Keys | What they do |
+|---|---|
+| Ctrl+1 ... Ctrl+6 | Go to a step |
+| Ctrl+Enter | The main (filled) button of the page |
+| Ctrl+F | Search the variables, when the list has a search field |
+| Tab, Space | Move between the controls, tick or press |
+| Ctrl+D, Ctrl+O, Ctrl+S, Ctrl+E | Open data, open a project, save the project, export the report |
+| F1 | This guide |
+
 ## Settings that are kept
 
-Xmetrica remembers the engine, whether results are checked with both engines, whether charts are
+Xmetrica remembers the language, the look, the engine, whether results are checked with both engines, whether charts are
 shown, the path to R and the last folder you used.

@@ -35,6 +35,8 @@ def test_every_menu_command(update=False):
         patch(QMessageBox, n, staticmethod(lambda *a, **k: QMessageBox.Ok))
     patch(QMessageBox, "question", staticmethod(lambda *a, **k: QMessageBox.No))
     patch(QDialog, "exec", lambda self: 0)
+    chosen = []                       # a new language makes a new window; test_look.py tests that
+    patch(MainWindow, "set_preference", lambda self, key, value: chosen.append((key, value)))
     make_app()
     from PySide6.QtCore import QSettings
     settings = QSettings("Xmetrica", "Xmetrica")
@@ -58,6 +60,7 @@ def test_every_menu_command(update=False):
         for m in w.menuBar().actions():
             walk(m.menu(), [m.text().replace("&", "")])
         assert len(ran) > 30 and w._guide.isVisible()
+        assert {("language", "en"), ("language", "bs"), ("theme", "dark"), ("theme", "system")} <= set(chosen)
         w.modified = False
         w.close()
     finally:
