@@ -499,3 +499,49 @@ def test_language_look_and_keyboard():
         w.close()
         w.deleteLater()
         app._xmetrica_window = None
+
+
+def test_messages_in_the_language_of_the_program_but_scripts_in_english():
+    from xmetrica import transform as T
+    from xmetrica.data import read_data
+    from xmetrica.paths import examples_dir
+    ds = read_data(os.path.join(examples_dir(), "students.sav"))
+    step = {"type": "compute", "target": "x", "expression": "age * 2"}
+    try:
+        i18n.set_language("bs")
+        assert T.describe(step) == "Izra\u010dunaj x = age * 2"
+        try:
+            T.apply_step({"type": "recode", "source": "age", "target": "y", "rules": []}, ds)
+        except T.TransformError as e:
+            assert "pravilo" in str(e)
+        else:
+            raise AssertionError("no rule is an error")
+        for script in (T.script_r([step]), T.script_python([step])):
+            assert "Compute x" in "\n".join(script if isinstance(script, list) else [script])
+    finally:
+        i18n.set_language("en")
+
+
+def test_results_page_without_results():
+    from xmetrica import analyses
+    from xmetrica.gui import make_app
+    from xmetrica.gui.main_window import MainWindow
+    from xmetrica.paths import examples_dir
+    make_app()
+    w = MainWindow()
+    try:
+        assert "no results yet" in w.result_view.toPlainText()
+        w.session.engine_name = "python"
+        w.session.open_data(os.path.join(examples_dir(), "students.sav"))
+        a, b = [w.session.add_and_run(analyses.get("descriptives").new_spec({"variables": [v]})) for v in ("age", "exam_score")]
+        w.show_item(b)
+        w._refresh_plan()
+        w.remove_selected()                             # the shown one goes: the page shows the other one
+        assert w.shown_item is a and w.plan_list.count() == 1
+        w.plan_list.setCurrentRow(0)
+        w.remove_selected()
+        assert w.shown_item is None and "no results yet" in w.result_view.toPlainText()
+    finally:
+        w.modified = False
+        w.close()
+        w.deleteLater()

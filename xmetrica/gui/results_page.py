@@ -144,12 +144,20 @@ class ResultsAndReport:
         row.addWidget(action_button(tr("New analysis"), "plus", lambda: self.go(2)))
         row.addWidget(action_button(tr("Next: report"), "arrow-right", lambda: self.go(5), primary=True, icon_right=True))
         footer.addLayout(row)
+        self.show_none()
         return w
 
     def _copy_result(self):
         if self.shown_item and self.shown_item.result:
             QGuiApplication.clipboard().setText(results.render_text(self.shown_item.result))
             self.statusBar().showMessage(tr("Copied."), 3000)
+
+    def show_none(self):
+        """No analysis in the plan."""
+        self.shown_item, self.shown_charts = None, []
+        for b in (self.score_button, self.factor_scores_button, self.factor_alpha_button):
+            b.setVisible(False)
+        self.result_view.setHtml(_page(f"<p class='soft'>{html.escape(tr('There are no results yet.'))}</p>"))
 
     def show_item(self, item: PlanItem):
         self.shown_item = item
