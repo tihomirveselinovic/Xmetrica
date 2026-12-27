@@ -1,8 +1,8 @@
 # Xmetrica validation report
 
-Xmetrica 1.1.0, made on 2026-12-24 22:57 on Windows 11 (AMD64).
+Xmetrica 1.2.0, made on 2026-12-27 10:32 on Windows 11 (AMD64).
 
-**All checks passed**: 79 checks.
+**All checks passed**: 90 checks.
 
 Engines: R version 4.5.1 (2025-06-13 ucrt); Python 3.12.8 (NumPy 2.1.3, SciPy 1.14.1, statsmodels 0.14.4).
 
@@ -218,6 +218,32 @@ Source: Data: Chatterjee & Price (1977); alpha, Feldt's interval and item statis
 | standardized alpha | 0.8390838030 | 0.839083803 | 0.839083803 | agrees (every published digit) |
 | McDonald's omega | 0.8563268 | 0.856326793 | 0.856326793 | agrees (every published digit) |
 
+### Exploratory factor analysis
+
+#### Attitude survey of 30 departments, two factors
+
+Source: Data: Chatterjee & Price (1977); maximum likelihood with factanal and varimax in R, KMO and Bartlett's test of the psych package.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| KMO | 0.7632754322 | 0.7632754322 | 0.7632754322 | agrees (every published digit) |
+| Bartlett's chi-square | 98.75277866 | 98.75277866 | 98.75277866 | agrees (every published digit) |
+| chi-square of the solution | 5.474201194 | 5.474201194 | 5.474201194 | agrees (every published digit) |
+| p of the solution | 0.7058965799 | 0.7058965799 | 0.7058965799 | agrees (every published digit) |
+| loading of rating, factor 1 | 0.88202715 | 0.8820271474 | 0.8820271474 | agrees (every published digit) |
+| loading of advance, factor 2 | 0.98008537 | 0.9800853708 | 0.9800853708 | agrees (every published digit) |
+
+#### The same survey, principal axis factoring
+
+Source: fa(fm = "pa") of the psych package iterated to convergence, oblimin of the GPArotation package with Kaiser normalization.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| loading of complaints, factor 1 | 0.97803038 | 0.9780303803 | 0.9780303803 | agrees (every published digit) |
+| loading of advance, factor 2 | 1.00588642 | 1.005886422 | 1.005886422 | agrees (every published digit) |
+| communality of rating | 0.77988487 | 0.7798848668 | 0.7798848668 | agrees (every published digit) |
+| correlation of the factors | 0.45113385 | 0.4511338547 | 0.4511338547 | agrees (every published digit) |
+
 ## 2. R and Python give the same numbers
 
 Each analysis of the example data (120 students) computed by both engines; numbers must agree to a relative difference of 1e-08 (a little more for confidence limits found by root finding).
@@ -240,4 +266,5 @@ Each analysis of the example data (120 students) computed by both engines; numbe
 | Linear regression | 6.4e-10 | agree |
 | Logistic regression | 2.7e-15 | agree |
 | Scale reliability | 0.0e+00 | agree |
+| Exploratory factor analysis | 4.3e-14 | agree |
 
