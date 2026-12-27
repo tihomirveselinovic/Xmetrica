@@ -17,11 +17,12 @@ from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QMenu, QMessageBox, QTex
 
 from .. import APP_NAME, analyses, results
 from ..analyses.factor import factor_items
+from ..charts import on_screen
 from ..core import PlanItem
 from ..i18n import ntr, tr
 from .chartimg import save_png, svg_to_image
-from .style import GAP, color
-from .widgets import action_button
+from .style import GAP, color, theme
+from .widgets import action_button, plan_title, release_after
 
 OPEN = "results_open"           # settings key: the parts the user keeps open
 MOST_FINDINGS = 7               # more of them (a large correlation matrix) open with a click
@@ -35,6 +36,10 @@ MORE_CHARTS = {"regression_linear": {"resid_fitted", "qq", "cooks"}}
 
 def _screen_css() -> str:
     return results.CSS + f"""
+body {{ color: {color('text')}; }}
+table.apa th {{ border-top: 1px solid {color('text')}; border-bottom: 1px solid {color('text')}; }}
+table.apa tr.last td {{ border-bottom: 1px solid {color('text')}; }}
+a {{ color: {color('accent')}; }}
 h2 {{ margin: 2px 0 0 0; }}
 table.apa {{ margin: 0 0 2px 0; }}
 .title {{ font-style: italic; margin: 14px 0 4px 0; }}
@@ -131,6 +136,7 @@ class ResultsAndReport:
         self.factor_alpha_button.setObjectName("menu")
         self.factor_menu = QMenu(self.factor_alpha_button)
         self.factor_alpha_button.setMenu(self.factor_menu)
+        release_after(self.factor_menu, self.factor_alpha_button)
         for b in (self.factor_scores_button, self.factor_alpha_button):
             b.setVisible(False)
             row.addWidget(b)
@@ -163,7 +169,7 @@ class ResultsAndReport:
             for i, c in enumerate(self.shown_charts):
                 url = f"chart{id(item)}_{i}.png"
                 doc.addResource(QTextDocument.ImageResource, QUrl(url),
-                                svg_to_image(c.svg, c.width * ratio, c.height * ratio, ratio))
+                                svg_to_image(self._screen_svg(c), c.width * ratio, c.height * ratio, ratio))
                 imgs.append({"id": c.id, "src": url, "title": c.title, "width": c.width, "height": c.height,
                              "save": f"xmetrica:savechart/{i}"})
         stale = "" if self.session.is_current(item) else tr(
@@ -229,6 +235,12 @@ class ResultsAndReport:
             "means": [i["mean"] for i in raw["items"]], "sds": [i["sd"] for i in raw["items"]],
             "weights": [[i["weights"][j] for i in raw["items"]] for j in range(q)],
             "labels": [f"Factor {j} (scores)" for j in range(1, q + 1)]})
+
+    @staticmethod
+    def _screen_svg(chart) -> str:
+        if theme() == "light":
+            return chart.svg
+        return on_screen(chart.svg, *(color(n) for n in ("page", "text", "soft", "line", "accent")))
 
     def _result_link(self, url: QUrl):
         what, _, value = url.path().partition("/")
@@ -320,7 +332,7 @@ class ResultsAndReport:
         e = html.escape
         parts = []
         for n, item in enumerate(self.session.plan, 1):
-            parts.append(f"<p style='margin: {14 if n > 1 else 2}px 0 3px 0'><b>{n}. {e(item.title)}</b> &nbsp; "
+            parts.append(f"<p style='margin: {14 if n > 1 else 2}px 0 3px 0'><b>{n}. {e(plan_title(item))}</b> &nbsp; "
                          f"<a href='xmetrica:item/{item.id}' style='text-decoration: none; color: {color('accent')}'>"
                          f"{e(tr('Show the result'))}</a></p>")
             if not item.result:

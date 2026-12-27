@@ -11,7 +11,7 @@ import pandas as pd
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QEvent, QObject, QSize, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout,
-                               QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
+                               QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenuBar, QPushButton,
                                QStyledItemDelegate, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from .. import analyses
@@ -22,7 +22,7 @@ from .style import color
 
 
 class Notice(QLabel):
-    """A short message over the bottom of the window, used like a status bar. It takes no place in the layout,
+    """A short message at the top of the window, used like a status bar. It takes no place in the layout,
     so the page does not move when it comes and goes."""
 
     def __init__(self, window):
@@ -63,7 +63,12 @@ class Notice(QLabel):
             self.setWordWrap(True)
             size = QSize(most, self.heightForWidth(most))
         self.resize(size)
-        self.move((window.width() - size.width()) // 2, window.height() - size.height() - 24)
+        self.move((window.width() - size.width()) // 2, self._top())
+
+    def _top(self) -> int:
+        """Under the menu bar: at the bottom it would cover the buttons."""
+        bar = self.parentWidget().findChild(QMenuBar)
+        return (bar.height() if bar is not None else 0) + 8
 
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Resize and self.isVisible():
@@ -78,6 +83,12 @@ def measure_name(measure: str) -> str:
 def variable_text(v: Variable) -> str:
     """How a variable is shown in the lists: 'Exam score (exam_score)   [scale]'."""
     return f"{v.display_name()}   [{measure_name(v.measure)}]"
+
+
+def plan_title(item) -> str:
+    """An analysis of the plan, in the language of the program: 'One-way ANOVA: exam_score, faculty'."""
+    name, colon, rest = item.title.partition(": ")
+    return tr(name) + colon + rest
 
 
 def make_primary(button: QPushButton, on: bool = True) -> QPushButton:
@@ -107,6 +118,15 @@ def action_button(text: str, shape: str = "", fn=None, tip: str = "", primary: b
     if fn is not None:
         b.clicked.connect(lambda _=False: fn())
     return make_primary(b, primary)
+
+
+def release_after(menu, button: QPushButton):
+    """Qt can leave a button looking as if the mouse were still over it after its menu is closed."""
+    def done():
+        button.setAttribute(Qt.WA_UnderMouse, False)
+        button.setDown(False)
+        button.update()
+    menu.aboutToHide.connect(lambda: QTimer.singleShot(0, button, done))
 
 
 def dress(box: QDialogButtonBox, ok_text: str = "") -> QDialogButtonBox:
@@ -340,6 +360,8 @@ class VariablesTable(QTableWidget):
         h.setStretchLastSection(True)
         for col, width in enumerate((110, 200, 80, 115, 200)):
             self.setColumnWidth(col, width)
+        words = self.fontMetrics()                      # the measure in full, also in another language and font
+        self.setColumnWidth(3, max(115, 72 + max(words.horizontalAdvance(measure_name(m)) for m in MEASURES)))
         self.ds: Dataset | None = None
         self._loading = False
         self.itemChanged.connect(self._item_changed)

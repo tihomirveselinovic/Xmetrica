@@ -31,6 +31,27 @@ THEMES = {
         "scroll": "#c9ced6",
         "scroll_hover": "#a8aeb8",
     },
+    "dark": {
+        "page": "#1c1f26",
+        "side": "#16181e",
+        "hover": "#2a2f39",
+        "box": "#232936",
+        "line": "#343a46",
+        "field_line": "#596273",
+        "text": "#e7e9ee",
+        "soft": "#b0b7c3",
+        "faint": "#7f8896",
+        "accent": "#74a5f2",
+        "accent_dark": "#92b9f6",
+        "accent_soft": "#24334d",
+        "on_accent": "#0d1420",
+        "ok": "#6cc796",
+        "warn": "#e2ad5c",
+        "error": "#f28b82",
+        "off": "#252a33",
+        "scroll": "#454d5b",
+        "scroll_hover": "#5b6474",
+    },
 }
 _theme = "light"
 
@@ -40,6 +61,10 @@ GAP = 10                 # between neighbours
 MARGIN = 28              # around a page
 
 
+def theme() -> str:
+    return _theme
+
+
 def color(name: str) -> str:
     return THEMES[_theme][name]
 
@@ -47,6 +72,7 @@ def color(name: str) -> str:
 def stylesheet() -> str:
     c = THEMES[_theme]
     img = "controls:"            # Qt search path, see use()
+    end = "-dark.svg" if _theme == "dark" else ".svg"
     return f"""
 QWidget {{ font-family: {FONTS}; font-size: {SIZES['text']}; color: {c['text']}; }}
 QMainWindow, QDialog, QMessageBox, QWidget#page {{ background: {c['page']}; }}
@@ -62,7 +88,7 @@ QMenu::item:disabled {{ color: {c['faint']}; }}
 QMenu::separator {{ height: 1px; background: {c['line']}; margin: 5px 8px; }}
 QMenu::indicator {{ width: 14px; height: 14px; left: 6px; border: 1px solid {c['field_line']}; border-radius: 4px; }}
 QMenu::indicator:exclusive {{ border-radius: 7px; }}
-QMenu::indicator:checked {{ background: {c['accent']}; border-color: {c['accent']}; image: url({img}check.svg); }}
+QMenu::indicator:checked {{ background: {c['accent']}; border-color: {c['accent']}; image: url({img}check{end}); }}
 
 QWidget#side {{ background: {c['side']}; border-right: 1px solid {c['line']}; }}
 QWidget#side QLabel {{ background: transparent; }}
@@ -92,7 +118,7 @@ QPushButton:hover {{ background: {c['hover']}; }}
 QPushButton:pressed {{ background: {c['line']}; }}
 QPushButton:focus {{ border-color: {c['accent']}; }}
 QPushButton:disabled {{ color: {c['faint']}; background: {c['off']}; border-color: {c['line']}; }}
-QPushButton::menu-indicator {{ image: url({img}chevron-down.svg); width: 14px; height: 14px;
+QPushButton::menu-indicator {{ image: url({img}chevron-down{end}); width: 14px; height: 14px;
                                subcontrol-origin: padding; subcontrol-position: center right; right: 9px; }}
 QPushButton#menu {{ padding-right: 32px; }}
 QPushButton#primary {{ background: {c['accent']}; color: {c['on_accent']}; border: 1px solid {c['accent']}; }}
@@ -120,7 +146,7 @@ QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabl
 QComboBox {{ padding-right: 28px; combobox-popup: 0; }}
 QComboBoxPrivateContainer {{ background: {c['page']}; border: none; }}
 QComboBox::drop-down {{ border: none; width: 26px; }}
-QComboBox::down-arrow {{ image: url({img}chevron-down.svg); width: 15px; height: 15px; }}
+QComboBox::down-arrow {{ image: url({img}chevron-down{end}); width: 15px; height: 15px; }}
 QComboBox QAbstractItemView {{ border: 1px solid {c['field_line']}; border-radius: 0; padding: 4px; outline: none; }}
 QComboBox QAbstractItemView::item {{ min-height: 26px; padding: 2px 6px; }}
 QComboBox#cell {{ border: none; border-radius: 0; background: transparent; padding: 2px 18px 2px 6px; }}
@@ -128,8 +154,8 @@ QComboBox#cell:hover, QComboBox#cell:focus {{ background: {c['hover']}; }}
 QSpinBox, QDoubleSpinBox {{ padding-right: 0; min-width: 88px; }}
 QSpinBox::up-button, QDoubleSpinBox::up-button {{ subcontrol-position: top right; width: 22px; border: none; margin: 2px 2px 0 0; }}
 QSpinBox::down-button, QDoubleSpinBox::down-button {{ subcontrol-position: bottom right; width: 22px; border: none; margin: 0 2px 2px 0; }}
-QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ image: url({img}chevron-up.svg); width: 12px; height: 12px; }}
-QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url({img}chevron-down.svg); width: 12px; height: 12px; }}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ image: url({img}chevron-up{end}); width: 12px; height: 12px; }}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url({img}chevron-down{end}); width: 12px; height: 12px; }}
 QAbstractSpinBox QLineEdit {{ border: none; background: transparent; padding: 0 0 0 4px; min-height: 0; }}
 QTextEdit, QTextBrowser {{ padding: 4px; }}
 
@@ -138,9 +164,9 @@ QCheckBox::indicator, QListView::indicator {{ width: 16px; height: 16px; border:
                                               border-radius: 5px; background: {c['page']}; }}
 QCheckBox::indicator:hover, QListView::indicator:hover {{ border-color: {c['accent']}; }}
 QCheckBox::indicator:checked, QListView::indicator:checked {{ background: {c['accent']}; border-color: {c['accent']};
-                                                              image: url({img}check.svg); }}
+                                                              image: url({img}check{end}); }}
 QCheckBox::indicator:disabled {{ background: {c['off']}; border-color: {c['line']}; }}
-QCheckBox::indicator:checked:disabled {{ image: url({img}check-disabled.svg); }}
+QCheckBox::indicator:checked:disabled {{ image: url({img}check-disabled{end}); }}
 QRadioButton::indicator {{ width: 16px; height: 16px; border: 1px solid {c['field_line']}; border-radius: 8px; }}
 QRadioButton::indicator:hover {{ border-color: {c['accent']}; }}
 QRadioButton::indicator:checked {{ width: 8px; height: 8px; border: 5px solid {c['accent']}; border-radius: 9px; }}
@@ -190,4 +216,7 @@ def use(app, theme: str = "light"):
     for role in (QPalette.Text, QPalette.WindowText, QPalette.ButtonText):
         p.setColor(QPalette.Disabled, role, QColor(c["faint"]))
     app.setPalette(p)
+    if hasattr(app.styleHints(), "setColorScheme"):          # the title bar and the file dialogs of Windows
+        from PySide6.QtCore import Qt
+        app.styleHints().setColorScheme(Qt.ColorScheme.Dark if _theme == "dark" else Qt.ColorScheme.Unknown)
     app.setStyleSheet(stylesheet())
