@@ -37,6 +37,14 @@ def _e(s) -> str:
     return html.escape(str(s), quote=True)
 
 
+def on_screen(svg: str, page: str, text: str, soft: str, line: str, accent: str) -> str:
+    """The same chart in the colours of a dark window. Saved and exported charts stay on white."""
+    for old, new in (('fill="white"', f'fill="{page}"'), ("#111827", text), ("#374151", text), (GREY, soft),
+                     (GRID, line), (ACCENT_LIGHT, line), (ACCENT, accent), (RED, "#f08a5d")):
+        svg = svg.replace(old, new)
+    return svg
+
+
 def nice_ticks(lo: float, hi: float, n: int = 5) -> list[float]:
     """Round tick values covering [lo, hi]."""
     if not np.isfinite(lo) or not np.isfinite(hi):

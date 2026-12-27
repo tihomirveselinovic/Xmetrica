@@ -70,6 +70,8 @@ def test_texts_are_ready_for_translation():
                 if one:
                     assert set(re.findall(r"\{\w+\}", one)) <= set(re.findall(r"\{\w+\}", t)), (code, t)
             assert isinstance(x, str) or len(x) == len(forms), (code, t)
+        assert set(d["texts"]) == set(texts), (code, set(texts) ^ set(d["texts"]))         # tools/collect_texts.py --write
+        assert all(d["texts"].values()), (code, [t for t, x in d["texts"].items() if not x])
 
 
 def test_colours_and_icons():
@@ -92,8 +94,16 @@ def test_colours_and_icons():
                              ("soft", "box"), ("soft", "accent_soft"), ("accent", "accent_soft"), ("on_accent", "accent"),
                              ("on_accent", "accent_dark"), ("ok", "page"), ("warn", "page"), ("error", "page")):
             assert contrast(c[text], c[ground]) >= 4.5, (theme, text, ground, contrast(c[text], c[ground]))
-    for f in re.findall(r"url\(controls:([\w-]+\.svg)\)", stylesheet()):
-        assert os.path.isfile(resource_path("resources", "controls", f)), f
+    from xmetrica.gui import style
+    try:
+        for theme in THEMES:
+            style._theme = theme
+            files = re.findall(r"url\(controls:([\w.-]+)\)", stylesheet())
+            assert files and all(f.endswith("-dark.svg") == (theme == "dark") for f in files)
+            for f in files:
+                assert os.path.isfile(resource_path("resources", "controls", f)), f
+    finally:
+        style._theme = "light"
     with open(resource_path("resources", "icons.json"), encoding="utf-8") as f:
         icons = set(json.load(f)["icons"])
     for path in GUI:
@@ -128,7 +138,7 @@ def test_every_text_of_the_windows_is_translated():
         w.session.open_data(os.path.join(examples_dir(), "students.sav"))
         w._data_loaded()
         ds = w.session.dataset
-        data = {v.display_name() for v in ds.variables} | {"R", "Python"}
+        data = {v.display_name() for v in ds.variables} | {"R", "Python"} | set(i18n.available().values())
         names = {t for i in range(w.start.files.count()) for t in (w.start.files.item(i).text(),
                                                                    w.start.files.item(i).toolTip())}
 
@@ -427,3 +437,65 @@ def test_columns_of_words_and_numbers():
     t = results.table("t", "T", [("v", "V", "text"), ("g", "G", "text"), ("c", "C", "text"), ("n", "N", "int")],
                       [{"v": "a", "g": "Law", "c": "12", "n": 1}, {"v": "", "g": "Economics", "c": "36.7%", "n": 2}])
     assert results.text_columns(t) == [True, True, False, False]
+
+
+def test_language_look_and_keyboard():
+    """A new language or look: the same project in a new window. Shortcuts reach the steps, the button, the search."""
+    import pandas as pd
+    from PySide6.QtGui import QShortcut
+    from PySide6.QtWidgets import QMessageBox
+    from xmetrica import analyses
+    from xmetrica.gui import make_app, preferences, style
+    from xmetrica.gui.main_window import MainWindow
+    app = make_app()
+    w = MainWindow()
+    keys = (preferences.LANGUAGE, preferences.THEME, "recent")
+    old = {k: w.settings.value(k) for k in keys}
+    try:
+        w.settings.remove(preferences.LANGUAGE)
+        w.settings.setValue(preferences.THEME, "nonsense")
+        assert preferences.saved() == ("en", "light")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "many.csv")
+            pd.DataFrame({f"q{i}": [(r * (i + 2)) % 5 + 1 for r in range(20)] for i in range(12)}).to_csv(path, index=False)
+            w.open_data(path)
+            w.session.engine_name = "python"
+            item = w.session.add_and_run(analyses.get("descriptives").new_spec({"variables": ["q1"]}))
+            w.show_item(item)
+            w.go(4)
+            w.show()
+            session = w.session
+            w.set_preference("language", "bs")
+            w = app._xmetrica_window
+            assert w.session is session and w.shown_item is item and w.stack.currentIndex() == 4 and w.modified
+            assert w.steps.item(0).text() == "1  Podaci" and "Deskriptivna" in w.plan_list.item(0).text()
+            assert [a.text() for a in w.menuBar().actions()][0] == "&Datoteka"
+            assert "Jednostavnim" in w.result_view.toPlainText()
+            box = QMessageBox(QMessageBox.Question, "x", "x", QMessageBox.Yes | QMessageBox.No)
+            assert {b.text().replace("&", "") for b in box.buttons()} == {"Da", "Ne"}
+            box.deleteLater()
+            w.set_preference("theme", "dark")
+            w = app._xmetrica_window
+            assert style.theme() == "dark" and w.session is session and w.steps.item(0).text() == "1  Podaci"
+            chart = session.charts(item)[0]
+            assert 'fill="white"' in chart.svg and 'fill="white"' not in w._screen_svg(chart)
+            # ---- keyboard
+            assert {s.key().toString() for s in w.findChildren(QShortcut)} >= {"Ctrl+1", "Ctrl+6", "Ctrl+Return", "Ctrl+F"}
+            w._to_step(2)
+            assert w.stack.currentIndex() == 2
+            w.q_cards["scale"].click()
+            app.processEvents()
+            w._to_search()
+            assert w.scale_panel.items.parentWidget().field.hasFocus() or not app.focusWindow()
+            w._to_step(1)
+            app.processEvents()
+            w._main_button()
+            assert w.stack.currentIndex() == 2
+    finally:
+        for k, v in old.items():
+            w.settings.setValue(k, v) if v is not None else w.settings.remove(k)
+        preferences.apply(app, "en", "light")
+        w.modified = False
+        w.close()
+        w.deleteLater()
+        app._xmetrica_window = None
