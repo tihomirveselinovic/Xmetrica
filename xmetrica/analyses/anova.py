@@ -17,9 +17,12 @@ from __future__ import annotations
 
 import pandas as pd
 
-from ..results import fmt_value, new_result, table
+from ..i18n import R_, rt
+from ..results import new_result, table
+from . import words
 from .base import Check, Meta, Role, SpecError
-from .ttests import _TTestBase, _list, _plain, _r_val, _rs, _rvec, _same, _short, _sort_key, df_text, p_text
+from .ttests import _TTestBase, _list, _plain, _r_val, _rs, _rvec, _same, _short, _sort_key
+from .words import df_text, f2, p_text
 
 ES_KEYS = ("eta2_ci_low", "eta2_ci_high", "omega2_ci_low", "omega2_ci_high")
 
@@ -32,7 +35,7 @@ def es_label(v: float | None) -> str:
 
 
 class OneWayAnova(_TTestBase):
-    NONPARAMETRIC = ("kruskal", "Kruskal-Wallis test")
+    NONPARAMETRIC = ("kruskal", R_("Kruskal-Wallis test"))
 
     def __init__(self):
         super().__init__(
@@ -139,107 +142,116 @@ class OneWayAnova(_TTestBase):
     # ---- checks
     def _checks(self, spec, ds, raw=None):
         if raw is None:
-            return [Check("Normality and variances", "info", "Checked when the analysis is prepared.")]
+            return [Check(rt("Normality and variances"), "info", words.later())]
         labels = self.level_labels(spec, ds)
-        checks = [Check("Independent observations", "info",
-                        "Each case should be in one group only, and cases should not influence each other "
-                        "(this follows from the design).")]
+        checks = [Check(rt("Independent observations"), "info",
+                        rt("Each case should be in one group only, and cases should not influence each other "
+                           "(this follows from the design)."))]
         for t in raw["tests"]:
             name = self._name(t["name"], ds)
             small = [labels[gr["code"] - 1] for gr in t["groups"] if gr["n"] < 2]
             if small:
-                checks.append(Check(f"Group size: {name}", "warn",
-                                    f"{_list(small)} {'has' if len(small) == 1 else 'have'} fewer than two values; "
-                                    "Welch's F and the Games-Howell test need at least two per group."))
+                checks.append(Check(
+                    rt("Group size: {what}", what=name), "warn",
+                    rt("{group} has fewer than two values; Welch's F and the Games-Howell test need at least two per "
+                       "group.", group=small[0]) if len(small) == 1 else
+                    rt("{groups} have fewer than two values; Welch's F and the Games-Howell test need at least two per "
+                       "group.", groups=_list(small))))
             cells = [(f"{name}, {labels[gr['code'] - 1]}", gr["n"], gr.get("shapiro_w"), gr.get("shapiro_p"))
                      for gr in t["groups"] if gr["n"] > 0]
-            checks += self._normality_checks(cells, "ANOVA")
+            checks += self._normality_checks(cells, R_("ANOVA"))
             if t.get("levene_p") is not None:
                 eq = t["levene_p"] >= 0.05
-                checks.append(Check(f"Equal variances: {name}", "ok",
-                                    f"Levene F({t['levene_df1']}, {t['levene_df2']}) = {t['levene_f']:.2f}, "
-                                    f"{p_text(t['levene_p'])}. "
-                                    + ("Variances look equal." if eq else "Variances differ.")
-                                    + " Welch's F and the Games-Howell test, used by default, do not assume "
-                                      "equal variances."))
+                checks.append(Check(
+                    rt("Equal variances: {what}", what=name), "ok",
+                    rt("Levene F({df1}, {df2}) = {f}, {p}.", df1=t["levene_df1"], df2=t["levene_df2"],
+                       f=f2(t["levene_f"]), p=p_text(t["levene_p"])) + " "
+                    + (rt("Variances look equal.") if eq else rt("Variances differ.")) + " "
+                    + rt("Welch's F and the Games-Howell test, used by default, do not assume equal variances.")))
         return checks
 
     # ---- result
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        lvl = int(round(float(o["ci_level"]) * 100))
+        lvl = words.percent(o["ci_level"])
+        low, high = words.ci(o["ci_level"])
         labels = self.level_labels(spec, ds)
         gname = self._name(spec["roles"]["group"][0], ds)
-        res = new_result(self.id, self.title, engine, raw)
+        res = new_result(self.id, rt(self.title), engine, raw)
         desc, tests, ss, eff, gh, tk = [], [], [], [], [], []
         for t in raw["tests"]:
             name = self._name(t["name"], ds)
             for i, gr in enumerate(t["groups"]):
                 desc.append({"variable": name if i == 0 else "", "group": labels[gr["code"] - 1], **gr})
             w, c = t.get("welch") or {}, t.get("classic") or {}
-            tests.append({"variable": name, "test": "Welch (default)", **w})
-            tests.append({"variable": "", "test": "Classic (equal variances)",
+            tests.append({"variable": name, "test": rt("Welch (default)"), **w})
+            tests.append({"variable": "", "test": rt("Classic (equal variances)"),
                           **{k: c.get(k) for k in ("f", "df1", "df2", "p")}})
             if c:
-                ss += [{"variable": name, "source": "Between groups", "ss": c["ss_between"], "df": c["df1"],
+                ss += [{"variable": name, "source": rt("Between groups"), "ss": c["ss_between"], "df": c["df1"],
                         "ms": c["ms_between"], "f": c.get("f"), "p": c.get("p")},
-                       {"variable": "", "source": "Within groups", "ss": c["ss_within"], "df": c["df2"],
+                       {"variable": "", "source": rt("Within groups"), "ss": c["ss_within"], "df": c["df2"],
                         "ms": c["ms_within"]},
-                       {"variable": "", "source": "Total", "ss": c["ss_total"], "df": c["df1"] + c["df2"]}]
+                       {"variable": "", "source": rt("Total"), "ss": c["ss_total"], "df": c["df1"] + c["df2"]}]
             eff.append({"variable": name, **{k: v for k, v in t.items() if k.startswith(("levene", "eta2", "omega2"))},
                         "omega2_shown": None if t.get("omega2") is None else max(0.0, t["omega2"])})
             for rows, key in ((gh, "games_howell"), (tk, "tukey")):
                 for j, r in enumerate(t.get(key) or []):
                     rows.append({"variable": name if j == 0 else "",
                                  "pair": f"{labels[r['g2'] - 1]} - {labels[r['g1'] - 1]}", **r})
-        res["tables"].append(table("descriptives", f"Groups of {gname}",
-                                   [("variable", "Variable", "text"), ("group", "Group", "text"), ("n", "N", "int"),
+        res["tables"].append(table("descriptives", rt("Groups of {variable}", variable=gname),
+                                   [("variable", rt("Variable"), "text"), ("group", rt("Group"), "text"), ("n", "N", "int"),
                                     ("mean", "M", "f2"), ("sd", "SD", "f2"), ("se", "SE", "f2")], desc))
         res["tables"].append(table(
-            "test", "Tests of equal means",
-            [("variable", "Variable", "text"), ("test", "Test", "text"), ("f", "F", "f2"), ("df1", "df1", "df"),
+            "test", rt("Tests of equal means"),
+            [("variable", rt("Variable"), "text"), ("test", rt("Test"), "text"), ("f", "F", "f2"), ("df1", "df1", "df"),
              ("df2", "df2", "df"), ("p", "p", "p")], tests,
-            ["Welch's F does not assume equal variances and is used for the interpretation."]))
+            [rt("Welch's F does not assume equal variances and is used for the interpretation.")]))
         res["tables"].append(table(
-            "anova", "Analysis of variance (classic)",
-            [("variable", "Variable", "text"), ("source", "Source", "text"), ("ss", "SS", "f2"), ("df", "df", "int"),
+            "anova", rt("Analysis of variance (classic)"),
+            [("variable", rt("Variable"), "text"), ("source", rt("Source"), "text"), ("ss", "SS", "f2"), ("df", "df", "int"),
              ("ms", "MS", "f2"), ("f", "F", "f2"), ("p", "p", "p")], ss))
         res["tables"].append(table(
-            "levene", "Levene's test of equal variances",
-            [("variable", "Variable", "text"), ("levene_f", "F", "f2"), ("levene_df1", "df1", "int"),
+            "levene", rt("Levene's test of equal variances"),
+            [("variable", rt("Variable"), "text"), ("levene_f", "F", "f2"), ("levene_df1", "df1", "int"),
              ("levene_df2", "df2", "int"), ("levene_p", "p", "p")], eff,
-            ["Deviations from the group means. Shown for information: Welch's F does not assume equal variances."]))
+            [rt("Deviations from the group means. Shown for information: Welch's F does not assume equal variances.")]))
         res["tables"].append(table(
-            "effect", "Effect size",
-            [("variable", "Variable", "text"), ("eta2", "eta2", "f3"), ("eta2_ci_low", f"{lvl}% CI lower", "f3"),
-             ("eta2_ci_high", f"{lvl}% CI upper", "f3"), ("omega2_shown", "omega2", "f3"),
-             ("omega2_ci_low", f"{lvl}% CI lower", "f3"), ("omega2_ci_high", f"{lvl}% CI upper", "f3")], eff,
-            ["omega2 is less biased than eta2; negative estimates are shown as 0. Intervals from the noncentral "
-             "F distribution of the classic F."]))
-        ph_cols = [("variable", "Variable", "text"), ("pair", "Comparison", "text"), ("diff", "M diff.", "f2"),
-                   ("se", "SE", "f2"), ("ci_low", f"{lvl}% CI lower", "f2"), ("ci_high", f"{lvl}% CI upper", "f2"),
+            "effect", rt("Effect size"),
+            [("variable", rt("Variable"), "text"), ("eta2", "eta2", "f3"), ("eta2_ci_low", low, "f3"),
+             ("eta2_ci_high", high, "f3"), ("omega2_shown", "omega2", "f3"),
+             ("omega2_ci_low", low, "f3"), ("omega2_ci_high", high, "f3")], eff,
+            [rt("omega2 is less biased than eta2; negative estimates are shown as 0. Intervals from the noncentral F "
+                "distribution of the classic F.")]))
+        ph_cols = [("variable", rt("Variable"), "text"), ("pair", rt("Comparison"), "text"), ("diff", rt("M diff."), "f2"),
+                   ("se", "SE", "f2"), ("ci_low", low, "f2"), ("ci_high", high, "f2"),
                    ("p_adj", "p", "p")]
-        res["tables"].append(table("games_howell", "Post hoc comparisons: Games-Howell (default)", ph_cols, gh,
-                                   ["Does not assume equal variances. p-values and intervals are adjusted for "
-                                    "all comparisons (studentized range)."]))
-        res["tables"].append(table("tukey", "Post hoc comparisons: Tukey-Kramer (equal variances)", ph_cols, tk,
-                                   ["p-values and intervals are adjusted for all comparisons (studentized range)."]))
+        res["tables"].append(table("games_howell", rt("Post hoc comparisons: Games-Howell (default)"), ph_cols, gh,
+                                   [rt("Does not assume equal variances. p-values and intervals are adjusted for "
+                                       "all comparisons (studentized range).")]))
+        res["tables"].append(table("tukey", rt("Post hoc comparisons: Tukey-Kramer (equal variances)"), ph_cols, tk,
+                                   [rt("p-values and intervals are adjusted for all comparisons (studentized range).")]))
         for t in raw["tests"]:
             name = self._name(t["name"], ds)
             w = t.get("welch") or {}
             if w.get("f") is None:
-                res["warnings"].append(f"{name}: Welch's F needs at least two values with some spread in each group"
-                                       + ("; the classic F is shown." if (t.get("classic") or {}).get("f") is not None
-                                          else "."))
+                res["warnings"].append(
+                    rt("{variable}: Welch's F needs at least two values with some spread in each group; the classic F is "
+                       "shown.", variable=name) if (t.get("classic") or {}).get("f") is not None else
+                    rt("{variable}: Welch's F needs at least two values with some spread in each group.", variable=name))
                 continue
             sig = w["p"] < 0.05
             om = max(0.0, t["omega2"]) if t.get("omega2") is not None else None
-            es = (f", omega2 = {fmt_value(om, 'f2')} ({es_label(om)} effect)" if om is not None else "")
-            stat = f"Welch's F({df_text(w['df1'])}, {df_text(w['df2'])}) = {w['f']:.2f}, {p_text(w['p'])}{es}"
+            values = {"df1": df_text(w["df1"]), "df2": df_text(w["df2"]), "f": f2(w["f"]), "p": p_text(w["p"])}
+            stat = (rt("Welch's F({df1}, {df2}) = {f}, {p}", **values) if om is None else
+                    rt("Welch's F({df1}, {df2}) = {f}, {p}, omega2 = {omega2} ({effect})", **values, omega2=f2(om),
+                       effect=words.effect(es_label(om))))
             if not sig:
-                res["interpretation"].append(f"{name}: the groups of {gname} do not differ significantly, {stat}.")
+                res["interpretation"].append(rt("{variable}: the groups of {grouping} do not differ significantly, "
+                                                "{stats}.", variable=name, grouping=gname, stats=stat))
                 continue
-            res["interpretation"].append(f"{name}: the groups of {gname} differ significantly, {stat}.")
+            res["interpretation"].append(rt("{variable}: the groups of {grouping} differ significantly, {stats}.",
+                                            variable=name, grouping=gname, stats=stat))
             means = {gr["code"]: gr.get("mean") for gr in t["groups"]}
             diffs = [r for r in (t.get("games_howell") or []) if r["p_adj"] < 0.05]
             if t["k"] > 2:
@@ -247,18 +259,21 @@ class OneWayAnova(_TTestBase):
                     parts = []
                     for r in diffs:
                         hi, lo = (r["g2"], r["g1"]) if r["diff"] > 0 else (r["g1"], r["g2"])
-                        parts.append(f"{labels[hi - 1]} (M = {means[hi]:.2f}) higher than {labels[lo - 1]} "
-                                     f"(M = {means[lo]:.2f}), {p_text(r['p_adj'])}")
+                        parts.append(rt("{higher} (M = {mean1}) higher than {lower} (M = {mean2}), {p}",
+                                        higher=labels[hi - 1], mean1=f2(means[hi]), lower=labels[lo - 1],
+                                        mean2=f2(means[lo]), p=p_text(r["p_adj"])))
                     res["interpretation"].append("  Games-Howell: " + "; ".join(parts) + ".")
                 else:
-                    res["interpretation"].append("  Games-Howell: no pair of groups differs significantly on its "
-                                                 "own (the overall difference is spread over several groups).")
+                    res["interpretation"].append("  Games-Howell: " + rt(
+                        "no pair of groups differs significantly on its own (the overall difference is spread over several "
+                        "groups)."))
         names = [self._name(t["name"], ds) for t in raw["tests"]]
-        res["methods"] = (f"Welch's one-way analyses of variance (which do not assume equal variances) compared "
-                          f"{_list(names)} between the groups of {gname} ({_list(labels)}), followed by "
-                          f"Games-Howell post hoc tests. Effect sizes are eta squared and omega squared with {lvl}% "
-                          "confidence intervals; normality was checked with the Shapiro-Wilk test in each group and "
-                          "the equality of variances with Levene's test.")
+        res["methods"] = rt(
+            "Welch's one-way analyses of variance (which do not assume equal variances) compared {variables} between the "
+            "groups of {grouping} ({groups}), followed by Games-Howell post hoc tests. Effect sizes are eta squared and "
+            "omega squared with {level}% confidence intervals; normality was checked with the Shapiro-Wilk test in each "
+            "group and the equality of variances with Levene's test.", variables=_list(names), grouping=gname,
+            groups=_list(labels), level=lvl)
         return res
 
     # ---- scripts

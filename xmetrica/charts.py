@@ -13,6 +13,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .i18n import number, rt
+
 ACCENT = "#2f6fb0"
 ACCENT_LIGHT = "#a9c4e2"
 GREY = "#6b7280"
@@ -71,8 +73,10 @@ def _fmt_tick(v: float, ticks: list[float]) -> str:
     dec = max(0, -int(math.floor(math.log10(step)))) if step < 1 else 0
     if step < 1 and round(step * 10 ** dec, 6) % 1:
         dec += 1
+    if step >= 1 and round(step, 6) % 1:        # steps of 2.5: 57.5, 60.0, 62.5
+        dec = 1
     s = f"{v:.{dec}f}"
-    return "0" if s in ("-0", "-0.0", "-0.00") else s
+    return "0" if s in ("-0", "-0.0", "-0.00") else number(s)
 
 
 class Plot:
@@ -167,7 +171,7 @@ def histogram(values, title, xlabel) -> str:
     x = x[np.isfinite(x)]
     n = len(x)
     if n == 0:
-        return Plot(0, 1, 0, 1, title, xlabel, "Count").svg()
+        return Plot(0, 1, 0, 1, title, xlabel, rt("Count")).svg()
     if np.ptp(x) == 0:
         edges = np.array([x[0] - 0.5, x[0] + 0.5])
     else:
@@ -177,7 +181,7 @@ def histogram(values, title, xlabel) -> str:
         edges = np.linspace(x.min(), x.max(), k + 1)
     counts, edges = np.histogram(x, bins=edges)
     xt = nice_ticks(edges[0], edges[-1])
-    p = Plot(edges[0], edges[-1], 0, counts.max() * 1.25 if counts.max() else 1, title, xlabel, "Count", xticks=xt)
+    p = Plot(edges[0], edges[-1], 0, counts.max() * 1.25 if counts.max() else 1, title, xlabel, rt("Count"), xticks=xt)
     for c, a, b in zip(counts, edges[:-1], edges[1:]):
         if c:
             p.rect(a, 0, b, c)
@@ -197,12 +201,13 @@ def histogram(values, title, xlabel) -> str:
     return p.svg()
 
 
-def bars(labels, percents, title, ylabel="Percent of valid values") -> str:
+def bars(labels, percents, title, ylabel="") -> str:
     k = len(labels)
-    p = Plot(-0.6, k - 0.4, 0, max(percents) * 1.15 if percents else 1, title, "", ylabel, xcats=list(labels))
+    p = Plot(-0.6, k - 0.4, 0, max(percents) * 1.15 if percents else 1, title, "",
+             ylabel or rt("Percent of valid values"), xcats=list(labels))
     for i, v in enumerate(percents):
         p.rect(i - 0.35, 0, i + 0.35, v)
-        p.text(i, v, f"{v:.1f}%", dy=-4, size=10)
+        p.text(i, v, number(f"{v:.1f}%"), dy=-4, size=10)
     return p.svg()
 
 
@@ -235,7 +240,7 @@ def scatter(x, y, title, xlabel, ylabel, line=None, seed=1) -> str:
                     if lo <= xx <= hi and min(ylo, yhi) <= yy <= max(ylo, yhi):
                         hi, yhi = xx, yy
         p.line(lo, ylo, hi, yhi, color=RED, width=1.8)
-    p.note(f"N = {n}" + (f" (a random {MAX_POINTS} shown)" if n > MAX_POINTS else ""))
+    p.note(rt("N = {n} (a random {shown} shown)", n=n, shown=MAX_POINTS) if n > MAX_POINTS else f"N = {n}")
     return p.svg()
 
 
@@ -258,29 +263,31 @@ def means_ci(labels, means, lows, highs, title, ylabel, ref=None, ref_label="") 
             p.line(i - 0.08, b, i + 0.08, b, color=ACCENT, width=1.6)
         if m is not None:
             p.points([i], [m], r=4.5, color=ACCENT, opacity=1)
-    p.note("Means with 95% confidence intervals")
+    p.note(rt("Means with 95% confidence intervals"))
     return p.svg()
 
 
-def residuals_fitted(fitted, std_resid, title="Residuals against predicted values") -> str:
+def residuals_fitted(fitted, std_resid, title="") -> str:
+    title = title or rt("Residuals against predicted values")
     f, r = np.asarray(fitted, float), np.asarray(std_resid, float)
     f, r = f[np.isfinite(r)], r[np.isfinite(r)]          # cases fitted exactly have no standardized residual
     if not len(r):
-        return Plot(-3, 3, -3.5, 3.5, title, "Predicted value", "Standardized residual").svg()
+        return Plot(-3, 3, -3.5, 3.5, title, rt("Predicted value"), rt("Standardized residual")).svg()
     lim = max(3.5, float(np.nanmax(np.abs(r))) if len(r) else 3.5)
-    p = Plot(f.min(), f.max(), -lim, lim, title, "Predicted value", "Standardized residual")
+    p = Plot(f.min(), f.max(), -lim, lim, title, rt("Predicted value"), rt("Standardized residual"))
     p.line(p.x0, 0, p.x1, 0, color=GREY)
     for v in (-3, 3):
         p.line(p.x0, v, p.x1, v, color=RED, dash="4 3", width=1)
     big = np.abs(r) > 3
     p.points(f[~big], r[~big])
     p.points(f[big], r[big], color=RED, opacity=0.9, r=3.2)
-    p.note("A pattern or a funnel shape points to a problem")
+    p.note(rt("A pattern or a funnel shape points to a problem"))
     return p.svg()
 
 
-def qq(std_resid, title="Normal Q-Q plot of the residuals") -> str:
+def qq(std_resid, title="") -> str:
     from scipy import stats
+    title = title or rt("Normal Q-Q plot of the residuals")
     r = np.asarray(std_resid, float)
     r = np.sort(r[np.isfinite(r)])
     n = len(r)
@@ -288,27 +295,28 @@ def qq(std_resid, title="Normal Q-Q plot of the residuals") -> str:
         return Plot(-3, 3, -3, 3, title).svg()
     q = stats.norm.ppf((np.arange(1, n + 1) - 0.375) / (n + 0.25))     # Blom's plotting positions
     lo, hi = min(q.min(), r.min()), max(q.max(), r.max())
-    p = Plot(lo, hi, lo, hi, title, "Expected under normality", "Standardized residual")
+    p = Plot(lo, hi, lo, hi, title, rt("Expected under normality"), rt("Standardized residual"))
     p.line(max(lo, p.x0), max(lo, p.y0), min(hi, p.x1), min(hi, p.y1), color=RED, width=1.4)
     p.points(q, r)
-    p.note("Points near the line: normal residuals")
+    p.note(rt("Points near the line: normal residuals"))
     return p.svg()
 
 
-def cooks(values, n_pred, title="Cook's distance") -> str:
+def cooks(values, n_pred, title="") -> str:
+    title = title or rt("Cook's distance")
     c = np.asarray(values, float)
     n = len(c)
     thr = 4 / n if n else 0
     top = float(np.nanmax(c)) if np.isfinite(c).any() else thr
-    p = Plot(1, max(2, n), 0, max(top, thr, 1e-9) * 1.15, title, "Case (order in the data)",
-             "Cook's distance")
+    p = Plot(1, max(2, n), 0, max(top, thr, 1e-9) * 1.15, title,
+             rt("Case (order in the data)"), rt("Cook's distance"))
     for i, v in enumerate(c, 1):
         if not np.isfinite(v):
             continue
         p.line(i, 0, i, v, color=RED if v > thr else ACCENT, width=1)
     p.line(p.x0, thr, p.x1, thr, color=RED, dash="4 3", width=1)
     p.text(p.x1, thr, "4/N", anchor="end", dy=-4, size=10, color=RED)
-    p.note("Cases above the line influence the model strongly")
+    p.note(rt("Cases above the line influence the model strongly"))
     return p.svg()
 
 
@@ -356,9 +364,9 @@ def _label(ds, name):
 def _descriptives(a, result, spec, ds):
     out = []
     for name in spec["roles"]["variables"]:
-        out.append(Chart(f"hist_{name}", f"Distribution of {_label(ds, name)}",
-                         histogram(ds.numeric_column(name).to_numpy(), f"Distribution of {_label(ds, name)}",
-                                   _label(ds, name))))
+        title = rt("Distribution of {variable}", variable=_label(ds, name))
+        out.append(Chart(f"hist_{name}", title,
+                         histogram(ds.numeric_column(name).to_numpy(), title, _label(ds, name))))
     return out
 
 
@@ -373,7 +381,7 @@ def _frequencies(a, result, spec, ds):
             continue
         labels = [ds.value_label(name, val) or str(val) for val in valid]
         pcts = [100 * counts.get(k, 0) / total for k in range(1, len(valid) + 1)]
-        title = f"Frequencies of {_label(ds, name)}"
+        title = rt("Frequencies of {variable}", variable=_label(ds, name))
         out.append(Chart(f"bars_{name}", title, bars(labels, pcts, title)))
     return out
 
@@ -389,7 +397,7 @@ def _correlation(a, result, spec, ds):
         if ok.sum() > 2 and np.ptp(xv[ok]) > 0:
             b, a0 = np.polyfit(xv[ok], yv[ok], 1)
             line = (a0, b)
-        title = f"{_label(ds, y)} and {_label(ds, x)}"
+        title = rt("{first} and {second}", first=_label(ds, y), second=_label(ds, x))
         out.append(Chart(f"scatter_{x}_{y}", title, scatter(xv, yv, title, _label(ds, x), _label(ds, y), line)))
     return out
 
@@ -405,7 +413,7 @@ def _groups(a, result, spec, ds):
             labs = labels
         else:
             labs = [labels[g["code"] - 1] for g in groups]
-        title = f"{_label(ds, t['name'])} by group"
+        title = rt("{variable} by group", variable=_label(ds, t["name"]))
         out.append(Chart(f"means_{t['name']}", title,
                          means_ci(labs, means, [c[0] for c in cis], [c[1] for c in cis], title, _label(ds, t["name"]))))
     return out
@@ -417,9 +425,9 @@ def _paired(a, result, spec, ds):
         labs = [_label(ds, t["first"]), _label(ds, t["second"])]
         means = [t.get("mean1"), t.get("mean2")]
         cis = [_t_ci(t.get("mean1"), t.get("sd1"), t.get("n")), _t_ci(t.get("mean2"), t.get("sd2"), t.get("n"))]
-        title = f"{labs[0]} and {labs[1]}"
+        title = rt("{first} and {second}", first=labs[0], second=labs[1])
         out.append(Chart(f"means_{t['first']}_{t['second']}", title,
-                         means_ci(labs, means, [c[0] for c in cis], [c[1] for c in cis], title, "Mean")))
+                         means_ci(labs, means, [c[0] for c in cis], [c[1] for c in cis], title, rt("Mean"))))
     return out
 
 
@@ -431,24 +439,24 @@ def _one(a, result, spec, ds):
     labs = [_label(ds, t["name"]) for t in tests]
     means = [t.get("mean") for t in tests]
     cis = [_t_ci(t.get("mean"), t.get("sd"), t.get("n")) for t in tests]
-    title = "Means and the test value"
-    return [Chart("means_one", title, means_ci(labs, means, [c[0] for c in cis], [c[1] for c in cis], title, "Mean",
-                                               ref=mu, ref_label=f"test value {mu:g}"))]
+    title = rt("Means and the test value")
+    return [Chart("means_one", title, means_ci(labs, means, [c[0] for c in cis], [c[1] for c in cis], title, rt("Mean"),
+                                               ref=mu, ref_label=rt("test value {value}", value=number(f"{mu:g}"))))]
 
 
 def _scree(a, result, spec, ds):
     ev = result["raw"]["eigen"]
     xs = list(range(1, len(ev) + 1))
     real, high = [e["value"] for e in ev], [e["random_high"] for e in ev]
-    title = "Scree plot with parallel analysis"
+    title = rt("Scree plot with parallel analysis")
     step = 1 if len(xs) <= 15 else 2 if len(xs) <= 30 else 5 if len(xs) <= 75 else 10
     ticks = [0] + [x for x in xs if x % step == 0] + ([len(xs) + step - len(xs) % step] if len(xs) % step else [])
-    p = Plot(0, ticks[-1], 0, max(real + high) * 1.05, title, "Factor", "Eigenvalue", xticks=ticks)
+    p = Plot(0, ticks[-1], 0, max(real + high) * 1.05, title, rt("Factor"), rt("Eigenvalue"), xticks=ticks)
     p.polyline(xs, high, color=RED, width=1.3)
     p.points(xs, high, r=2.2, color=RED, opacity=1)
     p.polyline(xs, real)
     p.points(xs, real, r=3.2, opacity=1)
-    p.note("Blue: these items. Red: 95th percentile of random data")
+    p.note(rt("Blue: these items. Red: 95th percentile of random data"))
     return [Chart("scree", title, p.svg())]
 
 
@@ -457,15 +465,15 @@ def _regression(a, result, spec, ds):
     cases = raw.get("cases")
     if not cases:
         return []
-    out = [Chart("resid_fitted", "Residuals against predicted values",
+    out = [Chart("resid_fitted", rt("Residuals against predicted values"),
                  residuals_fitted(cases["fitted"], cases["std_resid"])),
-           Chart("qq", "Normal Q-Q plot of the residuals", qq(cases["std_resid"])),
-           Chart("cooks", "Cook's distance", cooks(cases["cooks"], raw["blocks"][-1]["k"]))]
+           Chart("qq", rt("Normal Q-Q plot of the residuals"), qq(cases["std_resid"])),
+           Chart("cooks", rt("Cook's distance"), cooks(cases["cooks"], raw["blocks"][-1]["k"]))]
     preds = spec["roles"]["predictors"]
     if len(preds) == 1 and not a.is_categorical(ds, preds[0]):
         y = spec["roles"]["outcome"][0]
         c = raw["blocks"][-1]["coefficients"]
-        title = f"{_label(ds, y)} and {_label(ds, preds[0])}"
+        title = rt("{first} and {second}", first=_label(ds, y), second=_label(ds, preds[0]))
         out.insert(0, Chart("scatter", title, scatter(ds.numeric_column(preds[0]).to_numpy(),
                                                       ds.numeric_column(y).to_numpy(), title, _label(ds, preds[0]),
                                                       _label(ds, y), (c[0]["b"], c[1]["b"]))))

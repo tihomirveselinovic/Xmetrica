@@ -11,11 +11,13 @@ from datetime import datetime, timezone
 from xml.sax.saxutils import escape
 
 from . import APP_NAME, __version__
+from .i18n import report_in, report_language, rt
 from .results import _cells, data_line, text_columns
 
 FONT = "Times New Roman"
 BODY_PT = 12
 TABLE_PT = 10
+LANGUAGES = {"bs": "bs-Latn-BA"}      # for the spelling check of Word
 EMU_PER_PX = 914400 / 96          # charts are sized in pixels at 96 dpi
 
 
@@ -113,54 +115,55 @@ def _image(rid: str, n: int, width_px: int, height_px: int, title: str) -> str:
 def build_docx(path: str, title: str, items: list, data_text: str = "", png=None) -> dict:
     """items: [(result, charts)] with charts = [Chart] (may be empty). png(chart) -> PNG bytes or None
     (without it no figures are written). Returns counts of tables and figures."""
-    body = [_p(_run(title or "Results", bold=True, size=14), align="center", space_after=240)]
+    body = [_p(_run(title or rt("Results"), bold=True, size=14), align="center", space_after=240)]
     if data_text:
         body.append(_p(_run(data_text, italic=True, size=10), align="center", space_after=360))
     methods = [r.get("methods") for r, _ in items if r.get("methods")]
     if methods:
-        body.append(_p(_run("Statistical Analysis", bold=True), keep_next=True))
+        body.append(_p(_run(rt("Statistical Analysis"), bold=True), keep_next=True))
         body.append(_p(" ".join(methods), indent_first=True))
-    body.append(_p(_run("Results", bold=True), keep_next=True))
+    body.append(_p(_run(rt("Results"), bold=True), keep_next=True))
     media, tables, figures = [], 0, 0
     for result, charts in items:
-        body.append(_p(_run(result["title"], bold=True, italic=True), keep_next=True))
-        for s in result.get("interpretation", []):
-            body.append(_p(s, indent_first=True))
-        for tab in result["tables"]:
-            if not tab["rows"]:
-                continue
-            tables += 1
-            body.append(_p(_run(f"Table {tables}", bold=True), keep_next=True, space_after=0))
-            body.append(_p(_run(tab["title"], italic=True), keep_next=True))
-            body.append(_table(tab))
-            notes = list(tab.get("footnotes", []))
-            if notes:
-                body.append(_p(_run("Note. ", italic=True, size=TABLE_PT) + _run(" ".join(notes), size=TABLE_PT),
-                               space_after=240))
-            else:
-                body.append(_p("", space_after=120))
-        for c in charts if png else []:
-            data = png(c)
-            if not data:
-                continue
-            figures += 1
-            rid = f"rIdImg{figures}"
-            media.append((rid, f"media/figure{figures}.png", data))
-            body.append(_p(_run(f"Figure {figures}", bold=True), keep_next=True, space_after=0))
-            body.append(_p(_run(c.title, italic=True), keep_next=True))
-            body.append(_p(_image(rid, figures, c.width, c.height, c.title), keep_next=True))
-        extra = list(result.get("warnings", [])) + list(result.get("notes", []))
-        ver = result.get("verification")
-        if ver:
-            extra.append(ver["text"])
-        eng = result.get("engine", {})
-        if eng:
-            extra.append(f"Computed with {eng.get('label', eng.get('name', ''))}.")
-        if result.get("data"):
-            extra.append(f"Data: {data_line(result['data'])}.")
-        for s in extra:
-            body.append(_p(_run(s, size=9, color="555555"), space_after=60))
-        body.append(_p("", space_after=240))
+        with report_in(result.get("language")):
+            body.append(_p(_run(result["title"], bold=True, italic=True), keep_next=True))
+            for s in result.get("interpretation", []):
+                body.append(_p(s, indent_first=True))
+            for tab in result["tables"]:
+                if not tab["rows"]:
+                    continue
+                tables += 1
+                body.append(_p(_run(rt("Table {n}", n=tables), bold=True), keep_next=True, space_after=0))
+                body.append(_p(_run(tab["title"], italic=True), keep_next=True))
+                body.append(_table(tab))
+                notes = list(tab.get("footnotes", []))
+                if notes:
+                    body.append(_p(_run(rt("Note.") + " ", italic=True, size=TABLE_PT) + _run(" ".join(notes), size=TABLE_PT),
+                                   space_after=240))
+                else:
+                    body.append(_p("", space_after=120))
+            for c in charts if png else []:
+                data = png(c)
+                if not data:
+                    continue
+                figures += 1
+                rid = f"rIdImg{figures}"
+                media.append((rid, f"media/figure{figures}.png", data))
+                body.append(_p(_run(rt("Figure {n}", n=figures), bold=True), keep_next=True, space_after=0))
+                body.append(_p(_run(c.title, italic=True), keep_next=True))
+                body.append(_p(_image(rid, figures, c.width, c.height, c.title), keep_next=True))
+            extra = list(result.get("warnings", [])) + list(result.get("notes", []))
+            ver = result.get("verification")
+            if ver:
+                extra.append(ver["text"])
+            eng = result.get("engine", {})
+            if eng:
+                extra.append(rt("Computed with {engine}", engine=eng.get("label", eng.get("name", ""))) + ".")
+            if result.get("data"):
+                extra.append(rt("Data: {data}.", data=data_line(result["data"])))
+            for s in extra:
+                body.append(_p(_run(s, size=9, color="555555"), space_after=60))
+            body.append(_p("", space_after=240))
     sect = ('<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'
             '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>'
             "</w:sectPr>")
@@ -175,7 +178,7 @@ def build_docx(path: str, title: str, items: list, data_text: str = "", png=None
               '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
               f'<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="{FONT}" w:hAnsi="{FONT}" w:cs="{FONT}" '
               f'w:eastAsia="{FONT}"/><w:sz w:val="{BODY_PT * 2}"/><w:szCs w:val="{BODY_PT * 2}"/>'
-              '<w:lang w:val="en-US"/></w:rPr></w:rPrDefault>'
+              f'<w:lang w:val="{LANGUAGES.get(report_language(), "en-US")}"/></w:rPr></w:rPrDefault>'
               '<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="360" w:lineRule="auto"/></w:pPr></w:pPrDefault>'
               "</w:docDefaults>"
               '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>'
