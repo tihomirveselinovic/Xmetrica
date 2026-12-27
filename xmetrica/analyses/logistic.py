@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..i18n import rnt, rt
+from ..i18n import rnt, rt, tr
 from ..results import new_result, table
 from . import words
 from .base import Check, Meta, Role, SpecError
@@ -78,13 +78,13 @@ class LogisticRegression(LinearRegression):
         y = spec["roles"]["outcome"][0]
         _codes, valid, _missing = ds.categories(y)
         if len(valid) != 2:
-            raise SpecError(f"The outcome '{y}' must have exactly two categories (it has {len(valid)}).")
+            raise SpecError(tr("The outcome '{name}' must have exactly two categories (it has {n}).", name=y, n=len(valid)))
         ev = self.options(spec).get("event")
         if ev is None:
             return valid, valid[1]
         match = [v for v in valid if _same(ev, v)]
         if not match:
-            raise SpecError(f"The event category {ev!r} does not occur in {y}.")
+            raise SpecError(tr("The event category {category} does not occur in {variable}.", category=repr(ev), variable=y))
         return valid, match[0]
 
     def validate(self, spec, ds):
@@ -97,10 +97,10 @@ class LogisticRegression(LinearRegression):
         except SpecError as e:
             errors.append(str(e))
         if not 0 < float(self.options(spec).get("cutoff", 0.5)) < 1:
-            errors.append("The classification cutoff must be between 0 and 1.")
+            errors.append(tr("The classification cutoff must be between 0 and 1."))
         errors += [e for e in self._predictor_errors(spec, ds) if e not in errors]
         if y in spec["roles"]["predictors"]:
-            errors.append("The outcome cannot also be a predictor.")
+            errors.append(tr("The outcome cannot also be a predictor."))
         return errors
 
     def _predictor_errors(self, spec, ds):
@@ -108,16 +108,16 @@ class LogisticRegression(LinearRegression):
         o = self.options(spec)
         preds = spec["roles"]["predictors"]
         if len(set(preds)) != len(preds):
-            errors.append("Each predictor can be chosen once.")
+            errors.append(tr("Each predictor can be chosen once."))
         blocks = self.blocks(spec)
         if any(not b for b in blocks):
-            errors.append("A block has no predictors.")
+            errors.append(tr("A block has no predictors."))
         if sorted(n for b in blocks for n in b) != sorted(preds):
-            errors.append("The blocks must contain each predictor exactly once.")
+            errors.append(tr("The blocks must contain each predictor exactly once."))
         if not (0.5 < float(o.get("ci_level", 0.95)) < 1):
-            errors.append("Confidence level must be between 0.5 and 1 (e.g. 0.95).")
+            errors.append(tr("Confidence level must be between 0.5 and 1 (e.g. 0.95)."))
         for name in set(o.get("reference") or {}) - set(preds):
-            errors.append(f"A reference category is given for '{name}', which is not a predictor.")
+            errors.append(tr("A reference category is given for '{name}', which is not a predictor.", name=name))
         for name in preds:
             if name in ds and self.is_categorical(ds, name):
                 try:
@@ -126,7 +126,7 @@ class LogisticRegression(LinearRegression):
                     errors.append(str(e))
                     continue
                 if len(valid) < 2:
-                    errors.append(f"'{name}' has fewer than two categories.")
+                    errors.append(tr("'{name}' has fewer than two categories.", name=name))
                 elif len(valid) > MAX_LEVELS:
                     errors.append(self.too_many_levels(ds, name, len(valid)))
         return errors

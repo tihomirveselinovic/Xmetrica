@@ -12,7 +12,7 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
-from ..i18n import R_, rnt, rt
+from ..i18n import R_, ntr, rnt, rt, tr
 from ..results import new_result, table
 from . import words
 from .base import AnalysisDef, Check, Meta, Role
@@ -34,10 +34,6 @@ def kmo_word(x: float) -> str:
     """Kaiser's (1974) steps in plain words."""
     return (rt("unacceptable") if x < 0.5 else rt("poor") if x < 0.6 else rt("mediocre") if x < 0.7 else
             rt("acceptable") if x < 0.8 else rt("good") if x < 0.9 else rt("excellent"))
-
-
-def _factors(q: int) -> str:
-    return "1 factor" if q == 1 else f"{q} factors"
 
 
 def _suggests(q: int) -> str:
@@ -123,35 +119,38 @@ class FactorAnalysis(AnalysisDef):
         names = spec.get("roles", {}).get("items", [])
         o = self.options(spec)
         if len(set(names)) != len(names):
-            errors.append("Each item can be chosen once.")
+            errors.append(tr("Each item can be chosen once."))
         for n in names:
             if n in ds and ds.variable(n).type != "numeric":
-                errors.append(f"'{n}' is text; recode its answers to numbers first (Transform > Recode values).")
+                errors.append(tr("'{name}' is text; recode its answers to numbers first (Transform > Recode values).", name=n))
         for key, allowed in (("extraction", METHODS), ("rotation", ROTATIONS), ("correlation", ("pearson", "polychoric"))):
             if o[key] not in allowed:
-                errors.append(f"Unknown {key} '{o[key]}'.")
+                errors.append(tr("Unknown {option} '{value}'.", option=key, value=o[key]))
         try:
             if not 0 <= float(o["cutoff"]) < 1:
-                errors.append("The cut-off for loadings must be at least 0 and below 1.")
+                errors.append(tr("The cut-off for loadings must be at least 0 and below 1."))
         except (TypeError, ValueError):
-            errors.append("The cut-off for loadings must be a number.")
+            errors.append(tr("The cut-off for loadings must be a number."))
         q = o["n_factors"]
         if q is not None and (isinstance(q, bool) or not isinstance(q, (int, float)) or q != int(q) or q < 1):
-            errors.append("The number of factors must be a whole number of at least 1.")
+            errors.append(tr("The number of factors must be a whole number of at least 1."))
         elif q is not None and len(names) >= 3 and q > self.most_factors(len(names)):
-            errors.append(f"{len(names)} items can hold at most {_factors(self.most_factors(len(names)))}.")
+            errors.append(ntr("{k} items can hold at most {n} factor.", "{k} items can hold at most {n} factors.",
+                              self.most_factors(len(names)), k=len(names)))
         if not errors:
             f = ds.analysis_frame(names).dropna()
             if len(f) <= len(names):
-                errors.append(f"Only {len(f)} case(s) answered all items; more cases than items are needed.")
+                errors.append(ntr("Only {n} case answered all items; more cases than items are needed.",
+                                  "Only {n} cases answered all items; more cases than items are needed.", len(f)))
             else:
                 same = [n for n in names if f[n].max() == f[n].min()]
                 if same:
-                    errors.append(f"{_list(same)}: all cases gave the same answer. Leave it out.")
+                    errors.append(tr("{items}: all cases gave the same answer. Leave it out.", items=", ".join(same)))
                 many = [n for n in names if f[n].nunique() > MOST_ANSWERS]
                 if o["correlation"] == "polychoric" and many:
-                    errors.append(f"{_list(many)}: more than {MOST_ANSWERS} different values. Polychoric correlations are "
-                                  "for items with a few ordered answers; use Pearson correlations.")
+                    errors.append(tr("{items}: more than {most} different values. Polychoric correlations are for items "
+                                     "with a few ordered answers; use Pearson correlations.",
+                                     items=", ".join(many), most=MOST_ANSWERS))
         return errors
 
     def _name(self, n, ds):
