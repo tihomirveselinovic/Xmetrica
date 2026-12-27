@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from ..i18n import rnt, rt
+from ..i18n import rnt, rt, tr
 from ..results import fmt_value, new_result, table
 from . import words
 from .base import AnalysisDef, Check, Meta, Role, SpecError
@@ -101,7 +101,8 @@ class LinearRegression(AnalysisDef):
         else:
             match = [v for v in valid if _same(ref, v)]
             if not match:
-                raise SpecError(f"Reference category {ref!r} does not occur in {name}.")
+                raise SpecError(tr("Reference category {category} does not occur in {variable}.", category=repr(ref),
+                                   variable=name))
             ref = match[0]
         return valid, ref
 
@@ -133,22 +134,22 @@ class LinearRegression(AnalysisDef):
         y = spec["roles"]["outcome"][0]
         preds = spec["roles"]["predictors"]
         if ds.variable(y).type != "numeric" or ds.variable(y).measure != "scale":
-            errors.append(f"The outcome '{y}' must be a numeric (scale) variable; for an outcome with two "
-                          "categories use logistic regression.")
+            errors.append(tr("The outcome '{name}' must be a numeric (scale) variable; for an outcome with two categories "
+                             "use logistic regression.", name=y))
         if y in preds:
-            errors.append("The outcome cannot also be a predictor.")
+            errors.append(tr("The outcome cannot also be a predictor."))
         if len(set(preds)) != len(preds):
-            errors.append("Each predictor can be chosen once.")
+            errors.append(tr("Each predictor can be chosen once."))
         blocks = self.blocks(spec)
         flat = [n for b in blocks for n in b]
         if any(not b for b in blocks):
-            errors.append("A block has no predictors.")
+            errors.append(tr("A block has no predictors."))
         if sorted(flat) != sorted(preds):
-            errors.append("The blocks must contain each predictor exactly once.")
+            errors.append(tr("The blocks must contain each predictor exactly once."))
         if not (0.5 < float(o.get("ci_level", 0.95)) < 1):
-            errors.append("Confidence level must be between 0.5 and 1 (e.g. 0.95).")
+            errors.append(tr("Confidence level must be between 0.5 and 1 (e.g. 0.95)."))
         for name in set(o.get("reference") or {}) - set(preds):
-            errors.append(f"A reference category is given for '{name}', which is not a predictor.")
+            errors.append(tr("A reference category is given for '{name}', which is not a predictor.", name=name))
         if errors:
             return errors
         for name in preds:
@@ -159,16 +160,17 @@ class LinearRegression(AnalysisDef):
                     errors.append(str(e))
                     continue
                 if len(valid) < 2:
-                    errors.append(f"'{name}' has fewer than two categories.")
+                    errors.append(tr("'{name}' has fewer than two categories.", name=name))
                 elif len(valid) > MAX_LEVELS:
                     errors.append(self.too_many_levels(ds, name, len(valid)))
         return errors
 
     @staticmethod
     def too_many_levels(ds, name, k) -> str:
-        return (f"'{name}' has {k} categories, which would make {k - 1} dummy variables (at most {MAX_LEVELS} "
-                "categories are allowed). If it identifies the cases (such as an ID), leave it out; if it is a "
-                "number, set its measure to scale on the Variables page; otherwise merge categories first.")
+        return tr("'{name}' has {k} categories, which would make {d} dummy variables (at most {most} categories are "
+                  "allowed). If it identifies the cases (such as an ID), leave it out; if it is a number, set its measure "
+                  "to scale on the Variables page; otherwise merge categories first.", name=name, k=k, d=k - 1,
+                  most=MAX_LEVELS)
 
     def many_levels_checks(self, spec, ds, n) -> list:
         """A warning for categorical predictors with many categories, or few cases per category."""
