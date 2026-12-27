@@ -20,7 +20,7 @@ from .. import APP_NAME, analyses, results
 from ..analyses.factor import factor_items
 from ..charts import on_screen
 from ..core import PlanItem
-from ..i18n import ntr, tr
+from ..i18n import ntr, report_in, rnt, rt, tr
 from .chartimg import save_png, svg_to_image
 from .style import GAP, color, theme
 from .widgets import action_button, plan_title, release_after
@@ -76,6 +76,11 @@ def _whole(text: str) -> str:
 
 
 def screen_html(result: dict, charts: list | None = None, opened=(), stale: str = "") -> str:
+    with report_in(result.get("language")):
+        return _screen(result, charts, opened, stale)
+
+
+def _screen(result: dict, charts: list | None, opened, stale: str) -> str:
     """A result as the Results page shows it. charts: as in results.render_html, with "id"."""
     e = html.escape
     aid = result["analysis"]
@@ -85,13 +90,13 @@ def screen_html(result: dict, charts: list | None = None, opened=(), stale: str 
     said = result.get("interpretation") or []
     if said:
         shown = said if "findings" in opened else said[:MOST_FINDINGS]
-        inner = f"<p><b>{e(tr('In plain words'))}</b></p>" + "".join(f"<p>{_whole(e(s))}</p>" for s in shown)
+        inner = f"<p><b>{e(rt('In plain words'))}</b></p>" + "".join(f"<p>{_whole(e(s))}</p>" for s in shown)
         if len(said) > MOST_FINDINGS:
             n = len(said) - MOST_FINDINGS
-            inner += _fold("findings", tr("Fewer findings") if "findings" in opened else
-                           ntr("{n} more finding", "{n} more findings", n), "", "findings" in opened)
+            inner += _fold("findings", rt("Fewer findings") if "findings" in opened else
+                           rnt("{n} more finding", "{n} more findings", n), "", "findings" in opened)
         parts.append(_box(inner))
-    parts += [f"<p class='warn'>{e(tr('Warning: {what}', what=w))}</p>" for w in result.get("warnings", [])]
+    parts += [f"<p class='warn'>{e(rt('Warning: {what}', what=w))}</p>" for w in result.get("warnings", [])]
     parts += [f"<p class='note'>{e(n)}</p>" for n in result.get("notes", [])]
     more_t = [t for t in result["tables"] if t["id"] in MORE_TABLES.get(aid, ())]
     more_c = [c for c in charts or [] if c["id"] in MORE_CHARTS.get(aid, ())]
@@ -100,11 +105,11 @@ def screen_html(result: dict, charts: list | None = None, opened=(), stale: str 
     parts += [results.chart_html(c, save) for c in charts or [] if c not in more_c]
     if more_t or more_c:
         names = "; ".join([t["title"] for t in more_t] + [c["title"] for c in more_c])
-        parts.append(_fold("more", tr("Checks and more tables"), names, "more" in opened))
+        parts.append(_fold("more", rt("Checks and more tables"), names, "more" in opened))
         if "more" in opened:
             parts += [results.table_html(t, True) for t in more_t] + [results.chart_html(c, save) for c in more_c]
     if result.get("methods"):
-        parts.append(_fold("methods", tr("Methods text"), tr("for your paper"), "methods" in opened))
+        parts.append(_fold("methods", rt("Methods text"), rt("for your paper"), "methods" in opened))
         if "methods" in opened:
             parts.append(f"<p>{_whole(e(result['methods']))}</p>")
     parts.append(results.verification_html(result))

@@ -12,15 +12,19 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
-from ..results import fmt_value, new_result, table
+from ..i18n import R_, rnt, rt
+from ..results import new_result, table
+from . import words
 from .base import AnalysisDef, Check, Meta, Role
-from .ttests import _list, _rvec, p_text
+from .ttests import _list, _rvec
+from .words import p_text, r2
 
 METHODS = ("pearson", "spearman")
-METHOD_TITLE = {"pearson": "Pearson's r", "spearman": "Spearman's rho"}
+METHOD_TITLE = {"pearson": R_("Pearson's r"), "spearman": R_("Spearman's rho")}
 SYMBOL = {"pearson": "r", "spearman": "rho"}
 ADJUST = ("holm", "bonferroni", "none")
 ADJUST_TITLE = {"holm": "Holm", "bonferroni": "Bonferroni", "none": ""}
+STRENGTHS = {"negligible": R_("negligible"), "small": R_("small"), "medium": R_("medium"), "large": R_("large")}
 MANY_PAIRS = 10      # more pairs: the plain-words text lists only the significant ones
 
 
@@ -101,14 +105,16 @@ class Correlation(AnalysisDef):
     def assumptions(self, spec, ds, raw=None):
         o = self.options(spec)
         names = spec["roles"]["variables"]
-        checks = [Check("Independent observations", "info",
-                        "Each case should be a different person or unit (this follows from the design).")]
+        checks = [Check(rt("Independent observations"), "info",
+                        rt("Each case should be a different person or unit (this follows from the design)."))]
         if "pearson" in o["methods"]:
             ordinal = [self._name(n, ds) for n in names if ds.variable(n).measure == "ordinal"]
             if ordinal:
-                checks.append(Check("Measurement level", "warn",
-                                    f"{_list(ordinal)} {'is' if len(ordinal) == 1 else 'are'} ordinal. Spearman's "
-                                    "rho suits ordinal variables better than Pearson's r."))
+                checks.append(Check(
+                    rt("Measurement level"), "warn",
+                    (rt("{variables} is ordinal", variables=ordinal[0]) if len(ordinal) == 1 else
+                     rt("{variables} are ordinal", variables=_list(ordinal))) + ". "
+                    + rt("Spearman's rho suits ordinal variables better than Pearson's r.")))
             from scipy import stats
             skewed = []
             for n in names:
@@ -116,14 +122,16 @@ class Correlation(AnalysisDef):
                 if len(x) > 2 and x.std() > 0 and abs(stats.skew(x, bias=False)) > 2:
                     skewed.append(self._name(n, ds))
             if skewed:
-                checks.append(Check("Distribution", "warn",
-                                    f"{_list(skewed)} {'is' if len(skewed) == 1 else 'are'} strongly skewed "
-                                    "(|skewness| > 2). Outliers can distort Pearson's r; consider Spearman's rho."))
+                checks.append(Check(
+                    rt("Distribution"), "warn",
+                    (rt("{variables} is strongly skewed (|skewness| > 2).", variables=skewed[0]) if len(skewed) == 1 else
+                     rt("{variables} are strongly skewed (|skewness| > 2).", variables=_list(skewed))) + " "
+                    + rt("Outliers can distort Pearson's r; consider Spearman's rho.")))
             else:
-                checks.append(Check("Distribution", "ok", "No variable is strongly skewed (|skewness| <= 2)."))
-            checks.append(Check("Linearity", "info",
-                                "Pearson's r measures linear relationships. The scatter plot in the results "
-                                "shows whether the relationship is curved."))
+                checks.append(Check(rt("Distribution"), "ok", rt("No variable is strongly skewed (|skewness| <= 2).")))
+            checks.append(Check(rt("Linearity"), "info",
+                                rt("Pearson's r measures linear relationships. The scatter plot in the results shows "
+                                   "whether the relationship is curved.")))
         f = ds.analysis_frame(names)
         small = []
         for i in range(len(names)):
@@ -132,90 +140,104 @@ class Correlation(AnalysisDef):
                 if n < 10:
                     small.append(f"{self._name(names[i], ds)} - {self._name(names[j], ds)} (N = {n})")
         if small:
-            checks.append(Check("Sample size", "warn", "Very few cases for " + _list(small) + "; the estimates "
-                                "are imprecise."))
+            checks.append(Check(rt("Sample size"), "warn",
+                                rt("Very few cases for {pairs}; the estimates are imprecise.", pairs=_list(small))))
         if len(names) > 2:
             m = len(names) * (len(names) - 1) // 2
             adj = ADJUST_TITLE[o["adjust"]]
-            checks.append(Check("Number of tests", "info",
-                                f"{m} correlations are tested. "
-                                + (f"The p-values are adjusted with the {adj} method." if adj else
-                                   "The p-values are not adjusted, so some may be significant by chance.")))
+            checks.append(Check(rt("Number of tests"), "info",
+                                rnt("{n} correlation is tested.", "{n} correlations are tested.", m) + " "
+                                + (rt("The p-values are adjusted with the {method} method.", method=adj) if adj else
+                                   rt("The p-values are not adjusted, so some may be significant by chance."))))
         return checks
 
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        lvl = int(round(float(o["ci_level"]) * 100))
+        lvl = words.percent(o["ci_level"])
+        low, high = words.ci(o["ci_level"])
         names = spec["roles"]["variables"]
         adj = ADJUST_TITLE[o["adjust"]]
-        res = new_result(self.id, self.title, engine, raw)
+        res = new_result(self.id, rt(self.title), engine, raw)
         sig_key = "p_adj" if adj else "p"
         for method in o["methods"]:
             pairs = [p for p in raw["pairs"] if p["method"] == method]
             by = {(p["x"], p["y"]): p for p in pairs}
             # matrix (lower triangle) with stars
-            cols = [("var", "Variable", "text")] + [(f"c{j}", str(j + 1), "text") for j in range(len(names) - 1)]
+            cols = [("var", rt("Variable"), "text")] + [(f"c{j}", str(j + 1), "text") for j in range(len(names) - 1)]
             rows = []
             for i, a in enumerate(names):
                 row = {"var": f"{i + 1}. {self._name(a, ds)}"}
                 for j in range(i):
                     p = by.get((names[j], a)) or by.get((a, names[j])) or {}
-                    row[f"c{j}"] = (fmt_value(p["r"], "r") + stars(p.get(sig_key))) if p.get("r") is not None else ""
+                    row[f"c{j}"] = (r2(p["r"]) + stars(p.get(sig_key))) if p.get("r") is not None else ""
                 rows.append(row)
-            notes = ["* p < .05, ** p < .01, *** p < .001" + (f" ({adj}-adjusted)." if adj else ".")]
+            notes = [rt("* p < .05, ** p < .01, *** p < .001") + (f" ({rt('{method}-adjusted', method=adj)})." if adj else ".")]
             if o["missing"] == "listwise":
-                notes.append(f"Listwise deletion: N = {raw['n_listwise']}.")
+                notes.append(rt("Listwise deletion: N = {n}.", n=raw["n_listwise"]))
             else:
                 ns = sorted({p["n"] for p in pairs})
-                notes.append(f"Pairwise deletion: N = {ns[0]}" + (f" to {ns[-1]}." if len(ns) > 1 else "."))
-            res["tables"].append(table(f"matrix_{method}", f"{METHOD_TITLE[method]}: correlation matrix",
+                notes.append(rt("Pairwise deletion: N = {least} to {most}.", least=ns[0], most=ns[-1]) if len(ns) > 1 else
+                             rt("Pairwise deletion: N = {n}.", n=ns[0]))
+            res["tables"].append(table(f"matrix_{method}", rt("{coefficient}: correlation matrix", coefficient=rt(METHOD_TITLE[method])),
                                        cols, rows, notes))
             # details per pair
             detail = []
             for p in pairs:
                 detail.append({"pair": f"{self._name(p['x'], ds)} - {self._name(p['y'], ds)}", **p})
-            dcols = [("pair", "Pair", "text"), ("n", "N", "int"), ("r", SYMBOL[method], "r"),
-                     ("ci_low", f"{lvl}% CI lower", "r"), ("ci_high", f"{lvl}% CI upper", "r"), ("p", "p", "p")]
+            dcols = [("pair", rt("Pair"), "text"), ("n", "N", "int"), ("r", SYMBOL[method], "r"),
+                     ("ci_low", low, "r"), ("ci_high", high, "r"), ("p", "p", "p")]
             if adj:
                 dcols.append(("p_adj", f"p ({adj})", "p"))
-            res["tables"].append(table(f"pairs_{method}", f"{METHOD_TITLE[method]}: details", dcols, detail,
-                                       ["Two-sided tests. Confidence intervals from Fisher's z"
-                                        + (" with Bonett & Wright's standard error." if method == "spearman" else ".")]))
+            res["tables"].append(table(f"pairs_{method}", rt("{coefficient}: details", coefficient=rt(METHOD_TITLE[method])), dcols, detail,
+                                       [rt("Two-sided tests. Confidence intervals from Fisher's z with Bonett & Wright's standard "
+                                          "error.") if method == "spearman" else
+                                       rt("Two-sided tests. Confidence intervals from Fisher's z.")]))
             # plain words
             sym = SYMBOL[method]
             texts = []
             for p in pairs:
                 a, b = self._name(p["x"], ds), self._name(p["y"], ds)
                 if p.get("r") is None:
-                    res["warnings"].append(f"{a} - {b}: {sym} is not defined (fewer than 3 cases or a constant "
-                                           "variable).")
+                    res["warnings"].append(rt("{pair}: {coefficient} is not defined (fewer than 3 cases or a constant "
+                                              "variable).", pair=f"{a} - {b}", coefficient=sym))
                     continue
                 ps = p.get(sig_key)
                 sig = ps is not None and ps < 0.05
-                direction = "positive" if p["r"] > 0 else "negative"
-                ci = (f", {lvl}% CI [{fmt_value(p['ci_low'], 'r')}, {fmt_value(p['ci_high'], 'r')}]"
-                      if p.get("ci_low") is not None else "")
-                stat = (f"{sym}({p['df']}) = {fmt_value(p['r'], 'r')}{ci}, {p_text(ps)}"
-                        + (f" ({adj}-adjusted)" if adj and len(pairs) > 1 else ""))
+                stat = words.series([f"{sym}({p['df']}) = {r2(p['r'])}"]
+                                    + ([words.ci_text(o["ci_level"], p["ci_low"], p["ci_high"])]
+                                       if p.get("ci_low") is not None else [])
+                                    + [p_text(ps) + (f" ({rt('{method}-adjusted', method=adj)})"
+                                                     if adj and len(pairs) > 1 else "")])
+                say = {"first": a, "second": b, "stats": stat}
                 if sig:
-                    texts.append((True, f"{a} and {b}: a significant {strength(p['r'])} {direction} correlation, "
-                                        f"{stat}."))
+                    say["strength"] = rt(STRENGTHS[strength(p["r"])])
+                    texts.append((True, rt("{first} and {second}: a significant {strength} positive correlation, {stats}.",
+                                           **say) if p["r"] > 0 else
+                                  rt("{first} and {second}: a significant {strength} negative correlation, {stats}.",
+                                     **say)))
                 else:
-                    texts.append((False, f"{a} and {b}: no significant correlation, {stat}."))
+                    texts.append((False, rt("{first} and {second}: no significant correlation, {stats}.", **say)))
             if len(pairs) > MANY_PAIRS:
                 sig_texts = [t for s, t in texts if s]
                 res["interpretation"].append(
-                    f"{METHOD_TITLE[method]}: {len(sig_texts)} of {len(pairs)} correlations are significant"
-                    + (f" ({adj}-adjusted p < .05)" if adj else " (p < .05)") + ("." if not sig_texts else ":"))
+                    rt("{coefficient}: {n} of {total} correlations are significant", coefficient=rt(METHOD_TITLE[method]),
+                       n=len(sig_texts), total=len(pairs))
+                    + " (" + (rt("{method}-adjusted p < .05", method=adj) if adj else rt("p < .05")) + ")"
+                    + ("." if not sig_texts else ":"))
                 res["interpretation"] += sig_texts
             else:
                 res["interpretation"] += [t for _, t in texts]
-        meth = " and ".join(METHOD_TITLE[m] for m in o["methods"])
-        res["methods"] = (f"Relationships between {_list([self._name(n, ds) for n in names])} were measured with "
-                          f"{meth} ({o['missing']} deletion of missing values), with {lvl}% confidence intervals "
-                          "from Fisher's z"
-                          + (f"; p-values were adjusted for {len(names) * (len(names) - 1) // 2} tests with "
-                             f"the {adj} method." if adj and len(names) > 2 else "."))
+        say = {"variables": _list([self._name(n, ds) for n in names]), "level": lvl,
+               "coefficients": _list([rt(METHOD_TITLE[m]) for m in o["methods"]])}
+        res["methods"] = (
+            rt("Relationships between {variables} were measured with {coefficients} (listwise deletion of missing values), "
+               "with {level}% confidence intervals from Fisher's z", **say) if o["missing"] == "listwise" else
+            rt("Relationships between {variables} were measured with {coefficients} (pairwise deletion of missing values), "
+               "with {level}% confidence intervals from Fisher's z", **say))
+        if adj and len(names) > 2:
+            res["methods"] += "; " + rt("p-values were adjusted for {n} tests with the {method} method",
+                                        n=len(names) * (len(names) - 1) // 2, method=adj)
+        res["methods"] += "."
         return res
 
     def script_body(self, language, spec):

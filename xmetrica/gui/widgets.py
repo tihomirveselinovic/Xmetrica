@@ -590,7 +590,8 @@ def spec_problem(spec: dict | None, ds: Dataset) -> str:
 
 
 def show_problem(label, text: str) -> None:
-    label.setText(f"<span style='color:{color("error")}'>{html.escape(text)}</span>".replace("\n", "<br>"))
+    red = color("error")
+    label.setText(f"<span style='color:{red}'>{html.escape(text)}</span>".replace("\n", "<br>"))
 
 
 def ds_state(ds):
