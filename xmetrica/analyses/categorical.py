@@ -15,7 +15,7 @@ from __future__ import annotations
 import pandas as pd
 
 from ..data import Dataset
-from ..i18n import number, rnt, rt
+from ..i18n import number, rnt, rt, tr
 from ..results import new_result, table
 from . import words
 from .base import AnalysisDef, Check, Meta, Role
@@ -66,7 +66,7 @@ class Frequencies(AnalysisDef):
     def validate(self, spec, ds):
         errors = super().validate(spec, ds)
         if self.options(spec).get("sort") not in ("value", "count"):
-            errors.append("Sort must be 'value' or 'count'.")
+            errors.append(tr("Sort must be 'value' or 'count'."))
         return errors
 
     def frame(self, spec, ds):
@@ -203,12 +203,12 @@ class Crosstab(AnalysisDef):
         o = self.options(spec)
         bad = [p for p in o.get("percentages", []) if p not in ("row", "column", "total")]
         if bad:
-            errors.append("Percentages can be row, column or total.")
+            errors.append(tr("Percentages can be row, column or total."))
         if not (0.5 < float(o.get("ci_level", 0.95)) < 1):
-            errors.append("Confidence level must be between 0.5 and 1.")
+            errors.append(tr("Confidence level must be between 0.5 and 1 (e.g. 0.95)."))
         r = spec.get("roles", {})
         if set(r.get("rows", [])) & set(r.get("columns", [])):
-            errors.append("A variable cannot be both a row and the column variable.")
+            errors.append(tr("A variable cannot be both a row and the column variable."))
         return errors
 
     def frame(self, spec, ds):

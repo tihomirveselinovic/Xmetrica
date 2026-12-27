@@ -18,7 +18,7 @@ import math
 import pandas as pd
 
 from ..data import Dataset
-from ..i18n import R_, rt
+from ..i18n import R_, ntr, rt, tr
 from ..results import new_result, table
 from . import words
 from .base import AnalysisDef, Check, Meta, Role, SpecError
@@ -49,9 +49,9 @@ class _TTestBase(AnalysisDef):
         o = self.options(spec)
         errors = []
         if o.get("alternative") not in ALTERNATIVES:
-            errors.append("Alternative must be two-sided, greater or less.")
+            errors.append(tr("Alternative must be two-sided, greater or less."))
         if not (0.5 < float(o.get("ci_level", 0.95)) < 1):
-            errors.append("Confidence level must be between 0.5 and 1 (e.g. 0.95).")
+            errors.append(tr("Confidence level must be between 0.5 and 1 (e.g. 0.95)."))
         return errors
 
     def _name(self, n, ds):
@@ -156,7 +156,7 @@ class OneSampleTTest(_TTestBase):
         try:
             float(self.options(spec).get("test_value"))
         except (TypeError, ValueError):
-            errors.append("Test value must be a number.")
+            errors.append(tr("Test value must be a number."))
         return errors
 
     def _checks(self, spec, ds, raw=None):
@@ -293,19 +293,21 @@ class IndependentTTest(_TTestBase):
         o = self.options(spec)
         g = spec.get("roles", {}).get("group", [])
         if not g or g[0] not in ds:
-            raise SpecError("Choose a grouping variable.")
+            raise SpecError(tr("Choose a grouping variable."))
         values = sorted(pd.unique(ds.column(g[0]).dropna()), key=_sort_key)
         if o.get("groups"):
             levels = list(o["groups"])
             if len(levels) != 2 or levels[0] == levels[1]:
-                raise SpecError("Choose two different groups.")
+                raise SpecError(tr("Choose two different groups."))
             for lv in levels:
                 if not any(_same(lv, v) for v in values):
-                    raise SpecError(f"Group {lv!r} does not occur in {g[0]}.")
+                    raise SpecError(tr("Group {group} does not occur in {variable}.", group=repr(lv), variable=g[0]))
             return levels
         if len(values) != 2:
             shown = ", ".join(_short(v) for v in values[:10])
-            raise SpecError(f"{g[0]} has {len(values)} groups ({shown}); choose the two groups to compare.")
+            raise SpecError(ntr("{variable} has {n} group ({groups}); choose the two groups to compare.",
+                                "{variable} has {n} groups ({groups}); choose the two groups to compare.",
+                                len(values), variable=g[0], groups=shown))
         return [_plain(v) for v in values]
 
     def validate(self, spec, ds):
@@ -520,10 +522,10 @@ class PairedTTest(_TTestBase):
         errors = super().validate(spec, ds) + self._common_validate(spec)
         r = spec.get("roles", {})
         if len(r.get("first", [])) != len(r.get("second", [])):
-            errors.append("Each first measurement needs a second measurement (the two lists must be equally long).")
+            errors.append(tr("Each first measurement needs a second measurement (the two lists must be equally long)."))
         for a, b in zip(r.get("first", []), r.get("second", [])):
             if a == b:
-                errors.append(f"A pair needs two different variables ({a}).")
+                errors.append(tr("A pair needs two different variables ({name}).", name=a))
         return errors
 
     def columns(self, spec):
