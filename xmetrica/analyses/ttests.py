@@ -18,8 +18,11 @@ import math
 import pandas as pd
 
 from ..data import Dataset
-from ..results import fmt_value, new_result, table
+from ..i18n import R_, rt
+from ..results import new_result, table
+from . import words
 from .base import AnalysisDef, Check, Meta, Role, SpecError
+from .words import df_text, effect, f2, f3, p_text
 
 ALTERNATIVES = ("two-sided", "greater", "less")
 CI_KEYS = ("d_ci_low", "d_ci_high", "g_ci_low", "g_ci_high")
@@ -33,20 +36,10 @@ def effect_label(d: float | None) -> str:
     return ("negligible" if a < 0.2 else "small" if a < 0.5 else "medium" if a < 0.8 else "large")
 
 
-def p_text(p: float | None) -> str:
-    if p is None:
-        return "p not defined"
-    return "p < .001" if p < 0.001 else f"p = {fmt_value(p, 'p')}"
-
-
-def df_text(df: float) -> str:
-    return f"{df:.0f}" if abs(df - round(df)) < 1e-9 else f"{df:.2f}"
-
-
 def _alt_note(alt: str, what: str) -> str:
-    return {"two-sided": "Two-sided test.",
-            "greater": f"One-sided test: {what} greater.",
-            "less": f"One-sided test: {what} smaller."}[alt]
+    return {"two-sided": rt("Two-sided test."),
+            "greater": rt("One-sided test: {what} greater.", what=what),
+            "less": rt("One-sided test: {what} smaller.", what=what)}[alt]
 
 
 class _TTestBase(AnalysisDef):
@@ -87,41 +80,44 @@ class _TTestBase(AnalysisDef):
         names = [n for r in self.roles if r.name in ("outcomes", "variables", "first", "second")
                  for n in spec["roles"].get(r.name, [])]
         ordinal = [self._name(n, ds) for n in names if n in ds and ds.variable(n).measure == "ordinal"]
-        bad = [c for c in checks if c.title.startswith("Normality") and c.status == "warn"]
+        bad = [c for c in checks if c.kind == "normality" and c.status == "warn"]
         if not ordinal and not bad:
             return []
-        why = ("the values are not normally distributed in a small sample" if bad else "")
+        why = [rt("the values are not normally distributed in a small sample")] if bad else []
         if ordinal:
-            why += (" and " if why else "") + f"{_list(ordinal)} {'is' if len(ordinal) == 1 else 'are'} ordinal"
-        return [Check("Rank-based alternative", "info",
-                      f"Because {why}, the {self.NONPARAMETRIC[1]} may be the better choice: it compares ranks and "
-                      "does not assume normal distributions.", suggest=self.nonparametric_spec(spec))]
+            why.append(rt("{variables} is ordinal", variables=ordinal[0]) if len(ordinal) == 1 else
+                       rt("{variables} are ordinal", variables=_list(ordinal)))
+        return [Check(rt("Rank-based alternative"), "info",
+                      rt("Because {why}, the {test} may be the better choice: it compares ranks and does not assume "
+                         "normal distributions.", why=_list(why), test=rt(self.NONPARAMETRIC[1])),
+                      suggest=self.nonparametric_spec(spec))]
 
     def _normality_checks(self, cells, test_name: str) -> list[Check]:
         """cells: [(label, n, W, p)] -> checks with advice."""
         checks = []
         for label, n, w, p in cells:
+            title = rt("Normality: {what}", what=label)
             if p is None:
-                checks.append(Check(f"Normality: {label}", "info",
-                                    f"Shapiro-Wilk is not computed for n = {n} (needs 3 to 5000 values)."))
+                checks.append(Check(title, "info", rt("Shapiro-Wilk is not computed for n = {n} (needs 3 to 5000 "
+                                                      "values).", n=n), "normality"))
                 continue
             ok = p >= 0.05
-            text = f"Shapiro-Wilk W = {w:.3f}, {p_text(p)}, n = {n}. "
+            text = rt("Shapiro-Wilk W = {w}, {p}, n = {n}.", w=f3(w), p=p_text(p), n=n) + " "
             if ok:
-                text += "No evidence against a normal distribution."
+                text += rt("No evidence against a normal distribution.")
             elif n >= SMALL_SAMPLE:
-                text += (f"The values are not normally distributed, but with {n} cases the {test_name} "
-                         "is robust to this (central limit theorem).")
+                text += rt("The values are not normally distributed, but with {n} cases the {test} is robust to this "
+                           "(central limit theorem).", n=n, test=rt(test_name))
             else:
-                text += (f"The values are not normally distributed and the sample is small, so the {test_name} "
-                         "may be inaccurate. A rank-based test is suggested below.")
-            checks.append(Check(f"Normality: {label}", "ok" if ok or n >= SMALL_SAMPLE else "warn", text))
+                text += rt("The values are not normally distributed and the sample is small, so the {test} may be "
+                           "inaccurate. A rank-based test is suggested below.", test=rt(test_name))
+            checks.append(Check(title, "ok" if ok or n >= SMALL_SAMPLE else "warn", text, "normality"))
         return checks
 
 
 # ====================================================================== one sample
 class OneSampleTTest(_TTestBase):
-    NONPARAMETRIC = ("wilcoxon_one", "one-sample Wilcoxon signed-rank test")
+    NONPARAMETRIC = ("wilcoxon_one", R_("one-sample Wilcoxon signed-rank test"))
 
     def __init__(self):
         super().__init__(
@@ -165,49 +161,53 @@ class OneSampleTTest(_TTestBase):
 
     def _checks(self, spec, ds, raw=None):
         if raw is None:
-            return [Check("Normality", "info", "Checked when the analysis is prepared.")]
+            return [Check(rt("Normality"), "info", words.later())]
         cells = [(self._name(t["name"], ds), t["n"], t.get("shapiro_w"), t.get("shapiro_p")) for t in raw["tests"]]
-        return ([Check("Independent observations", "info",
-                       "Each value should come from a different person or unit (this follows from the design).")]
-                + self._normality_checks(cells, "t-test"))
+        return ([Check(rt("Independent observations"), "info", rt(
+                    "Each value should come from a different person or unit (this follows from the design)."))]
+                + self._normality_checks(cells, R_("t-test")))
 
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        lvl = int(round(float(o["ci_level"]) * 100))
-        res = new_result(self.id, self.title, engine, raw)
+        lvl = words.percent(o["ci_level"])
+        low, high = words.ci(o["ci_level"])
+        res = new_result(self.id, rt(self.title), engine, raw)
         rows = []
         for t in raw["tests"]:
             rows.append({"variable": self._name(t["name"], ds), **t})
-        res["tables"].append(table("descriptives", "Descriptive statistics",
-                                   [("variable", "Variable", "text"), ("n", "N", "int"), ("mean", "M", "f2"),
+        res["tables"].append(table("descriptives", rt("Descriptive statistics"),
+                                   [("variable", rt("Variable"), "text"), ("n", "N", "int"), ("mean", "M", "f2"),
                                     ("sd", "SD", "f2"), ("se", "SE", "f2")], rows))
         res["tables"].append(table(
-            "test", f"Test against {o['test_value']:g}",
-            [("variable", "Variable", "text"), ("t", "t", "f2"), ("df", "df", "int"), ("p", "p", "p"),
-             ("mean_diff", "M diff.", "f2"), ("ci_low", f"{lvl}% CI lower", "f2"),
-             ("ci_high", f"{lvl}% CI upper", "f2")],
-            rows, [_alt_note(o["alternative"], "mean")]))
+            "test", rt("Test against {value}", value=words.plain(o["test_value"])),
+            [("variable", rt("Variable"), "text"), ("t", "t", "f2"), ("df", "df", "int"), ("p", "p", "p"),
+             ("mean_diff", rt("M diff."), "f2"), ("ci_low", low, "f2"),
+             ("ci_high", high, "f2")],
+            rows, [_alt_note(o["alternative"], rt("mean"))]))
         res["tables"].append(table(
-            "effect", "Effect size",
-            [("variable", "Variable", "text"), ("d", "Cohen's d", "f2"), ("d_ci_low", f"{lvl}% CI lower", "f2"),
-             ("d_ci_high", f"{lvl}% CI upper", "f2"), ("g", "Hedges' g", "f2"),
-             ("g_ci_low", f"{lvl}% CI lower", "f2"), ("g_ci_high", f"{lvl}% CI upper", "f2")], rows))
+            "effect", rt("Effect size"),
+            [("variable", rt("Variable"), "text"), ("d", rt("Cohen's d"), "f2"), ("d_ci_low", low, "f2"),
+             ("d_ci_high", high, "f2"), ("g", rt("Hedges' g"), "f2"),
+             ("g_ci_low", low, "f2"), ("g_ci_high", high, "f2")], rows))
         for t in raw["tests"]:
             name = self._name(t["name"], ds)
             if t.get("t") is None:
-                res["warnings"].append(f"{name}: not enough values for a t-test.")
+                res["warnings"].append(rt("{variable}: not enough values for a t-test.", variable=name))
                 continue
             sig = t["p"] < 0.05
-            comp = "higher" if t["mean_diff"] > 0 else "lower"
-            verdict = (f"is significantly {comp} than {o['test_value']:g}" if sig
-                       else f"does not differ significantly from {o['test_value']:g}")
+            say = {"variable": name, "mean": f2(t["mean"]), "value": words.plain(o["test_value"]),
+                   "stats": rt("t({df}) = {t}, {p}, d = {d} ({effect})", df=df_text(t["df"]), t=f2(t["t"]),
+                               p=p_text(t["p"]), d=f2(t["d"]), effect=effect(effect_label(t["d"])))}
             res["interpretation"].append(
-                f"{name}: the mean ({t['mean']:.2f}) {verdict}, t({df_text(t['df'])}) = {t['t']:.2f}, "
-                f"{p_text(t['p'])}, d = {t['d']:.2f} ({effect_label(t['d'])} effect).")
+                rt("{variable}: the mean ({mean}) does not differ significantly from {value}, {stats}.", **say) if not sig
+                else rt("{variable}: the mean ({mean}) is significantly higher than {value}, {stats}.", **say)
+                if t["mean_diff"] > 0 else
+                rt("{variable}: the mean ({mean}) is significantly lower than {value}, {stats}.", **say))
         names = [self._name(t["name"], ds) for t in raw["tests"]]
-        res["methods"] = (f"One-sample t-tests compared the means of {_list(names)} with {o['test_value']:g} "
-                          f"({o['alternative']}). Effect sizes are Cohen's d and Hedges' g with {lvl}% confidence "
-                          "intervals; normality was checked with the Shapiro-Wilk test.")
+        res["methods"] = rt("One-sample t-tests compared the means of {variables} with {value} ({alternative}). Effect sizes "
+                            "are Cohen's d and Hedges' g with {level}% confidence intervals; normality was checked with "
+                            "the Shapiro-Wilk test.", variables=_list(names), value=words.plain(o["test_value"]),
+                            alternative=words.alternative(o["alternative"]), level=lvl)
         return res
 
     def script_body(self, language, spec):
@@ -247,7 +247,7 @@ with pd.option_context("display.max_columns", None, "display.width", 200):
 
 # ====================================================================== independent samples
 class IndependentTTest(_TTestBase):
-    NONPARAMETRIC = ("mannwhitney", "Mann-Whitney U test")
+    NONPARAMETRIC = ("mannwhitney", R_("Mann-Whitney U test"))
 
     def __init__(self):
         super().__init__(
@@ -343,82 +343,88 @@ class IndependentTTest(_TTestBase):
 
     def _checks(self, spec, ds, raw=None):
         if raw is None:
-            return [Check("Normality and variances", "info", "Checked when the analysis is prepared.")]
+            return [Check(rt("Normality and variances"), "info", words.later())]
         labels = self.level_labels(spec, ds)
-        checks = [Check("Independent observations", "info",
-                        "Each case should be in one group only, and cases should not influence each other "
-                        "(this follows from the design).")]
+        checks = [Check(rt("Independent observations"), "info",
+                        rt("Each case should be in one group only, and cases should not influence each other "
+                           "(this follows from the design)."))]
         for t in raw["tests"]:
             name = self._name(t["name"], ds)
             cells = [(f"{name}, {labels[i]}", gr["n"], gr.get("shapiro_w"), gr.get("shapiro_p"))
                      for i, gr in enumerate(t["groups"])]
-            checks += self._normality_checks(cells, "t-test")
+            checks += self._normality_checks(cells, R_("t-test"))
             if t.get("levene_p") is not None:
                 eq = t["levene_p"] >= 0.05
-                checks.append(Check(f"Equal variances: {name}", "ok",
-                                    f"Levene F({t['levene_df1']}, {t['levene_df2']}) = {t['levene_f']:.2f}, "
-                                    f"{p_text(t['levene_p'])}. "
-                                    + ("Variances look equal." if eq else "Variances differ.")
-                                    + " Welch's t-test, used by default, does not assume equal variances."))
+                checks.append(Check(
+                    rt("Equal variances: {what}", what=name), "ok",
+                    rt("Levene F({df1}, {df2}) = {f}, {p}.", df1=t["levene_df1"], df2=t["levene_df2"],
+                       f=f2(t["levene_f"]), p=p_text(t["levene_p"])) + " "
+                    + (rt("Variances look equal.") if eq else rt("Variances differ.")) + " "
+                    + rt("Welch's t-test, used by default, does not assume equal variances.")))
         return checks
 
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        lvl = int(round(float(o["ci_level"]) * 100))
+        lvl = words.percent(o["ci_level"])
+        low, high = words.ci(o["ci_level"])
         labels = self.level_labels(spec, ds)
         gname = self._name(spec["roles"]["group"][0], ds)
-        res = new_result(self.id, self.title, engine, raw)
+        res = new_result(self.id, rt(self.title), engine, raw)
         desc, tests, eff = [], [], []
         for t in raw["tests"]:
             name = self._name(t["name"], ds)
             for i, gr in enumerate(t["groups"]):
                 desc.append({"variable": name if i == 0 else "", "group": labels[i], **gr})
-            for kind, label in (("welch", "Welch (default)"), ("student", "Student (equal variances)")):
+            for kind, label in (("welch", rt("Welch (default)")), ("student", rt("Student (equal variances)"))):
                 r = t.get(kind) or {}
                 tests.append({"variable": name if kind == "welch" else "", "test": label, **r})
             eff.append({"variable": name, **{k: v for k, v in t.items() if k not in ("groups", "welch", "student")}})
-        res["tables"].append(table("descriptives", f"Groups of {gname}",
-                                   [("variable", "Variable", "text"), ("group", "Group", "text"), ("n", "N", "int"),
+        res["tables"].append(table("descriptives", rt("Groups of {variable}", variable=gname),
+                                   [("variable", rt("Variable"), "text"), ("group", rt("Group"), "text"), ("n", "N", "int"),
                                     ("mean", "M", "f2"), ("sd", "SD", "f2"), ("se", "SE", "f2")], desc))
         res["tables"].append(table(
-            "test", f"t-test: {labels[0]} vs {labels[1]}",
-            [("variable", "Variable", "text"), ("test", "Test", "text"), ("t", "t", "f2"), ("df", "df", "df"),
-             ("p", "p", "p"), ("mean_diff", "M diff.", "f2"), ("se_diff", "SE diff.", "f2"),
-             ("ci_low", f"{lvl}% CI lower", "f2"), ("ci_high", f"{lvl}% CI upper", "f2")],
-            tests, [f"Mean difference = {labels[0]} - {labels[1]}. " + _alt_note(o["alternative"], labels[0])]))
+            "test", rt("t-test: {first} vs {second}", first=labels[0], second=labels[1]),
+            [("variable", rt("Variable"), "text"), ("test", rt("Test"), "text"), ("t", "t", "f2"), ("df", "df", "df"),
+             ("p", "p", "p"), ("mean_diff", rt("M diff."), "f2"), ("se_diff", rt("SE diff."), "f2"),
+             ("ci_low", low, "f2"), ("ci_high", high, "f2")],
+            tests, [rt("Mean difference = {first} - {second}.", first=labels[0], second=labels[1]) + " "
+                    + _alt_note(o["alternative"], labels[0])]))
         res["tables"].append(table(
-            "levene", "Levene's test of equal variances",
-            [("variable", "Variable", "text"), ("levene_f", "F", "f2"), ("levene_df1", "df1", "int"),
+            "levene", rt("Levene's test of equal variances"),
+            [("variable", rt("Variable"), "text"), ("levene_f", "F", "f2"), ("levene_df1", "df1", "int"),
              ("levene_df2", "df2", "int"), ("levene_p", "p", "p")], eff,
-            ["Deviations from the group means. Shown for information: Welch's t does not assume equal variances."]))
+            [rt("Deviations from the group means. Shown for information: Welch's t does not assume equal variances.")]))
         res["tables"].append(table(
-            "effect", "Effect size",
-            [("variable", "Variable", "text"), ("d", "Cohen's d", "f2"), ("d_ci_low", f"{lvl}% CI lower", "f2"),
-             ("d_ci_high", f"{lvl}% CI upper", "f2"), ("g", "Hedges' g", "f2"),
-             ("g_ci_low", f"{lvl}% CI lower", "f2"), ("g_ci_high", f"{lvl}% CI upper", "f2")], eff,
-            ["d uses the pooled standard deviation."]))
+            "effect", rt("Effect size"),
+            [("variable", rt("Variable"), "text"), ("d", rt("Cohen's d"), "f2"), ("d_ci_low", low, "f2"),
+             ("d_ci_high", high, "f2"), ("g", rt("Hedges' g"), "f2"),
+             ("g_ci_low", low, "f2"), ("g_ci_high", high, "f2")], eff,
+            [rt("d uses the pooled standard deviation.")]))
         for t in raw["tests"]:
             name = self._name(t["name"], ds)
             w = t.get("welch") or {}
             if w.get("t") is None:
-                res["warnings"].append(f"{name}: each group needs at least two values with some spread.")
+                res["warnings"].append(rt("{variable}: each group needs at least two values with some spread.",
+                                          variable=name))
                 continue
             g1, g2 = t["groups"]
             sig = w["p"] < 0.05
-            higher, lower = (0, 1) if g1["mean"] > g2["mean"] else (1, 0)
-            verdict = "scored significantly higher than" if sig else "did not differ significantly from"
+            order = (0, 1) if g1["mean"] > g2["mean"] else (1, 0)
+            higher, lower = (rt("{group} (M = {mean}, SD = {sd})", group=labels[i], mean=f2(t["groups"][i]["mean"]),
+                                sd=f2(t["groups"][i]["sd"])) for i in order)
+            say = {"variable": name, "higher": higher, "lower": lower,
+                   "stats": rt("Welch's t({df}) = {t}, {p}, d = {d} ({effect})", df=df_text(w["df"]), t=f2(w["t"]),
+                               p=p_text(w["p"]), d=f2(t["d"]), effect=effect(effect_label(t["d"])))}
             res["interpretation"].append(
-                f"{name}: {labels[higher]} (M = {t['groups'][higher]['mean']:.2f}, SD = {t['groups'][higher]['sd']:.2f}) "
-                f"{verdict} {labels[lower]} "
-                f"(M = {t['groups'][lower]['mean']:.2f}, SD = {t['groups'][lower]['sd']:.2f}), "
-                f"Welch's t({df_text(w['df'])}) = {w['t']:.2f}, {p_text(w['p'])}, d = {t['d']:.2f} "
-                f"({effect_label(t['d'])} effect).")
+                rt("{variable}: {higher} scored significantly higher than {lower}, {stats}.", **say) if sig else
+                rt("{variable}: {higher} did not differ significantly from {lower}, {stats}.", **say))
         names = [self._name(t["name"], ds) for t in raw["tests"]]
-        res["methods"] = (f"Welch's independent-samples t-tests (which do not assume equal variances) compared "
-                          f"{_list(names)} between {labels[0]} and {labels[1]} ({gname}; {o['alternative']}). "
-                          f"Effect sizes are Cohen's d (pooled SD) and Hedges' g with {lvl}% confidence intervals; "
-                          "normality was checked with the Shapiro-Wilk test in each group and the equality of "
-                          "variances with Levene's test.")
+        res["methods"] = rt(
+            "Welch's independent-samples t-tests (which do not assume equal variances) compared {variables} between "
+            "{first} and {second} ({grouping}; {alternative}). Effect sizes are Cohen's d (pooled SD) and Hedges' g with "
+            "{level}% confidence intervals; normality was checked with the Shapiro-Wilk test in each group and the "
+            "equality of variances with Levene's test.", variables=_list(names), first=labels[0], second=labels[1],
+            grouping=gname, alternative=words.alternative(o["alternative"]), level=lvl)
         return res
 
     def script_body(self, language, spec):
@@ -475,7 +481,7 @@ with pd.option_context("display.max_columns", None, "display.width", 250):
 
 # ====================================================================== paired samples
 class PairedTTest(_TTestBase):
-    NONPARAMETRIC = ("wilcoxon_paired", "Wilcoxon signed-rank test")
+    NONPARAMETRIC = ("wilcoxon_paired", R_("Wilcoxon signed-rank test"))
 
     def __init__(self):
         super().__init__(
@@ -531,17 +537,18 @@ class PairedTTest(_TTestBase):
 
     def _checks(self, spec, ds, raw=None):
         if raw is None:
-            return [Check("Normality of the differences", "info", "Checked when the analysis is prepared.")]
+            return [Check(rt("Normality of the differences"), "info", words.later())]
         cells = [(f"{self._name(t['first'], ds)} - {self._name(t['second'], ds)}", t["n"], t.get("shapiro_w"),
                   t.get("shapiro_p")) for t in raw["tests"]]
-        return ([Check("Pairs", "info", "Both values of a pair must come from the same case "
-                                        "(this follows from the design).")]
-                + self._normality_checks(cells, "paired t-test"))
+        return ([Check(rt("Pairs"), "info", rt("Both values of a pair must come from the same case (this follows from the "
+                                               "design)."))]
+                + self._normality_checks(cells, R_("paired t-test")))
 
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        lvl = int(round(float(o["ci_level"]) * 100))
-        res = new_result(self.id, self.title, engine, raw)
+        lvl = words.percent(o["ci_level"])
+        low, high = words.ci(o["ci_level"])
+        res = new_result(self.id, rt(self.title), engine, raw)
         desc, rows = [], []
         for t in raw["tests"]:
             a, b = self._name(t["first"], ds), self._name(t["second"], ds)
@@ -549,37 +556,40 @@ class PairedTTest(_TTestBase):
             desc.append({"pair": pair, "variable": a, "n": t["n"], "mean": t["mean1"], "sd": t["sd1"]})
             desc.append({"pair": "", "variable": b, "n": t["n"], "mean": t["mean2"], "sd": t["sd2"]})
             rows.append({"pair": pair, **t})
-        res["tables"].append(table("descriptives", "Paired measurements",
-                                   [("pair", "Pair", "text"), ("variable", "Variable", "text"), ("n", "N", "int"),
+        res["tables"].append(table("descriptives", rt("Paired measurements"),
+                                   [("pair", rt("Pair"), "text"), ("variable", rt("Variable"), "text"), ("n", "N", "int"),
                                     ("mean", "M", "f2"), ("sd", "SD", "f2")], desc))
         res["tables"].append(table(
-            "test", "Paired t-test",
-            [("pair", "Pair", "text"), ("mean_diff", "M diff.", "f2"), ("sd_diff", "SD diff.", "f2"),
-             ("t", "t", "f2"), ("df", "df", "int"), ("p", "p", "p"), ("ci_low", f"{lvl}% CI lower", "f2"),
-             ("ci_high", f"{lvl}% CI upper", "f2"), ("r", "r", "f2")],
-            rows, ["Difference = first - second; r = correlation of the pair. "
-                   + _alt_note(o["alternative"], "difference")]))
+            "test", rt("Paired t-test"),
+            [("pair", rt("Pair"), "text"), ("mean_diff", rt("M diff."), "f2"), ("sd_diff", rt("SD diff."), "f2"),
+             ("t", "t", "f2"), ("df", "df", "int"), ("p", "p", "p"), ("ci_low", low, "f2"),
+             ("ci_high", high, "f2"), ("r", "r", "f2")],
+            rows, [rt("Difference = first - second; r = correlation of the pair.") + " "
+                   + _alt_note(o["alternative"], rt("difference"))]))
         res["tables"].append(table(
-            "effect", "Effect size",
-            [("pair", "Pair", "text"), ("d", "Cohen's d_z", "f2"), ("d_ci_low", f"{lvl}% CI lower", "f2"),
-             ("d_ci_high", f"{lvl}% CI upper", "f2"), ("g", "Hedges' g_z", "f2"),
-             ("g_ci_low", f"{lvl}% CI lower", "f2"), ("g_ci_high", f"{lvl}% CI upper", "f2")], rows))
+            "effect", rt("Effect size"),
+            [("pair", rt("Pair"), "text"), ("d", rt("Cohen's d_z"), "f2"), ("d_ci_low", low, "f2"),
+             ("d_ci_high", high, "f2"), ("g", rt("Hedges' g_z"), "f2"),
+             ("g_ci_low", low, "f2"), ("g_ci_high", high, "f2")], rows))
         for t in raw["tests"]:
             a, b = self._name(t["first"], ds), self._name(t["second"], ds)
             if t.get("t") is None:
-                res["warnings"].append(f"{a} - {b}: at least two pairs with different differences are needed.")
+                res["warnings"].append(rt("{pair}: at least two pairs with different differences are needed.",
+                                          pair=f"{a} - {b}"))
                 continue
             sig = t["p"] < 0.05
-            verdict = (f"was significantly {'higher' if t['mean_diff'] > 0 else 'lower'} than" if sig
-                       else "did not differ significantly from")
+            say = {"first": f"{a} (M = {f2(t['mean1'])})", "second": f"{b} (M = {f2(t['mean2'])})",
+                   "stats": rt("t({df}) = {t}, {p}, d_z = {d} ({effect})", df=df_text(t["df"]), t=f2(t["t"]),
+                               p=p_text(t["p"]), d=f2(t["d"]), effect=effect(effect_label(t["d"])))}
             res["interpretation"].append(
-                f"{a} (M = {t['mean1']:.2f}) {verdict} {b} (M = {t['mean2']:.2f}), "
-                f"t({df_text(t['df'])}) = {t['t']:.2f}, {p_text(t['p'])}, d_z = {t['d']:.2f} "
-                f"({effect_label(t['d'])} effect).")
-        pairs = [f"{self._name(t['first'], ds)} and {self._name(t['second'], ds)}" for t in raw["tests"]]
-        res["methods"] = (f"Paired-samples t-tests compared {_list(pairs)} ({o['alternative']}). Effect sizes are "
-                          f"Cohen's d_z and Hedges' g_z with {lvl}% confidence intervals; normality of the "
-                          "differences was checked with the Shapiro-Wilk test.")
+                rt("{first} did not differ significantly from {second}, {stats}.", **say) if not sig else
+                rt("{first} was significantly higher than {second}, {stats}.", **say) if t["mean_diff"] > 0 else
+                rt("{first} was significantly lower than {second}, {stats}.", **say))
+        pairs = [f"{self._name(t['first'], ds)} {rt('and')} {self._name(t['second'], ds)}" for t in raw["tests"]]
+        res["methods"] = rt("Paired-samples t-tests compared {pairs} ({alternative}). Effect sizes are Cohen's d_z and "
+                            "Hedges' g_z with {level}% confidence intervals; normality of the differences was checked with "
+                            "the Shapiro-Wilk test.", pairs=_list(pairs),
+                            alternative=words.alternative(o["alternative"]), level=lvl)
         return res
 
     def script_body(self, language, spec):
@@ -672,8 +682,7 @@ def d_ci(t, df, k, level):
 
 
 # ====================================================================== helpers
-def _list(names):
-    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+_list = words.listed
 
 
 def _rs(s):
