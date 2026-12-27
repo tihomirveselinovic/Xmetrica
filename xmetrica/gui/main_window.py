@@ -734,6 +734,8 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         if it is None:
             return
         self.session.remove(it.data(Qt.UserRole))
+        if self.shown_item not in self.session.plan:
+            self.show_none() if not self.session.plan else self.show_item(self.session.plan[-1])
         self._refresh_plan()
         self._set_modified()
 
@@ -1053,7 +1055,7 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         self.q_space.setVisible(True)
         self._data_loaded()
         self.start.refresh()
-        self.result_view.clear()
+        self.show_none()
         self._refresh_plan()
         self.modified = False
         self._update_title()
