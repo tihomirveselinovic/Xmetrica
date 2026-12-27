@@ -28,8 +28,8 @@ def _literal(node) -> str | None:
     return v if isinstance(v, str) else None
 
 
-WINDOWS = (("tr", "N_"), "ntr")
-REPORTS = (("rt", "R_"), "rnt")
+WINDOWS = (("tr", "N_", "E_"), "ntr")
+REPORTS = (("rt", "R_", "E_"), "rnt")
 
 
 def collect(functions=WINDOWS) -> dict[str, list[str]]:
@@ -67,6 +67,8 @@ def collect(functions=WINDOWS) -> dict[str, list[str]]:
         found.setdefault(sub, []).append("analyses/base.py")
     for a in analyses.all_analyses():
         found.setdefault(a.title, []).append("analyses")
+        for r in a.roles:
+            found.setdefault(r.title, []).append("analyses")
     return found
 
 

@@ -9,9 +9,18 @@ import threading
 
 import pandas as pd
 
+from .messages import explain
+
 
 class EngineError(Exception):
-    pass
+    """Made with the English message; str() gives it in the language of the program."""
+
+    @property
+    def english(self) -> str:
+        return str(self.args[0]) if self.args else ""
+
+    def __str__(self) -> str:
+        return explain(self.english)
 
 
 class EngineCancelled(EngineError):

@@ -4,6 +4,7 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
+from ..i18n import tr
 from .base import QUESTIONS, AnalysisDef, Check, Role, SpecError  # noqa: F401
 from .descriptives import Descriptives
 from .regression import LinearRegression
@@ -27,7 +28,7 @@ def get(analysis_id: str) -> AnalysisDef:
     try:
         return _REGISTRY[analysis_id]
     except KeyError:
-        raise SpecError(f"Unknown analysis: {analysis_id}") from None
+        raise SpecError(tr("Unknown analysis: {name}", name=analysis_id)) from None
 
 
 def all_analyses() -> list[AnalysisDef]:

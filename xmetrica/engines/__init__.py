@@ -5,6 +5,7 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 from __future__ import annotations
 
 from .base import Engine, EngineCancelled, EngineError  # noqa: F401
+from .messages import explain  # noqa: F401
 from .python_engine import PythonEngine
 from .r_engine import REngine, find_rscript  # noqa: F401
 
@@ -25,7 +26,7 @@ def set_rscript(path: str | None) -> None:
 
 
 def choose_engine(analysis_id: str, preferred: str) -> tuple[Engine, dict | None]:
-    """The preferred engine if it can run the analysis, otherwise another one plus {"engine", "why"}."""
+    """The preferred engine if it can run the analysis, otherwise another one plus {"engine", "why"}: the reason in English, see explain()."""
     eng = get_engine(preferred)
     ok, msg = eng.available()
     if ok and eng.supports(analysis_id):

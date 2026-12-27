@@ -522,6 +522,62 @@ def test_messages_in_the_language_of_the_program_but_scripts_in_english():
         i18n.set_language("en")
 
 
+def test_messages_of_analyses_and_engines_are_translated():
+    """What the user reads when an analysis cannot run: no English in the Bosnian windows, from both engines."""
+    import pandas as pd
+    from xmetrica import analyses, engines
+    from xmetrica.core import Session
+    from xmetrica.data import read_data
+    from xmetrica.engines.messages import MESSAGES, WITH_REASON
+    from xmetrica.paths import examples_dir
+    s = Session()
+    s.dataset = ds = read_data(os.path.join(examples_dir(), "students.sav"))
+
+    def why(analysis, roles, options=None):
+        a = analyses.get(analysis)
+        return "\n".join(a.validate(a.new_spec(roles, options), ds))
+
+    cases = [("descriptives", {"variables": []}, {}, "izaberite najmanje 1 varijablu"),
+             ("descriptives", {"variables": ["no"]}, {"percentile_method": "x"}, "ne postoji u podacima"),
+             ("ttest_independent", {"outcomes": ["age"], "group": ["faculty"]}, {}, "izaberite dvije grupe"),
+             ("ttest_independent", {"outcomes": ["age"], "group": ["gender"]}, {"groups": [1, 9]}, "Grupa 9 ne postoji"),
+             ("ttest_paired", {"first": ["age"], "second": ["age"]}, {}, "razli\u010dite varijable"),
+             ("ttest_one", {"variables": ["age"]}, {"test_value": "x", "ci_level": 2}, "mora biti broj"),
+             ("anova_oneway", {"outcomes": ["age"], "group": ["faculty"]}, {"groups": [1]}, "najmanje dvije grupe"),
+             ("crosstab", {"rows": ["gender"], "columns": ["gender"]}, {}, "i u redovima"),
+             ("correlation", {"variables": ["age", "age"]}, {"methods": []}, "samo jednom"),
+             ("regression_linear", {"outcome": ["faculty"], "predictors": ["faculty"]}, {}, "logisti\u010dku regresiju"),
+             ("regression_logistic", {"outcome": ["age"], "predictors": ["gender"]}, {}, "dvije kategorije"),
+             ("reliability", {"items": ["age"]}, {}, "izaberite najmanje 2 varijable"),
+             ("factor", {"items": ["age", "study_hours", "exam_score"]}, {"n_factors": 5, "cutoff": 3}, "faktor")]
+    english = re.compile(r"\b(the|is|has|must|choose|not|variable|needs|only|cases?|at least)\b", re.I)
+    frame = pd.DataFrame({"y": [1.0, 2, 3, 4, 5, 7], "a": [1.0, 2, 3, 4, 5, 6], "b": [2.0, 4, 6, 8, 10, 12]})
+    roles, options = {"outcome": ["y"], "blocks": [["a", "b"]]}, {"ci_level": 0.95}
+    try:
+        i18n.set_language("bs")
+        for analysis, r, o, words in cases:
+            text = why(analysis, r, o)
+            assert words in text and not english.search(text), (analysis, text)
+        for name, engine in engines.ENGINES.items():
+            if not engine.available()[0]:
+                continue
+            for data, words, start in ((frame, "kolinearni", "collinear"), (frame[:3], "N = 3", "only 3 complete")):
+                try:
+                    engine.run("regression_linear", data, options, roles)
+                except engines.EngineError as e:
+                    assert words in str(e) and start in e.english, (name, str(e))
+                else:
+                    raise AssertionError(name)
+        # every sentence is recognised with its values; an error of R itself stays as it is
+        for t in WITH_REASON + MESSAGES:
+            values = {v: "7" for v in re.findall(r"\{(\w+)\}", t)}
+            said = engines.explain(t.format(**values))
+            assert said == i18n.tr(t, **values) and (said != t.format(**values) or t == "R: {message}"), t
+        assert engines.explain("R: object 'x' not found") == "R: object 'x' not found"
+    finally:
+        i18n.set_language("en")
+
+
 def test_results_page_without_results():
     from PySide6.QtWidgets import QApplication
     from xmetrica import analyses

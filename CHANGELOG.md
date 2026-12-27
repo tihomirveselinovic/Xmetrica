@@ -6,6 +6,8 @@
   methods text and the Word, Excel and web reports follow it; numbers have a decimal comma (p = 0,032) and the symbols (M,
   SD, df, CI) are explained below the tables. Changing the language writes the results again and computes nothing. Scripts
   and the guide stay in English. On the command line: --report-language bs.
+- The messages that say why an analysis cannot run (a wrong choice of variables, too few cases, collinear predictors, R not
+  found) follow the language of the windows; before, they were always in English.
 - Charts whose axis goes in steps of 2.5 show 57.5 and 62.5; before, these labels were rounded (58, 62).
 - Frequencies of a variable with many different values no longer list every value that is equally frequent.
 - Clicking a step before any data are open no longer leaves that step marked.
