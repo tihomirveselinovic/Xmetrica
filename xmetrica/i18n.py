@@ -123,6 +123,11 @@ def N_(text: str) -> str:
     return text
 
 
+def E_(text: str) -> str:
+    """Marks a message of an engine: shown in the windows, and in the results when the second engine cannot run."""
+    return text
+
+
 # ================================================================== results and reports
 @dataclass(frozen=True)
 class Report:
