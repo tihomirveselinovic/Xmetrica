@@ -1,4 +1,5 @@
-"""The texts of the windows that can be translated, collected from the source.
+"""The texts that can be translated, collected from the source: of the windows (resources/lang) and of the results and
+reports (resources/lang/report).
 
     python tools/collect_texts.py            how many there are, and what each translation lacks
     python tools/collect_texts.py --write bs "Bosanski" slavic
@@ -27,8 +28,14 @@ def _literal(node) -> str | None:
     return v if isinstance(v, str) else None
 
 
-def collect() -> dict[str, list[str]]:
-    """{text or "one|many": [file:line, ...]}; raises when tr() gets something that is not a fixed text."""
+WINDOWS = (("tr", "N_"), "ntr")
+REPORTS = (("rt", "R_"), "rnt")
+
+
+def collect(functions=WINDOWS) -> dict[str, list[str]]:
+    """{text or "one|many": [file:line, ...]}; raises when tr() gets something that is not a fixed text.
+    functions: those of the windows, or those of the results and reports."""
+    single, counted = functions
     found: dict[str, list[str]] = {}
     for path in sorted(glob.glob(os.path.join(ROOT, "xmetrica", "**", "*.py"), recursive=True)):
         with open(path, encoding="utf-8") as f:
@@ -37,20 +44,24 @@ def collect() -> dict[str, list[str]]:
             if not isinstance(n, ast.Call) or not isinstance(n.func, ast.Name) or not n.args:
                 continue
             where = f"{os.path.relpath(path, ROOT).replace(os.sep, '/')}:{n.lineno}"
-            if n.func.id in ("tr", "N_"):
+            if n.func.id in single:
                 text = _literal(n.args[0])
                 if text is None:
                     if isinstance(n.args[0], ast.JoinedStr):
                         raise ValueError(f"{where}: the text must be fixed, with its values passed by name")
                     continue                       # tr(title) of a text marked with N_()
                 found.setdefault(text, []).append(where)
-            elif n.func.id == "ntr":
+            elif n.func.id == counted:
                 one, many = _literal(n.args[0]), _literal(n.args[1])
                 if one is None or many is None:
                     raise ValueError(f"{where}: both forms must be fixed texts")
                 found.setdefault(f"{one}|{many}", []).append(where)
-    # shown in the windows, made in the analyses
+    # titles are kept in the definitions of the analyses
     from xmetrica import analyses
+    if functions == REPORTS:
+        for a in analyses.all_analyses():
+            found.setdefault(a.title, []).append("analyses")
+        return found
     for title, sub in analyses.QUESTIONS.values():
         found.setdefault(title, []).append("analyses/base.py")
         found.setdefault(sub, []).append("analyses/base.py")
@@ -59,28 +70,43 @@ def collect() -> dict[str, list[str]]:
     return found
 
 
+def write(path: str, texts, head: dict) -> None:
+    old = {}
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            old = json.load(f)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    kept = {k: v for k, v in old.items() if k not in head and k != "texts"}          # "decimal", "symbols"
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump({**head, **kept, "texts": {t: old.get("texts", {}).get(t, "") for t in sorted(texts)}}, f,
+                  ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
 def main(argv: list[str]) -> int:
     from xmetrica import i18n
-    texts = collect()
-    print(f"{len(texts)} texts, {sum(len(t.split()) for t in texts)} words")
-    if argv[:1] == ["--write"]:
-        code, name, plural = argv[1:4]
-        path = os.path.join(i18n.folder(), f"{code}.json")
-        old = {}
-        if os.path.isfile(path):
-            with open(path, encoding="utf-8") as f:
-                old = json.load(f)["texts"]
-        os.makedirs(i18n.folder(), exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
-            json.dump({"language": name, "plural": plural, "texts": {t: old.get(t, "") for t in sorted(texts)}}, f,
-                      ensure_ascii=False, indent=1)
-            f.write("\n")
-    for code in i18n.available():
-        if code != "en":
-            with open(os.path.join(i18n.folder(), f"{code}.json"), encoding="utf-8") as f:
-                have = json.load(f)["texts"]
-            print(f"{code}: {sum(not have.get(t) for t in texts)} not translated, "
-                  f"{sum(t not in texts for t in have)} no longer used")
+    for what, functions, folder, languages in (
+            ("windows", WINDOWS, i18n.folder(), i18n.available), ("results", REPORTS, i18n.report_folder(),
+                                                                  i18n.report_languages)):
+        texts = collect(functions)
+        print(f"{what}: {len(texts)} texts, {sum(len(t.split()) for t in texts)} words")
+        if argv[:1] == ["--write"]:
+            code, name, plural = argv[1:4]
+            head = {"language": name, "plural": plural}
+            if functions == WINDOWS:
+                write(os.path.join(folder, f"{code}.json"), texts, head)
+            else:                                          # in two files, see i18n.report_texts
+                write(os.path.join(folder, f"{code}.json"), [t for t in texts if "{" not in t], head)
+                write(os.path.join(folder, f"{code}.values.json"), [t for t in texts if "{" in t], {"language": name})
+        for code in languages():
+            if code != "en":
+                if functions == REPORTS:
+                    have = i18n.report_texts(code)
+                else:
+                    with open(os.path.join(folder, f"{code}.json"), encoding="utf-8") as f:
+                        have = json.load(f)["texts"]
+                print(f"  {code}: {sum(not have.get(t) for t in texts)} not translated, "
+                      f"{sum(t not in texts for t in have)} no longer used")
     return 0
 
 

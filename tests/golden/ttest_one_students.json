@@ -2,6 +2,7 @@
  "schema": "xmetrica.result/1",
  "analysis": "ttest_one",
  "title": "One-sample t-test",
+ "language": "en",
  "tables": [
   {
    "id": "descriptives",

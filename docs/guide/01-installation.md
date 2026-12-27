@@ -36,8 +36,12 @@ when every number is right.
 
 ## Language, look and keyboard
 
-From version 1.2 the windows can also be in Bosnian: **Settings > Program language**. The results, the reports, the
-checks of step 4 and this guide are in English. **Settings > Appearance** has a light and a dark look, or the same as in Windows;
+From version 1.2 the windows can also be in Bosnian: **Settings > Program language**. From version 1.3 the results can be
+too: **Settings > Report language** sets the language of the checks of step 4, the results, the charts, the methods text and the
+reports. The two are independent, so you can work in Bosnian and write the report in English. A Bosnian report has a decimal
+comma (p = 0,032) and explains the symbols (M, SD, df, CI) below its tables. Changing the report language writes the results
+again; nothing is computed again. A result whose data have changed since keeps its language until you run it again. This guide
+and the R and Python scripts are in English. **Settings > Appearance** has a light and a dark look, or the same as in Windows;
 saved charts and reports are always on white. Both are used at once and your project stays open.
 
 | Keys | What they do |

@@ -2,6 +2,7 @@
  "schema": "xmetrica.result/1",
  "analysis": "kruskal",
  "title": "Kruskal-Wallis test",
+ "language": "en",
  "tables": [
   {
    "id": "descriptives",

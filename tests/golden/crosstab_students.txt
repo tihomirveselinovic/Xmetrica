@@ -48,7 +48,7 @@ Total                                                         Count          65 
                               % within Satisfaction with the course       56.5%     43.5%  100.0%
                                                     % within Gender      100.0%    100.0%  100.0%
 -------------------------------------------------------------------------------------------------
-Note. 5 case(s) with a missing value left out.
+Note. 5 cases with a missing value left out.
 
 Chi-square tests
 --------------------------------------------------------------------------------------------------------------------------

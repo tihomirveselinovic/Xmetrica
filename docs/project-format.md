@@ -47,6 +47,7 @@ A UTF-8 JSON file.
 | `plan[].spec` | Analysis specification: analysis id, roles (which variables go where), options |
 | `plan[].result` | Latest result (see result-format.md); may be missing if not run yet |
 | `plan[].result.data` | Since 1.1: the data the result was computed from: `file`, `sha256`, `n_cases`, `n_total` (before cases were selected), `filters`, and `values`, a hash of the numbers the engine got |
+| `plan[].result.language` | Since 1.3: the language of the texts and numbers in the result (`en` when missing). Opening a project writes the results in the language that is set |
 
 ## Analysis specifications
 

@@ -2,6 +2,7 @@
  "schema": "xmetrica.result/1",
  "analysis": "frequencies",
  "title": "Frequencies",
+ "language": "en",
  "tables": [
   {
    "id": "freq_faculty",

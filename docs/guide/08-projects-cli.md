@@ -29,7 +29,7 @@ to the console, so use it with `--out` to write the report to a file.
 | Command | What it does |
 |---|---|
 | `xmetrica engines` | Shows which engines are available. |
-| `xmetrica describe DATA VAR [VAR ...]` | Descriptive statistics of variables in a data file. Options: `--engine r` or `python`, `--verify`, `--json`. |
+| `xmetrica describe DATA VAR [VAR ...]` | Descriptive statistics of variables in a data file. Options: `--engine r` or `python`, `--verify`, `--json`. Before the command, `--report-language bs` gives the results of any command in Bosnian (from version 1.3). |
 | `xmetrica run PROJECT.xmetrica` | Runs every analysis of a project. `--out report.docx` (or `.xlsx`, `.html`, `.txt`) writes the report; `--save` stores the new results in the project; `--verify` checks with both engines; `--data FILE` gives the data file if it was moved. |
 | `xmetrica script PROJECT.xmetrica ITEM --language r` | Writes the R (or Python) script of one analysis of the plan. |
 | `xmetrica selftest` | Checks that the engines compute correctly. |
