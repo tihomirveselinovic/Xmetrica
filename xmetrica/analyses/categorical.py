@@ -15,10 +15,14 @@ from __future__ import annotations
 import pandas as pd
 
 from ..data import Dataset
+from ..i18n import number, rnt, rt
 from ..results import new_result, table
+from . import words
 from .base import AnalysisDef, Check, Meta, Role
-from .ttests import _list, _r_val, _rs, _rvec, p_text
+from .ttests import _list, _r_val, _rs, _rvec
+from .words import association, f1, f2, p_text
 
+MOST_TIES = 4                # more equally frequent categories are counted, not listed
 FISHER_LIMIT = 5_000_000    # work units at most for Fisher's exact test in the Python engine
 
 
@@ -35,7 +39,8 @@ def _labels(ds: Dataset, name: str, values: list) -> list[str]:
     out = []
     for v in values:
         lab = ds.value_label(name, v) if name in ds else ""
-        out.append(f"{v} ({lab})" if lab else str(v))
+        shown = str(v) if isinstance(v, str) else number(str(v))
+        out.append(f"{shown} ({lab})" if lab else shown)
     return out
 
 
@@ -69,7 +74,7 @@ class Frequencies(AnalysisDef):
 
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        res = new_result(self.id, self.title, engine, raw)
+        res = new_result(self.id, rt(self.title), engine, raw)
         for item in raw["variables"]:
             name = item["name"]
             _codes, valid, missing = ds.categories(name)
@@ -88,38 +93,41 @@ class Frequencies(AnalysisDef):
                 r["valid_pct"] = 100 * r["n"] / n_valid if n_valid else None
                 r["cum_pct"] = 100 * cum / n_valid if n_valid else None
             if rows:
-                rows.append({"value": "Total valid", "n": n_valid, "pct": 100 * n_valid / total if total else None,
+                rows.append({"value": rt("Total valid"), "n": n_valid, "pct": 100 * n_valid / total if total else None,
                              "valid_pct": 100.0 if n_valid else None})
             for j, v in enumerate(missing, len(valid) + 1):
-                rows.append({"value": f"Missing: {_labels(ds, name, [v])[0]}", "n": counts.get(j, 0),
+                rows.append({"value": rt("Missing: {value}", value=_labels(ds, name, [v])[0]), "n": counts.get(j, 0),
                              "pct": 100 * counts.get(j, 0) / total if total else None})
             if item["system_missing"]:
-                rows.append({"value": "Missing: empty", "n": item["system_missing"],
+                rows.append({"value": rt("Missing: empty"), "n": item["system_missing"],
                              "pct": 100 * item["system_missing"] / total if total else None})
-            rows.append({"value": "Total", "n": total, "pct": 100.0 if total else None})
+            rows.append({"value": rt("Total"), "n": total, "pct": 100.0 if total else None})
             var = ds.variable(name) if name in ds else None
             title = var.display_name() if var else name
             notes = []
             if len(valid) > 30:
-                notes.append(f"{len(valid)} different values; for a numeric variable descriptive statistics "
-                             "may be more useful.")
+                notes.append(rt("{n} different values; for a numeric variable descriptive statistics may be more "
+                                "useful.", n=len(valid)))
             res["tables"].append(table(f"freq_{name}", title,
-                                       [("value", "Value", "text"), ("n", "Frequency", "int"),
-                                        ("pct", "Percent", "f1"), ("valid_pct", "Valid percent", "f1"),
-                                        ("cum_pct", "Cumulative percent", "f1")], rows, notes))
+                                       [("value", rt("Value"), "text"), ("n", rt("Frequency"), "int"),
+                                        ("pct", rt("Percent"), "f1"), ("valid_pct", rt("Valid percent"), "f1"),
+                                        ("cum_pct", rt("Cumulative percent"), "f1")], rows, notes))
             if n_valid:
                 top = max((r for r in rows if "code" in r), key=lambda r: r["n"])
                 ties = [r for r in rows if "code" in r and r["n"] == top["n"]]
                 label = var.label or name if var else name
-                mode = " and ".join(r["value"] for r in ties)
+                mode = f" {rt('and')} ".join(r["value"] for r in ties)
                 res["interpretation"].append(
-                    f"{label}: {n_valid} valid answers in {len(valid)} categories; the most frequent is {mode} "
-                    f"({top['n']}, {100 * top['n'] / n_valid:.1f}% of valid answers)"
-                    + (f"; {total - n_valid} missing." if total - n_valid else "."))
+                    (rt("{variable}: {n} valid answers in {k} categories; none stands out ({ties} of them are the most frequent, "
+                        "with {count} each)", variable=label, n=n_valid, k=len(valid), ties=len(ties), count=top["n"])
+                     if len(ties) > MOST_TIES else rt("{variable}: {n} valid answers in {k} categories; the most frequent is {mode} ({count}, "
+                       "{percent}% of valid answers)", variable=label, n=n_valid, k=len(valid), mode=mode,
+                       count=top["n"], percent=f1(100 * top["n"] / n_valid)))
+                    + (f"; {rt('{n} missing', n=total - n_valid)}." if total - n_valid else "."))
             else:
-                res["warnings"].append(f"{name}: no valid values.")
+                res["warnings"].append(rt("{variable}: no valid values.", variable=name))
         names = [ds.variable(i["name"]).label or i["name"] if i["name"] in ds else i["name"] for i in raw["variables"]]
-        res["methods"] = f"Frequencies and percentages were computed for {_list(names)}."
+        res["methods"] = rt("Frequencies and percentages were computed for {variables}.", variables=_list(names))
         return res
 
     def script_body(self, language, spec):
@@ -214,26 +222,28 @@ class Crosstab(AnalysisDef):
 
     def assumptions(self, spec, ds, raw=None):
         if raw is None:
-            return [Check("Expected counts", "info", "Checked when the analysis is prepared.")]
-        checks = [Check("Independent observations", "info",
-                        "Each case must appear in one cell only (this follows from the design).")]
+            return [Check(rt("Expected counts"), "info", words.later())]
+        checks = [Check(rt("Independent observations"), "info",
+                        rt("Each case must appear in one cell only (this follows from the design)."))]
         for t in raw["tables"]:
             title = f"{ds.variable(t['row']).label or t['row']} x {ds.variable(t['col']).label or t['col']}"
             if not t.get("n"):
-                checks.append(Check(title, "warn", "No case has values in both variables."))
+                checks.append(Check(title, "warn", rt("No case has values in both variables.")))
                 continue
             low = t["pct_expected_lt5"]
             ok = low <= 20 and t["min_expected"] >= 1
-            text = (f"{low:.0f}% of the expected counts are below 5 (smallest {t['min_expected']:.2f}). ")
-            text += ("The chi-square test is appropriate." if ok else
-                     "The chi-square approximation may be poor, so Fisher's exact test is reported as well.")
-            checks.append(Check(f"Expected counts: {title}", "ok" if ok else "warn", text))
+            text = rt("{percent}% of the expected counts are below 5 (smallest {smallest}).", percent=f"{low:.0f}",
+                      smallest=f2(t["min_expected"])) + " "
+            text += (rt("The chi-square test is appropriate.") if ok else
+                     rt("The chi-square approximation may be poor, so Fisher's exact test is reported as well."))
+            checks.append(Check(rt("Expected counts: {what}", what=title), "ok" if ok else "warn", text))
         return checks
 
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        lvl = int(round(float(o["ci_level"]) * 100))
-        res = new_result(self.id, self.title, engine, raw)
+        lvl = words.percent(o["ci_level"])
+        low, high = words.ci(o["ci_level"])
+        res = new_result(self.id, rt(self.title), engine, raw)
         tests = []
         for t in raw["tables"]:
             rname, cname = t["row"], t["col"]
@@ -248,68 +258,75 @@ class Crosstab(AnalysisDef):
             rsum = [sum(r) for r in obs]
             csum = [sum(obs[i][j] for i in range(len(obs))) for j in range(len(clabs))]
             cols = [("row", rtitle, "text"), ("stat", "", "text")]
-            cols += [(f"c{j}", lab, "text") for j, lab in enumerate(clabs)] + [("total", "Total", "text")]
+            cols += [(f"c{j}", lab, "text") for j, lab in enumerate(clabs)] + [("total", rt("Total"), "text")]
             rows = []
             show = o.get("percentages", [])
 
             def pct(x, d):
-                return f"{100 * x / d:.1f}%" if d else ""
-            for i, lab in enumerate(rlabs + ["Total"]):
+                return f"{f1(100 * x / d)}%" if d else ""
+            for i, lab in enumerate(rlabs + [rt("Total")]):
                 cells = obs[i] if i < len(obs) else csum
                 tot = rsum[i] if i < len(obs) else n
-                rows.append({"row": lab, "stat": "Count", **{f"c{j}": str(v) for j, v in enumerate(cells)},
+                rows.append({"row": lab, "stat": rt("Count"), **{f"c{j}": str(v) for j, v in enumerate(cells)},
                              "total": str(tot)})
                 if o.get("expected") and t.get("expected") and i < len(obs):
-                    rows.append({"row": "", "stat": "Expected",
-                                 **{f"c{j}": f"{v:.1f}" for j, v in enumerate(t["expected"][i])}, "total": ""})
+                    rows.append({"row": "", "stat": rt("Expected"),
+                                 **{f"c{j}": f1(v) for j, v in enumerate(t["expected"][i])}, "total": ""})
                 if "row" in show:
-                    rows.append({"row": "", "stat": f"% within {rtitle}",
+                    rows.append({"row": "", "stat": rt("% within {variable}", variable=rtitle),
                                  **{f"c{j}": pct(v, tot) for j, v in enumerate(cells)}, "total": pct(tot, tot)})
                 if "column" in show:
-                    rows.append({"row": "", "stat": f"% within {ctitle}",
+                    rows.append({"row": "", "stat": rt("% within {variable}", variable=ctitle),
                                  **{f"c{j}": pct(v, csum[j]) for j, v in enumerate(cells)}, "total": pct(tot, n)})
                 if "total" in show:
-                    rows.append({"row": "", "stat": "% of total",
+                    rows.append({"row": "", "stat": rt("% of total"),
                                  **{f"c{j}": pct(v, n) for j, v in enumerate(cells)}, "total": pct(tot, n)})
             notes = []
             if t.get("missing"):
-                notes.append(f"{t['missing']} case(s) with a missing value left out.")
+                notes.append(rnt("{n} case with a missing value left out.", "{n} cases with a missing value left out.",
+                                 t["missing"]))
             res["tables"].append(table(f"crosstab_{rname}_{cname}", f"{rtitle} x {ctitle}", cols, rows, notes))
             tests.append({"pair": f"{rtitle} x {ctitle}", **t})
         res["tables"].append(table(
-            "tests", "Chi-square tests",
-            [("pair", "Table", "text"), ("n", "N", "int"), ("chi2", "Chi-square", "f2"), ("df", "df", "int"),
-             ("p", "p", "p"), ("fisher_p", "Fisher's exact p", "p"), ("cramers_v", "Cramer's V", "f2"),
-             ("v_ci_low", f"{lvl}% CI lower", "f2"), ("v_ci_high", f"{lvl}% CI upper", "f2")],
-            tests, ["Pearson's chi-square without continuity correction. Fisher's exact test is reported when more "
-                    "than 20% of the expected counts are below 5 or any is below 1."]))
+            "tests", rt("Chi-square tests"),
+            [("pair", rt("Table"), "text"), ("n", "N", "int"), ("chi2", rt("Chi-square"), "f2"), ("df", "df", "int"),
+             ("p", "p", "p"), ("fisher_p", rt("Fisher's exact p"), "p"), ("cramers_v", rt("Cramer's V"), "f2"),
+             ("v_ci_low", low, "f2"), ("v_ci_high", high, "f2")],
+            tests, [rt("Pearson's chi-square without continuity correction. Fisher's exact test is reported when more "
+                       "than 20% of the expected counts are below 5 or any is below 1.")]))
         for t in raw["tables"]:
             rtitle = ds.variable(t["row"]).label or t["row"]
             ctitle = ds.variable(t["col"]).label or t["col"]
             if t.get("chi2") is None:
-                res["warnings"].append(f"{rtitle} x {ctitle}: the test needs at least two rows and two columns "
-                                       "with cases.")
+                res["warnings"].append(rt("{table}: the test needs at least two rows and two columns with cases.",
+                                          table=f"{rtitle} x {ctitle}"))
                 continue
             if t.get("fisher_needed") and t.get("fisher_p") is None:
-                res["warnings"].append(f"{rtitle} x {ctitle}: Fisher's exact test would be needed, but the table is "
-                                       "too large to compute it exactly; the chi-square p-value may be inaccurate.")
+                res["warnings"].append(rt("{table}: Fisher's exact test would be needed, but the table is too large to "
+                                          "compute it exactly; the chi-square p-value may be inaccurate.",
+                                          table=f"{rtitle} x {ctitle}"))
             use_fisher = t.get("fisher_p") is not None
             p = t["fisher_p"] if use_fisher else t["p"]
             sig = p < 0.05
             k = min(len(t["row_codes"]), len(t["col_codes"]))
-            test_text = (f"Fisher's exact test, {p_text(p)}" if use_fisher else
-                         f"chi2({t['df']}, N = {t['n']}) = {t['chi2']:.2f}, {p_text(p)}")
+            test_text = (rt("Fisher's exact test, {p}", p=p_text(p)) if use_fisher else
+                         rt("chi2({df}, N = {n}) = {chi2}, {p}", df=t["df"], n=t["n"], chi2=f2(t["chi2"]), p=p_text(p)))
+            say = {"first": rtitle, "second": ctitle, "test": test_text, "v": f2(t["cramers_v"]),
+                   "strength": association(v_label(t["cramers_v"], k))}
             res["interpretation"].append(
-                f"{rtitle} and {ctitle} are {'' if sig else 'not '}significantly related, {test_text}, "
-                f"Cramer's V = {t['cramers_v']:.2f} ({v_label(t['cramers_v'], k)} association).")
+                rt("{first} and {second} are significantly related, {test}, Cramer's V = {v} ({strength}).", **say)
+                if sig else
+                rt("{first} and {second} are not significantly related, {test}, Cramer's V = {v} ({strength}).", **say))
             if t.get("fisher_needed") and t.get("fisher_p") is None:
-                res["warnings"].append(f"{rtitle} x {ctitle}: expected counts are small, but the table is too large "
-                                       "for Fisher's exact test; interpret the chi-square test with care.")
+                res["warnings"].append(rt("{table}: expected counts are small, but the table is too large for Fisher's "
+                                          "exact test; interpret the chi-square test with care.",
+                                          table=f"{rtitle} x {ctitle}"))
         rnames = [ds.variable(t["row"]).label or t["row"] for t in raw["tables"]]
         cname = ds.variable(spec["roles"]["columns"][0]).label or spec["roles"]["columns"][0]
-        res["methods"] = (f"The relationship of {cname} with {_list(rnames)} was tested with Pearson's chi-square test "
-                          "(Fisher's exact test when expected counts were small); the strength of the association is "
-                          f"given as Cramer's V with a {lvl}% confidence interval.")
+        res["methods"] = rt("The relationship of {variable} with {others} was tested with Pearson's chi-square test "
+                            "(Fisher's exact test when expected counts were small); the strength of the association is "
+                            "given as Cramer's V with a {level}% confidence interval.", variable=cname,
+                            others=_list(rnames), level=lvl)
         return res
 
     def script_body(self, language, spec):

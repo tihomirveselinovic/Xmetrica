@@ -15,10 +15,13 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
-from ..results import fmt_value, new_result, table
+from ..i18n import R_, rt
+from ..results import new_result, table
+from . import words
 from .anova import OneWayAnova
 from .base import AnalysisDef, Check, Meta, Role
-from .ttests import (IndependentTTest, OneSampleTTest, PairedTTest, _list, _r_alt, _r_val, _rs, _rvec, p_text)
+from .ttests import (IndependentTTest, OneSampleTTest, PairedTTest, _list, _r_alt, _r_val, _rs, _rvec)
+from .words import f1, f2, f3, p_text, r2
 
 R_KEYS = ("rb_ci_low", "rb_ci_high")
 REFS = ["Mann, H. B., & Whitney, D. R. (1947). Annals of Mathematical Statistics, 18, 50-60.",
@@ -35,16 +38,22 @@ def r_label(r):
     return "negligible" if a < 0.1 else "small" if a < 0.3 else "medium" if a < 0.5 else "large"
 
 
-def _rb(t, lvl):
-    if t.get("rank_biserial") is None:
-        return ""
-    ci = (f", {lvl}% CI [{fmt_value(t['rb_ci_low'], 'r')}, {fmt_value(t['rb_ci_high'], 'r')}]"
-          if t.get("rb_ci_low") is not None else "")
-    return f"rank-biserial r = {fmt_value(t['rank_biserial'], 'r')}{ci}"
+def _stats(t, level):
+    """z, p, r and the rank-biserial correlation, the end of every sentence about ranks."""
+    out = [f"z = {f2(t['z'])}", p_text(t["p"]), f"r = {r2(abs(t['r']))} ({rt(SIZES[r_label(t['r'])])})"]
+    if t.get("rank_biserial") is not None:
+        out.append(rt("rank-biserial r = {r}", r=r2(t["rank_biserial"])))
+        if t.get("rb_ci_low") is not None:
+            out.append(words.ci_text(level, t["rb_ci_low"], t["rb_ci_high"]))
+    return words.series(out)
 
 
-def _alt_text(alt):
-    return "" if alt == "two-sided" else f" (one-sided, {alt})"
+SIZES = {"negligible": R_("negligible"), "small": R_("small"), "medium": R_("medium"), "large": R_("large"), "": ""}
+
+
+def _approximation(alt):
+    base = rt("Normal approximation corrected for ties, without a continuity correction")
+    return base + ("." if alt == "two-sided" else f" ({rt('one-sided')}, {words.alternative(alt)}).")
 
 
 def _common_meta(purpose, hypotheses, statistics, effect, validation, extra_refs=()):
@@ -85,46 +94,56 @@ class MannWhitney(IndependentTTest):
              "R = Python on ties, missing values, text groups, one-sided tests"])
 
     def _checks(self, spec, ds, raw=None):
-        return [Check("Independent observations", "info",
-                      "Each case should be in one group only (this follows from the design)."),
-                Check("Distributions", "info",
-                      "No normal distribution is needed. If the two distributions have a similar shape, the test "
-                      "compares the medians; otherwise it shows which group tends to have higher values.")]
+        return [Check(rt("Independent observations"), "info",
+                      rt("Each case should be in one group only (this follows from the design).")),
+                Check(rt("Distributions"), "info",
+                      rt("No normal distribution is needed. If the two distributions have a similar shape, the test "
+                         "compares the medians; otherwise it shows which group tends to have higher values."))]
 
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        lvl = int(round(float(o["ci_level"]) * 100))
+        lvl = words.percent(o["ci_level"])
+        low, high = words.ci(o["ci_level"])
         l1, l2 = self.level_labels(spec, ds)
-        res = new_result(self.id, self.title, engine, raw)
+        res = new_result(self.id, rt(self.title), engine, raw)
         rows = [{"variable": self._name(t["name"], ds), **t} for t in raw["tests"]]
         res["tables"].append(table(
-            "test", f"{self.title}: {l1} vs {l2}",
-            [("variable", "Variable", "text"), ("n1", f"n ({l1})", "int"), ("n2", f"n ({l2})", "int"),
-             ("median1", f"Mdn ({l1})", "f2"), ("median2", f"Mdn ({l2})", "f2"), ("mean_rank1", f"Mean rank ({l1})", "f2"),
-             ("mean_rank2", f"Mean rank ({l2})", "f2"), ("u", "U", "f1"), ("z", "z", "f2"), ("p", "p", "p"),
-             ("r", "r", "r"), ("rank_biserial", "r (rank-biserial)", "r"), ("rb_ci_low", f"{lvl}% CI lower", "r"),
-             ("rb_ci_high", f"{lvl}% CI upper", "r")], rows,
-            [f"U is the Mann-Whitney statistic of {l1}. Normal approximation corrected for ties, without a continuity "
-             "correction" + _alt_text(o["alternative"]) + ". Rank-biserial r > 0: higher values in " + l1 + "."]))
+            "test", rt("{test}: {first} vs {second}", test=rt(self.title), first=l1, second=l2),
+            [("variable", rt("Variable"), "text"), ("n1", f"n ({l1})", "int"), ("n2", f"n ({l2})", "int"),
+             ("median1", f"Mdn ({l1})", "f2"), ("median2", f"Mdn ({l2})", "f2"), ("mean_rank1", rt("Mean rank ({group})", group=l1), "f2"),
+             ("mean_rank2", rt("Mean rank ({group})", group=l2), "f2"), ("u", "U", "f1"), ("z", "z", "f2"), ("p", "p", "p"),
+             ("r", "r", "r"), ("rank_biserial", rt("r (rank-biserial)"), "r"), ("rb_ci_low", low, "r"),
+             ("rb_ci_high", high, "r")], rows,
+            [rt("U is the Mann-Whitney statistic of {group}.", group=l1) + " " + _approximation(o["alternative"]) + " "
+             + rt("Rank-biserial r > 0: higher values in {group}.", group=l1)]))
         for t in raw["tests"]:
             name = self._name(t["name"], ds)
             if t.get("z") is None:
-                res["warnings"].append(f"{name}: the test needs values in both groups that are not all equal.")
+                res["warnings"].append(rt("{variable}: the test needs values in both groups that are not all equal.",
+                                          variable=name))
                 continue
             sig = t["p"] < 0.05
             hi, lo = (l1, l2) if t["z"] > 0 else (l2, l1)
             mh, ml = (t["median1"], t["median2"]) if t["z"] > 0 else (t["median2"], t["median1"])
-            stat = f"U = {t['u']:.1f}, z = {t['z']:.2f}, {p_text(t['p'])}, r = {fmt_value(abs(t['r']), 'r')} ({r_label(t['r'])}), {_rb(t, lvl)}"
+            stat = words.series([f"U = {f1(t['u'])}", _stats(t, o["ci_level"])])
             if sig:
-                res["interpretation"].append(f"{name}: {hi} (Mdn = {mh:.2f}) has significantly higher values than {lo} "
-                                             f"(Mdn = {ml:.2f}), {stat}.")
+                res["interpretation"].append(
+                    rt("{variable}: {higher} (Mdn = {median1}) has significantly higher values than {lower} (Mdn = "
+                       "{median2}), {stats}.", variable=name, higher=hi, lower=lo, median1=f2(mh), median2=f2(ml),
+                       stats=stat))
             else:
-                res["interpretation"].append(f"{name}: no significant difference between {l1} (Mdn = {t['median1']:.2f}) "
-                                             f"and {l2} (Mdn = {t['median2']:.2f}), {stat}.")
+                res["interpretation"].append(
+                    rt("{variable}: no significant difference between {first} (Mdn = {median1}) and {second} (Mdn = "
+                       "{median2}), {stats}.", variable=name, first=l1, second=l2, median1=f2(t["median1"]),
+                       median2=f2(t["median2"]), stats=stat))
         names = [self._name(t["name"], ds) for t in raw["tests"]]
-        res["methods"] = (f"{_list(names)} {'was' if len(names) == 1 else 'were'} compared between {l1} and {l2} with "
-                          "the Mann-Whitney U test (normal approximation with a correction for ties). Effect sizes are "
-                          f"r = z / sqrt(N) and the rank-biserial correlation with a {lvl}% confidence interval.")
+        res["methods"] = (
+            rt("{variable} was compared between {first} and {second} with the Mann-Whitney U test (normal approximation with "
+               "a correction for ties).", variable=names[0], first=l1, second=l2) if len(names) == 1 else
+            rt("{variables} were compared between {first} and {second} with the Mann-Whitney U test (normal approximation "
+               "with a correction for ties).", variables=_list(names), first=l1, second=l2)) + " " + rt(
+            "Effect sizes are r = z / sqrt(N) and the rank-biserial correlation with a {level}% confidence interval.",
+            level=lvl)
         return res
 
     def script_body(self, language, spec):
@@ -182,40 +201,42 @@ class WilcoxonPaired(PairedTTest):
              "R = Python on ties, zero differences, missing values, one-sided tests"])
 
     def _checks(self, spec, ds, raw=None):
-        return [Check("Pairs", "info", "Both values of a pair must come from the same case (this follows from the "
-                                       "design). Pairs with no difference are left out, as usual for this test.")]
+        return [Check(rt("Pairs"), "info",
+                      rt("Both values of a pair must come from the same case (this follows from the design). Pairs with no "
+                         "difference are left out, as usual for this test."))]
 
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        lvl = int(round(float(o["ci_level"]) * 100))
-        res = new_result(self.id, self.title, engine, raw)
+        lvl = words.percent(o["ci_level"])
+        low, high = words.ci(o["ci_level"])
+        res = new_result(self.id, rt(self.title), engine, raw)
         rows = [{"pair": f"{self._name(t['first'], ds)} - {self._name(t['second'], ds)}", **t} for t in raw["tests"]]
         res["tables"].append(table(
-            "test", self.title,
-            [("pair", "Pair", "text"), ("n", "n", "int"), ("median1", "Mdn (first)", "f2"),
-             ("median2", "Mdn (second)", "f2"), ("median_diff", "Mdn of differences", "f2"),
-             ("n_nonzero", "n (non-zero)", "int"), ("w_plus", "W+", "f1"), ("w_minus", "W-", "f1"), ("z", "z", "f2"),
-             ("p", "p", "p"), ("r", "r", "r"), ("rank_biserial", "r (rank-biserial)", "r"),
-             ("rb_ci_low", f"{lvl}% CI lower", "r"), ("rb_ci_high", f"{lvl}% CI upper", "r")], rows,
-            ["Differences = first - second; zero differences are left out. Normal approximation corrected for ties, "
-             "without a continuity correction" + _alt_text(o["alternative"]) + "."]))
+            "test", rt(self.title),
+            [("pair", rt("Pair"), "text"), ("n", "n", "int"), ("median1", rt("Mdn (first)"), "f2"),
+             ("median2", rt("Mdn (second)"), "f2"), ("median_diff", rt("Mdn of differences"), "f2"),
+             ("n_nonzero", rt("n (non-zero)"), "int"), ("w_plus", "W+", "f1"), ("w_minus", "W-", "f1"), ("z", "z", "f2"),
+             ("p", "p", "p"), ("r", "r", "r"), ("rank_biserial", rt("r (rank-biserial)"), "r"),
+             ("rb_ci_low", low, "r"), ("rb_ci_high", high, "r")], rows,
+            [rt("Differences = first - second; zero differences are left out.") + " " + _approximation(o["alternative"])]))
         for t in raw["tests"]:
             a, b = self._name(t["first"], ds), self._name(t["second"], ds)
             if t.get("z") is None:
-                res["warnings"].append(f"{a} - {b}: the test needs non-zero differences.")
+                res["warnings"].append(rt("{pair}: the test needs non-zero differences.", pair=f"{a} - {b}"))
                 continue
             hi, lo = (a, b) if t["z"] > 0 else (b, a)
-            stat = (f"W+ = {t['w_plus']:.1f}, z = {t['z']:.2f}, {p_text(t['p'])}, r = {fmt_value(abs(t['r']), 'r')} "
-                    f"({r_label(t['r'])}), {_rb(t, lvl)}")
-            meds = f"{a}: Mdn = {t['median1']:.2f}; {b}: Mdn = {t['median2']:.2f}"
+            stat = words.series([f"W+ = {f1(t['w_plus'])}", _stats(t, o["ci_level"])])
+            meds = f"{a}: Mdn = {f2(t['median1'])}; {b}: Mdn = {f2(t['median2'])}"
             if t["p"] < 0.05:
-                res["interpretation"].append(f"{hi} is significantly higher than {lo} ({meds}), {stat}.")
+                res["interpretation"].append(rt("{higher} is significantly higher than {lower} ({medians}), {stats}.",
+                                                higher=hi, lower=lo, medians=meds, stats=stat))
             else:
-                res["interpretation"].append(f"{a} and {b} do not differ significantly ({meds}), {stat}.")
-        res["methods"] = ("The paired measurements were compared with the Wilcoxon signed-rank test (normal "
-                          "approximation with a correction for ties; zero differences excluded). Effect sizes are "
-                          f"r = z / sqrt(n) and the matched-pairs rank-biserial correlation with a {lvl}% confidence "
-                          "interval.")
+                res["interpretation"].append(rt("{first} and {second} do not differ significantly ({medians}), {stats}.",
+                                                first=a, second=b, medians=meds, stats=stat))
+        res["methods"] = rt("The paired measurements were compared with the Wilcoxon signed-rank test (normal "
+                            "approximation with a correction for ties; zero differences excluded). Effect sizes are r = z / "
+                            "sqrt(n) and the matched-pairs rank-biserial correlation with a {level}% confidence interval.",
+                            level=lvl)
         return res
 
     def script_body(self, language, spec):
@@ -267,40 +288,43 @@ class WilcoxonOne(OneSampleTTest):
              "R = Python on ties, values equal to the test value, missing values"])
 
     def _checks(self, spec, ds, raw=None):
-        return [Check("Independent observations", "info",
-                      "Each value should come from a different person or unit (this follows from the design). "
-                      "Values equal to the test value are left out, as usual for this test.")]
+        return [Check(rt("Independent observations"), "info",
+                      rt("Each value should come from a different person or unit (this follows from the design). Values equal "
+                         "to the test value are left out, as usual for this test."))]
 
     def build_result(self, raw, spec, ds, engine):
         o = self.options(spec)
-        lvl = int(round(float(o["ci_level"]) * 100))
+        lvl = words.percent(o["ci_level"])
+        low, high = words.ci(o["ci_level"])
         mu = float(o["test_value"])
-        res = new_result(self.id, self.title, engine, raw)
+        res = new_result(self.id, rt(self.title), engine, raw)
         rows = [{"variable": self._name(t["name"], ds), **t} for t in raw["tests"]]
         res["tables"].append(table(
-            "test", f"{self.title} (test value {mu:g})",
-            [("variable", "Variable", "text"), ("n", "n", "int"), ("median", "Mdn", "f2"),
-             ("n_nonzero", "n (not equal)", "int"), ("w_plus", "W+", "f1"), ("z", "z", "f2"), ("p", "p", "p"),
-             ("r", "r", "r"), ("rank_biserial", "r (rank-biserial)", "r"), ("rb_ci_low", f"{lvl}% CI lower", "r"),
-             ("rb_ci_high", f"{lvl}% CI upper", "r")], rows,
-            ["Normal approximation corrected for ties, without a continuity correction" + _alt_text(o["alternative"])
-             + "."]))
+            "test", rt("{test} (test value {value})", test=rt(self.title), value=words.plain(mu)),
+            [("variable", rt("Variable"), "text"), ("n", "n", "int"), ("median", "Mdn", "f2"),
+             ("n_nonzero", rt("n (not equal)"), "int"), ("w_plus", "W+", "f1"), ("z", "z", "f2"), ("p", "p", "p"),
+             ("r", "r", "r"), ("rank_biserial", rt("r (rank-biserial)"), "r"), ("rb_ci_low", low, "r"),
+             ("rb_ci_high", high, "r")], rows,
+            [_approximation(o["alternative"])]))
         for t in raw["tests"]:
             name = self._name(t["name"], ds)
             if t.get("z") is None:
-                res["warnings"].append(f"{name}: all values equal the test value.")
+                res["warnings"].append(rt("{variable}: all values equal the test value.", variable=name))
                 continue
-            stat = (f"W+ = {t['w_plus']:.1f}, z = {t['z']:.2f}, {p_text(t['p'])}, r = {fmt_value(abs(t['r']), 'r')} "
-                    f"({r_label(t['r'])}), {_rb(t, lvl)}")
+            stat = words.series([f"W+ = {f1(t['w_plus'])}", _stats(t, o["ci_level"])])
             if t["p"] < 0.05:
-                res["interpretation"].append(f"{name} (Mdn = {t['median']:.2f}) lies significantly "
-                                             f"{'above' if t['z'] > 0 else 'below'} {mu:g}, {stat}.")
+                res["interpretation"].append(
+                    rt("{variable} (Mdn = {median}) lies significantly above {value}, {stats}.", variable=name,
+                       median=f2(t["median"]), value=words.plain(mu), stats=stat) if t["z"] > 0 else
+                    rt("{variable} (Mdn = {median}) lies significantly below {value}, {stats}.", variable=name,
+                       median=f2(t["median"]), value=words.plain(mu), stats=stat))
             else:
-                res["interpretation"].append(f"{name} (Mdn = {t['median']:.2f}) does not differ significantly from "
-                                             f"{mu:g}, {stat}.")
-        res["methods"] = (f"The values were compared with {mu:g} using the one-sample Wilcoxon signed-rank test (normal "
-                          "approximation with a correction for ties). Effect sizes are r = z / sqrt(n) and the "
-                          f"rank-biserial correlation with a {lvl}% confidence interval.")
+                res["interpretation"].append(
+                    rt("{variable} (Mdn = {median}) does not differ significantly from {value}, {stats}.", variable=name,
+                       median=f2(t["median"]), value=words.plain(mu), stats=stat))
+        res["methods"] = rt("The values were compared with {value} using the one-sample Wilcoxon signed-rank test (normal "
+                            "approximation with a correction for ties). Effect sizes are r = z / sqrt(n) and the "
+                            "rank-biserial correlation with a {level}% confidence interval.", value=words.plain(mu), level=lvl)
         return res
 
     def script_body(self, language, spec):
@@ -351,15 +375,15 @@ class KruskalWallis(OneWayAnova):
              "Tomczak, M., & Tomczak, E. (2014). Trends in Sport Sciences, 1(21), 19-25."])
 
     def _checks(self, spec, ds, raw=None):
-        return [Check("Independent observations", "info",
-                      "Each case should be in one group only (this follows from the design)."),
-                Check("Distributions", "info",
-                      "No normal distribution is needed. With similar shapes the test compares the medians.")]
+        return [Check(rt("Independent observations"), "info",
+                      rt("Each case should be in one group only (this follows from the design).")),
+                Check(rt("Distributions"), "info",
+                      rt("No normal distribution is needed. With similar shapes the test compares the medians."))]
 
     def build_result(self, raw, spec, ds, engine):
         labels = self.level_labels(spec, ds)
         gname = self._name(spec["roles"]["group"][0], ds)
-        res = new_result(self.id, self.title, engine, raw)
+        res = new_result(self.id, rt(self.title), engine, raw)
         desc, tests, dunn = [], [], []
         for t in raw["tests"]:
             name = self._name(t["name"], ds)
@@ -369,28 +393,31 @@ class KruskalWallis(OneWayAnova):
             for j, d in enumerate(t.get("dunn") or []):
                 dunn.append({"variable": name if j == 0 else "",
                              "pair": f"{labels[d['g2'] - 1]} - {labels[d['g1'] - 1]}", **d})
-        res["tables"].append(table("descriptives", f"Groups of {gname}",
-                                   [("variable", "Variable", "text"), ("group", "Group", "text"), ("n", "N", "int"),
-                                    ("median", "Mdn", "f2"), ("mean_rank", "Mean rank", "f2")], desc))
-        res["tables"].append(table("test", self.title,
-                                   [("variable", "Variable", "text"), ("h", "H", "f2"), ("df", "df", "int"),
+        res["tables"].append(table("descriptives", rt("Groups of {variable}", variable=gname),
+                                   [("variable", rt("Variable"), "text"), ("group", rt("Group"), "text"), ("n", "N", "int"),
+                                    ("median", "Mdn", "f2"), ("mean_rank", rt("Mean rank"), "f2")], desc))
+        res["tables"].append(table("test", rt(self.title),
+                                   [("variable", rt("Variable"), "text"), ("h", "H", "f2"), ("df", "df", "int"),
                                     ("p", "p", "p"), ("epsilon2", "epsilon2", "f3")], tests,
-                                   ["Chi-square approximation corrected for ties."]))
-        res["tables"].append(table("dunn", "Post hoc comparisons: Dunn's test",
-                                   [("variable", "Variable", "text"), ("pair", "Comparison", "text"),
-                                    ("diff", "Mean rank diff.", "f2"), ("z", "z", "f2"), ("p", "p", "p"),
+                                   [rt("Chi-square approximation corrected for ties.")]))
+        res["tables"].append(table("dunn", rt("Post hoc comparisons: Dunn's test"),
+                                   [("variable", rt("Variable"), "text"), ("pair", rt("Comparison"), "text"),
+                                    ("diff", rt("Mean rank diff."), "f2"), ("z", "z", "f2"), ("p", "p", "p"),
                                     ("p_adj", "p (Holm)", "p")], dunn,
-                                   ["Corrected for ties; p-values adjusted for all comparisons with Holm's method."]))
+                                   [rt("Corrected for ties; p-values adjusted for all comparisons with Holm's method.")]))
         for t in raw["tests"]:
             name = self._name(t["name"], ds)
             if t.get("h") is None:
-                res["warnings"].append(f"{name}: the test needs at least two groups with values that are not all equal.")
+                res["warnings"].append(rt("{variable}: the test needs at least two groups with values that are not all "
+                                          "equal.", variable=name))
                 continue
-            stat = f"H({t['df']}) = {t['h']:.2f}, {p_text(t['p'])}, epsilon2 = {fmt_value(t['epsilon2'], 'f3')}"
+            stat = words.series([f"H({t['df']}) = {f2(t['h'])}", p_text(t["p"]), f"epsilon2 = {f3(t['epsilon2'])}"])
             if t["p"] >= 0.05:
-                res["interpretation"].append(f"{name}: the groups of {gname} do not differ significantly, {stat}.")
+                res["interpretation"].append(rt("{variable}: the groups of {grouping} do not differ significantly, "
+                                                "{stats}.", variable=name, grouping=gname, stats=stat))
                 continue
-            res["interpretation"].append(f"{name}: the groups of {gname} differ significantly, {stat}.")
+            res["interpretation"].append(rt("{variable}: the groups of {grouping} differ significantly, {stats}.",
+                                            variable=name, grouping=gname, stats=stat))
             meds = {gr["code"]: gr.get("median") for gr in t["groups"]}
             diffs = [d for d in (t.get("dunn") or []) if d["p_adj"] < 0.05]
             if t["k"] > 2:
@@ -398,16 +425,21 @@ class KruskalWallis(OneWayAnova):
                     parts = []
                     for d in diffs:
                         hi, lo = (d["g2"], d["g1"]) if d["diff"] > 0 else (d["g1"], d["g2"])
-                        parts.append(f"{labels[hi - 1]} (Mdn = {meds[hi]:.2f}) higher than {labels[lo - 1]} "
-                                     f"(Mdn = {meds[lo]:.2f}), p (Holm) = {fmt_value(d['p_adj'], 'p')}")
-                    res["interpretation"].append("  Dunn's test: " + "; ".join(parts) + ".")
+                        parts.append(rt("{higher} (Mdn = {median1}) higher than {lower} (Mdn = {median2}), {p}",
+                                        higher=labels[hi - 1], median1=f2(meds[hi]), lower=labels[lo - 1],
+                                        median2=f2(meds[lo]), p=p_text(d["p_adj"]).replace("p", "p (Holm)", 1)))
+                    res["interpretation"].append("  " + rt("Dunn's test") + ": " + "; ".join(parts) + ".")
                 else:
-                    res["interpretation"].append("  Dunn's test: no pair of groups differs significantly after the "
-                                                 "Holm adjustment.")
+                    res["interpretation"].append("  " + rt("Dunn's test") + ": " + rt(
+                        "no pair of groups differs significantly after the Holm adjustment."))
         names = [self._name(t["name"], ds) for t in raw["tests"]]
-        res["methods"] = (f"{_list(names)} {'was' if len(names) == 1 else 'were'} compared between the groups of {gname} "
-                          f"({_list(labels)}) with the Kruskal-Wallis test, followed by Dunn's post hoc tests with "
-                          "Holm-adjusted p-values; the effect size is epsilon squared.")
+        res["methods"] = (
+            rt("{variable} was compared between the groups of {grouping} ({groups}) with the Kruskal-Wallis test, followed by "
+               "Dunn's post hoc tests with Holm-adjusted p-values; the effect size is epsilon squared.", variable=names[0],
+               grouping=gname, groups=_list(labels)) if len(names) == 1 else
+            rt("{variables} were compared between the groups of {grouping} ({groups}) with the Kruskal-Wallis test, followed "
+               "by Dunn's post hoc tests with Holm-adjusted p-values; the effect size is epsilon squared.",
+               variables=_list(names), grouping=gname, groups=_list(labels)))
         return res
 
     def script_body(self, language, spec):
@@ -476,32 +508,35 @@ class Friedman(AnalysisDef):
         return errors
 
     def assumptions(self, spec, ds, raw=None):
-        return [Check("Same cases", "info", "All measurements must come from the same cases (this follows from the "
-                                            "design). Cases with a missing measurement are left out.")]
+        return [Check(rt("Same cases"), "info",
+                      rt("All measurements must come from the same cases (this follows from the design). Cases with a missing "
+                         "measurement are left out."))]
 
     def build_result(self, raw, spec, ds, engine):
         name = lambda n: ds.variable(n).label or n if n in ds else n  # noqa: E731
-        res = new_result(self.id, self.title, engine, raw)
-        res["tables"].append(table("measures", "Measurements",
-                                   [("variable", "Measurement", "text"), ("median", "Mdn", "f2"),
-                                    ("mean_rank", "Mean rank", "f2")],
+        res = new_result(self.id, rt(self.title), engine, raw)
+        res["tables"].append(table("measures", rt("Measurements"),
+                                   [("variable", rt("Measurement"), "text"), ("median", "Mdn", "f2"),
+                                    ("mean_rank", rt("Mean rank"), "f2")],
                                    [{"variable": name(m["name"]), **m} for m in raw["measures"]],
-                                   [f"N = {raw['n']} cases with all measurements"
-                                    + (f"; {raw['missing']} left out." if raw.get("missing") else ".")]))
-        res["tables"].append(table("test", self.title, [("chi2", "chi2", "f2"), ("df", "df", "int"), ("p", "p", "p"),
-                                                        ("kendall_w", "Kendall's W", "f3")],
+                                   [rt("N = {n} cases with all measurements", n=raw["n"])
+                                    + (f"; {rt('{n} left out', n=raw['missing'])}." if raw.get("missing") else ".")]))
+        res["tables"].append(table("test", rt(self.title), [("chi2", "chi2", "f2"), ("df", "df", "int"), ("p", "p", "p"),
+                                                        ("kendall_w", rt("Kendall's W"), "f3")],
                                    [raw] if raw.get("chi2") is not None else [],
-                                   ["Chi-square approximation corrected for ties."]))
+                                   [rt("Chi-square approximation corrected for ties.")]))
         if raw.get("chi2") is None:
-            res["warnings"].append("The test needs cases whose measurements are not all equal.")
+            res["warnings"].append(rt("The test needs cases whose measurements are not all equal."))
         else:
-            stat = f"chi2({raw['df']}) = {raw['chi2']:.2f}, {p_text(raw['p'])}, Kendall's W = {fmt_value(raw['kendall_w'], 'f3')}"
+            stat = words.series([f"chi2({raw['df']}) = {f2(raw['chi2'])}", p_text(raw["p"]),
+                                 rt("Kendall's W") + f" = {f3(raw['kendall_w'])}"])
             ms = _list([name(m["name"]) for m in raw["measures"]])
             res["interpretation"].append(
-                f"The measurements ({ms}) {'differ significantly' if raw['p'] < 0.05 else 'do not differ significantly'}, "
-                f"{stat}.")
-        res["methods"] = ("The repeated measurements were compared with the Friedman test (chi-square approximation "
-                          "with a correction for ties); the effect size is Kendall's W.")
+                rt("The measurements ({measurements}) differ significantly, {stats}.", measurements=ms, stats=stat)
+                if raw["p"] < 0.05 else
+                rt("The measurements ({measurements}) do not differ significantly, {stats}.", measurements=ms, stats=stat))
+        res["methods"] = rt("The repeated measurements were compared with the Friedman test (chi-square approximation with a "
+                            "correction for ties); the effect size is Kendall's W.")
         return res
 
     def script_body(self, language, spec):
