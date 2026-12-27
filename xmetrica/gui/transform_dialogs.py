@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
 from .. import transform as T
 from ..data import Dataset
 from ..i18n import N_, tr
-from .widgets import dress, measure_name, variable_text
+from .widgets import dress, measure_name, variable_list, variable_text
 
 MEASURES = ("scale", "ordinal", "nominal")
 
@@ -176,7 +176,7 @@ class RecodeDialog(_StepDialog):
     def __init__(self, parent, ds):
         super().__init__(parent, ds, tr("Old values: a value (3 or Mostar), a range (1 to 2, lowest to 2, 4 to highest) or "
                                      "missing. New values: a number or missing. The first rule that fits is used."))
-        self.source = QComboBox()
+        self.source = variable_list()
         for v in ds.variables:
             self.source.addItem(v.display_name(), v.name)
         self.source.currentIndexChanged.connect(self._source_changed)

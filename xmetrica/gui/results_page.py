@@ -8,6 +8,7 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 from __future__ import annotations
 
 import html
+import re
 import json
 import os
 
@@ -69,6 +70,11 @@ def _fold(name: str, title: str, note: str, is_open: bool) -> str:
     return f"<p class='fold'><a href='xmetrica:fold/{name}'>{mark} {html.escape(title)}</a>{extra}</p>"
 
 
+def _whole(text: str) -> str:
+    """Keeps numbers such as .69 on one line; Qt breaks a line after the point (U+2060 forbids that)."""
+    return re.sub(r"(?<!\d)\.(?=\d)", ".\u2060", text)
+
+
 def screen_html(result: dict, charts: list | None = None, opened=(), stale: str = "") -> str:
     """A result as the Results page shows it. charts: as in results.render_html, with "id"."""
     e = html.escape
@@ -79,7 +85,7 @@ def screen_html(result: dict, charts: list | None = None, opened=(), stale: str 
     said = result.get("interpretation") or []
     if said:
         shown = said if "findings" in opened else said[:MOST_FINDINGS]
-        inner = f"<p><b>{e(tr('In plain words'))}</b></p>" + "".join(f"<p>{e(s)}</p>" for s in shown)
+        inner = f"<p><b>{e(tr('In plain words'))}</b></p>" + "".join(f"<p>{_whole(e(s))}</p>" for s in shown)
         if len(said) > MOST_FINDINGS:
             n = len(said) - MOST_FINDINGS
             inner += _fold("findings", tr("Fewer findings") if "findings" in opened else
@@ -100,7 +106,7 @@ def screen_html(result: dict, charts: list | None = None, opened=(), stale: str 
     if result.get("methods"):
         parts.append(_fold("methods", tr("Methods text"), tr("for your paper"), "methods" in opened))
         if "methods" in opened:
-            parts.append(f"<p>{e(result['methods'])}</p>")
+            parts.append(f"<p>{_whole(e(result['methods']))}</p>")
     parts.append(results.verification_html(result))
     return _page("\n".join(parts))
 

@@ -12,7 +12,7 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, QEvent, QObject, QS
 from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout,
                                QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenuBar, QPushButton,
-                               QStyledItemDelegate, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+                               QSizePolicy, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from .. import analyses
 from ..data import MEASURES, Dataset, Variable
@@ -273,6 +273,15 @@ def side_by_side(left_title: str, left: QWidget, right: list[tuple[str, QWidget]
     return w
 
 
+def variable_list() -> QComboBox:
+    """A list for variables or groups: long labels do not make the window wider, the open list shows them whole."""
+    cb = QComboBox()
+    cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+    cb.setMinimumContentsLength(20)
+    cb.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+    return cb
+
+
 def stacked(*parts: QWidget) -> QWidget:
     """Small controls one below the other, as one part of a form."""
     w = QWidget()
@@ -358,7 +367,7 @@ class VariablesTable(QTableWidget):
         h = self.horizontalHeader()
         h.setSectionResizeMode(QHeaderView.Interactive)
         h.setStretchLastSection(True)
-        for col, width in enumerate((110, 200, 80, 115, 200)):
+        for col, width in enumerate((100, 180, 64, 115, 150)):
             self.setColumnWidth(col, width)
         words = self.fontMetrics()                      # the measure in full, also in another language and font
         self.setColumnWidth(3, max(115, 72 + max(words.horizontalAdvance(measure_name(m)) for m in MEASURES)))
