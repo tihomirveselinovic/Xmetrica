@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from ..i18n import R_, rt
+from ..i18n import R_, ntr, rt, tr
 from ..results import new_result, table
 from . import words
 from .base import Check, Meta, Role, SpecError
@@ -89,27 +89,29 @@ class OneWayAnova(_TTestBase):
         o = self.options(spec)
         g = spec.get("roles", {}).get("group", [])
         if not g or g[0] not in ds:
-            raise SpecError("Choose a grouping variable.")
+            raise SpecError(tr("Choose a grouping variable."))
         values = sorted(pd.unique(ds.column(g[0]).dropna()), key=_sort_key)
         if o.get("groups"):
             levels = list(o["groups"])
             for lv in levels:
                 if not any(_same(lv, v) for v in values):
-                    raise SpecError(f"Group {lv!r} does not occur in {g[0]}.")
+                    raise SpecError(tr("Group {group} does not occur in {variable}.", group=repr(lv), variable=g[0]))
             if len({str(_plain(v)) for v in levels}) != len(levels):
-                raise SpecError("Each group can be chosen once.")
+                raise SpecError(tr("Each group can be chosen once."))
         else:
             levels = [_plain(v) for v in values]
         if len(levels) < 2:
-            raise SpecError(f"{g[0]} needs at least two groups.")
+            raise SpecError(tr("{variable} needs at least two groups.", variable=g[0]))
         if len(levels) > 50:
-            raise SpecError(f"{g[0]} has {len(levels)} different values; is it really a grouping variable?")
+            raise SpecError(ntr("{variable} has {n} different value; is it really a grouping variable?",
+                                "{variable} has {n} different values; is it really a grouping variable?",
+                                len(levels), variable=g[0]))
         return levels
 
     def validate(self, spec, ds):
         errors = super(_TTestBase, self).validate(spec, ds)
         if not (0.5 < float(self.options(spec).get("ci_level", 0.95)) < 1):
-            errors.append("Confidence level must be between 0.5 and 1 (e.g. 0.95).")
+            errors.append(tr("Confidence level must be between 0.5 and 1 (e.g. 0.95)."))
         if not errors:
             try:
                 self.group_levels(spec, ds)

@@ -15,7 +15,7 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
-from ..i18n import R_, rt
+from ..i18n import R_, rt, tr
 from ..results import new_result, table
 from . import words
 from .anova import OneWayAnova
@@ -504,7 +504,7 @@ class Friedman(AnalysisDef):
         errors = super().validate(spec, ds)
         names = spec.get("roles", {}).get("measures", [])
         if len(set(names)) != len(names):
-            errors.append("Each measurement can be chosen once.")
+            errors.append(tr("Each measurement can be chosen once."))
         return errors
 
     def assumptions(self, spec, ds, raw=None):
