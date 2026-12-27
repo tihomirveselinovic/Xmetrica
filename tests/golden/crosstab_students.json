@@ -2,6 +2,7 @@
  "schema": "xmetrica.result/1",
  "analysis": "crosstab",
  "title": "Cross table and chi-square test",
+ "language": "en",
  "tables": [
   {
    "id": "crosstab_faculty_gender",
@@ -336,7 +337,7 @@
     }
    ],
    "footnotes": [
-    "5 case(s) with a missing value left out."
+    "5 cases with a missing value left out."
    ]
   },
   {

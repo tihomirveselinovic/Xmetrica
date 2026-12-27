@@ -2,6 +2,7 @@
  "schema": "xmetrica.result/1",
  "analysis": "ttest_independent",
  "title": "Independent-samples t-test",
+ "language": "en",
  "tables": [
   {
    "id": "descriptives",

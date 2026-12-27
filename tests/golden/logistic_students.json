@@ -2,6 +2,7 @@
  "schema": "xmetrica.result/1",
  "analysis": "regression_logistic",
  "title": "Logistic regression",
+ "language": "en",
  "tables": [
   {
    "id": "summary",
@@ -180,7 +181,7 @@
     }
    ],
    "footnotes": [
-    "Outcome: Gender; event = 'Male' (coded 1), compared with 'Female'. N = 116, 53 events; 4 case(s) with missing values left out.",
+    "Outcome: Gender; event = 'Male' (coded 1), compared with 'Female'. N = 116, 53 events; 4 cases with missing values left out.",
     "Model 1: Study hours per week and Age (years)",
     "Model 2: Faculty added",
     "Null model: -2LL = 159.95. Chi-square tests are likelihood-ratio tests."
@@ -416,7 +417,7 @@
   }
  ],
  "interpretation": [
-  "The full model predicts Gender ('Male' vs 'Female') not significantly better than chance: chi2(4) = 3.74, p = .442, Nagelkerke R2 = .04.",
+  "The model predicts Gender ('Male' vs 'Female') not significantly better than chance: chi2(4) = 3.74, p = .442, Nagelkerke R2 = .04.",
   "Block 2 (Faculty) does not add significantly: chi2(2) = 0.47, p = .792.",
   "Not significant: Study hours per week, Age (years), Faculty: Law (vs Economics) and Faculty: Engineering (vs Economics).",
   "59.5% of the cases are classified correctly."

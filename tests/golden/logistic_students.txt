@@ -6,7 +6,7 @@ Model    -2LL  Model chi2  df     p  Block chi2  df     p  Cox & Snell R2  Nagel
 1      156.67        3.28   2  .194        3.28   2  .194           0.028          0.037        0.020
 2      156.20        3.74   4  .442        0.47   2  .792           0.032          0.042        0.023
 -----------------------------------------------------------------------------------------------------
-Note. Outcome: Gender; event = 'Male' (coded 1), compared with 'Female'. N = 116, 53 events; 4 case(s) with missing values left out.
+Note. Outcome: Gender; event = 'Male' (coded 1), compared with 'Female'. N = 116, 53 events; 4 cases with missing values left out.
 Note. Model 1: Study hours per week and Age (years)
 Note. Model 2: Faculty added
 Note. Null model: -2LL = 159.95. Chi-square tests are likelihood-ratio tests.
@@ -45,7 +45,7 @@ Overall                                          59.5
 Note. Predicted 'Male' when its probability is at least 0.5. Always predicting the larger category would give 54.3% correct.
 
 In plain words:
-  - The full model predicts Gender ('Male' vs 'Female') not significantly better than chance: chi2(4) = 3.74, p = .442, Nagelkerke R2 = .04.
+  - The model predicts Gender ('Male' vs 'Female') not significantly better than chance: chi2(4) = 3.74, p = .442, Nagelkerke R2 = .04.
   - Block 2 (Faculty) does not add significantly: chi2(2) = 0.47, p = .792.
   - Not significant: Study hours per week, Age (years), Faculty: Law (vs Economics) and Faculty: Engineering (vs Economics).
   - 59.5% of the cases are classified correctly.

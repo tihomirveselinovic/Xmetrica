@@ -2,6 +2,7 @@
  "schema": "xmetrica.result/1",
  "analysis": "mannwhitney",
  "title": "Mann-Whitney U test",
+ "language": "en",
  "tables": [
   {
    "id": "test",

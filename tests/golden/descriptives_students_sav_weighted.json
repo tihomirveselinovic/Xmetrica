@@ -2,6 +2,7 @@
  "schema": "xmetrica.result/1",
  "analysis": "descriptives",
  "title": "Descriptive statistics",
+ "language": "en",
  "tables": [
   {
    "id": "descriptives",
