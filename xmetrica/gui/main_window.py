@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 import sys
 
-from PySide6.QtCore import QSettings, QSize, QStandardPaths, Qt
+from PySide6.QtCore import QSettings, QSize, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import (QButtonGroup, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
                                QLabel, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
@@ -183,13 +183,16 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
 
     def _step_clicked(self, index: int):
         if index >= 1 and self.session.dataset is None:
-            self.steps.blockSignals(True)
-            self.steps.setCurrentRow(0)
-            self.steps.blockSignals(False)
+            QTimer.singleShot(0, self._back_to_first_step)      # after the list has dealt with the click
             self.statusBar().showMessage(tr("Open a data file first."), 4000)
             return
         self.stack.setCurrentIndex(index)
         self._on_enter(index)
+
+    def _back_to_first_step(self):
+        self.steps.blockSignals(True)
+        self.steps.setCurrentRow(self.stack.currentIndex())
+        self.steps.blockSignals(False)
 
     def _on_enter(self, index: int):
         if index == 2:
