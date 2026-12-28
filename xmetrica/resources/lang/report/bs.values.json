@@ -5,7 +5,7 @@
   "'{event}' is perfectly (or almost perfectly) predicted by a combination of predictors.": "Kategorija „{event}“ se savršeno (ili gotovo savršeno) predviđa kombinacijom prediktora.",
   "'{event}' is perfectly (or almost perfectly) predicted by {predictors}.": "Kategorija „{event}“ se savršeno (ili gotovo savršeno) predviđa pomoću: {predictors}.",
   "'{name}' has the same value in all cases used; leave it out": "„{name}“ ima istu vrijednost u svim korištenim slučajevima; izostavite je",
-  "Because {why}, the {test} may be the better choice: it compares ranks and does not assume normal distributions.": "Bolji izbor može biti {test}, jer {why}. Taj test poredi rangove i ne pretpostavlja normalne raspodjele.",
+  "Because {why}, the {test} may be the better choice: it compares ranks and does not assume normal distributions.": "Bolji izbor može biti {test}. Razlog: {why}. Taj test poredi rangove i ne pretpostavlja normalne raspodjele.",
   "Belongs to no factor (all loadings below {limit}): {items}.": "Ne pripada nijednom faktoru (sva zasićenja ispod {limit}): {items}.",
   "Block {n} ({predictors}) adds significantly to the earlier block(s): R2 change = {change}, {stats}.": "Blok {n} ({predictors}) značajno doprinosi u odnosu na prethodne blokove: promjena R2 = {change}; {stats}.",
   "Block {n} ({predictors}) adds significantly: {stats}.": "Blok {n} ({predictors}) značajno doprinosi: {stats}.",

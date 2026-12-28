@@ -1,6 +1,6 @@
 # Xmetrica validation report
 
-Xmetrica 1.2.0, made on 2026-12-27 10:32 on Windows 11 (AMD64).
+Xmetrica 1.3.0, made on 2026-12-28 10:39 on Windows 11 (AMD64).
 
 **All checks passed**: 90 checks.
 
