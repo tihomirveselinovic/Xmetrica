@@ -592,17 +592,16 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
                 it.layout().deleteLater()
         specs = self.current_specs()
         if not specs or self.session.dataset is None:
-            self.checks_box.addWidget(QLabel(tr("Choose a question and variables first (step 3).")))
+            self._checks_message(tr("Choose a question and variables first (step 3)."))
             return
         try:
             for spec in specs:
                 analyses.get(spec["analysis"]).check_spec(spec, self.session.dataset)
         except analyses.SpecError as e:
-            self.checks_box.addWidget(QLabel(str(e)))
+            self._checks_message(str(e))
             return
         if any(analyses.get(s["analysis"]).needs_engine_for_checks for s in specs):
-            waiting = QLabel(tr("Checking the data..."))
-            self.checks_box.addWidget(waiting)
+            waiting = self._checks_message(tr("Checking the data..."))
             self.run_button.setEnabled(False)
 
             def done(checks):
@@ -618,6 +617,14 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
                          done, failed)
             return
         self._show_checks([c for s in specs for c in self.session.check_assumptions(s)])
+
+    def _checks_message(self, text: str) -> QLabel:
+        """A sentence instead of the checks; long ones go on in the next line."""
+        lab = QLabel(text)
+        lab.setTextFormat(Qt.PlainText)
+        lab.setWordWrap(True)
+        self.checks_box.addWidget(lab)
+        return lab
 
     def _show_checks(self, checks):
         shapes = {"ok": ("circle-check", "ok", tr("Fine")), "warn": ("alert-triangle", "warn", tr("Warning")),
