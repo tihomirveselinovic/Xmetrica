@@ -578,6 +578,34 @@ def test_messages_of_analyses_and_engines_are_translated():
         i18n.set_language("en")
 
 
+def test_long_messages_of_step_4_stay_in_the_window():
+    """Found in the check on Windows: the reason why an analysis cannot run went out of the window on the right."""
+    _offscreen()
+    from PySide6.QtWidgets import QApplication, QLabel
+    from xmetrica import analyses
+    from xmetrica.gui import make_app
+    from xmetrica.gui.main_window import MainWindow
+    from xmetrica.paths import examples_dir
+    make_app()
+    w = MainWindow()
+    try:
+        w.resize(1100, 700)
+        w.show()
+        w.session.open_data(os.path.join(examples_dir(), "students.sav"))
+        w._data_loaded()
+        spec = analyses.get("regression_linear").new_spec({"outcome": ["exam_score"], "predictors": ["id"]})
+        w.current_specs = lambda: [spec]
+        w.go(3)
+        QApplication.processEvents()
+        lab = next(x for x in w.findChildren(QLabel) if "120 categories" in x.text() and x.isVisible())
+        assert lab.wordWrap() and lab.width() < w.width(), lab.width()
+        assert lab.height() > 1.5 * lab.fontMetrics().height()
+    finally:
+        w.modified = False
+        w.close()
+        w.deleteLater()
+
+
 def test_results_page_without_results():
     from PySide6.QtWidgets import QApplication
     from xmetrica import analyses
