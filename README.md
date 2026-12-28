@@ -7,12 +7,12 @@ Free statistics program for students and researchers, for the everyday analyses 
 a research paper. Every analysis can run in **R** or in **Python**: you choose the engine, and the
 two engines check each other.
 
-> Version 1.2: descriptive statistics, frequencies, t-tests, one-way ANOVA with
+> Version 1.3: descriptive statistics, frequencies, t-tests, one-way ANOVA with
 > post hoc tests, cross tables with the chi-square test, Fisher's exact test and Cramér's V, Pearson
 > and Spearman correlations, linear regression with blocks of predictors, dummy variables and robust
 > standard errors, binary logistic regression with odds ratios, and the rank-based tests (Mann-Whitney U,
 > Wilcoxon signed-rank, Kruskal-Wallis with Dunn's test, Friedman), scale reliability
-> (Cronbach's alpha, McDonald's omega) and exploratory factor analysis. The windows can be in English or Bosnian. Results come with charts and are
+> (Cronbach's alpha, McDonald's omega) and exploratory factor analysis. The windows, the results and the reports can be in English or Bosnian. Results come with charts and are
 > exported as a Word report in APA 7 style (editable tables, figures) or an Excel workbook. Data can
 > be recoded, computed, scored and filtered; the steps are kept in the project, can be changed later
 > and are repeated by the scripts, the data file is never changed (the transformed data can be saved
@@ -82,6 +82,7 @@ tested. See [VALIDATION.md](VALIDATION.md) and the table of analyses in
 | 1.0 | Stable package, user guide, published validation (done) |
 | 1.1 | Scale reliability: Cronbach's alpha, McDonald's omega (done) |
 | 1.2 | Exploratory factor analysis, new look, Bosnian windows, dark theme (done) |
+| 1.3 | Results and reports in Bosnian (done) |
 
 ## Installation
 
@@ -95,7 +96,7 @@ Tests: `python tests/run_tests.py`.
 
 ## How to cite
 
-Veselinović, T. (2026). *Xmetrica* (Version 1.2.0) [Computer software]. Zenodo.
+Veselinović, T. (2026). *Xmetrica* (Version 1.3.0) [Computer software]. Zenodo.
 https://doi.org/10.5281/zenodo.25615602
 
 Give the version you used; **Help > How to cite** has the reference with that version, ready to copy. This DOI
