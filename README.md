@@ -22,6 +22,10 @@ two engines check each other.
 and as a PDF with each release), [list of analyses](docs/analyses.md),
 [validation report](docs/validation-report.md), [project website](https://tihomirveselinovic.github.io/Xmetrica/).
 
+**Questions and discussion:** join the [Xmetrica User Group](https://groups.google.com/g/xmetrica) to ask questions,
+suggest features and get news about new releases. You can also help validate Xmetrica by comparing its results
+with the statistics program you already use.
+
 ## How it works
 
 Xmetrica leads you through six steps:
