@@ -337,7 +337,7 @@ def test_question_page_fits_and_search():
         bar = w.stack.widget(2).findChild(QScrollArea).verticalScrollBar()
         for q, card in w.q_cards.items():
             card.click()
-            for kind in list(getattr(w, f"{q}_panel").kind_buttons.values()) if q in ("compare", "relate", "scale") else [None]:
+            for kind in list(getattr(w, f"{q}_panel").kind_buttons.values()) if q in ("compare", "relate", "predict", "scale") else [None]:
                 if kind is not None:
                     kind.setChecked(True)
                 for _ in range(5):
@@ -388,6 +388,9 @@ def test_results_page_folds():
              ("anova_oneway", {"outcomes": ["exam_score"], "group": ["faculty"]}),
              ("regression_linear", {"outcome": ["exam_score"], "predictors": ["study_hours"]}),
              ("regression_logistic", {"outcome": ["gender"], "predictors": ["study_hours"]}),
+             ("anova_twoway", {"outcome": ["exam_score"], "factor_a": ["faculty"], "factor_b": ["satisfaction"]}),
+             ("anova_rm", {"measures": ["age", "exam_score", "study_hours"]}),
+             ("mediation", {"outcome": ["exam_score"], "predictor": ["study_hours"], "mediator": ["age"], "covariates": []}),
              ("reliability", {"items": ["age", "exam_score", "study_hours"]}),
              ("factor", {"items": list(ATTITUDE)})]
     assert {a for a, _ in specs} == set(MORE_TABLES)

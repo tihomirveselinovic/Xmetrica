@@ -23,7 +23,9 @@ def test_validation_report():
     ok, md = validation.build_report()
     assert ok, [line for line in md.splitlines() if "DIFFER" in line or "error" in line]
     covered = {r.analysis for r in validation.references()}
-    assert covered >= {a.id for a in analyses.all_analyses()} - {"frequencies", "ttest_one", "wilcoxon_one"}
+    assert covered >= {a.id for a in analyses.all_analyses()} - {
+        "frequencies", "ttest_one", "wilcoxon_one",
+        "mediation", "moderation", "missing_overview"}      # checked against independent computations in test_new_14.py
     assert {aid for aid, _r, _o in validation.EXAMPLE_SPECS} == {a.id for a in analyses.all_analyses()}
     if HAVE_R:
         assert "2. R and Python give the same numbers" in md and "Skipped" not in md
