@@ -7,14 +7,15 @@ Free statistics program for students and researchers, for the everyday analyses 
 a research paper. Every analysis can run in **R** or in **Python**: you choose the engine, and the
 two engines check each other.
 
-> Version 1.3: descriptive statistics, frequencies, t-tests, one-way ANOVA with
-> post hoc tests, cross tables with the chi-square test, Fisher's exact test and Cramér's V, Pearson
+> Version 1.4: descriptive statistics, frequencies, an overview of missing values, t-tests, one-way ANOVA with
+> post hoc tests, two-way ANOVA with simple effects, repeated-measures ANOVA, cross tables with the chi-square test, Fisher's exact test and Cramér's V, Pearson
 > and Spearman correlations, linear regression with blocks of predictors, dummy variables and robust
-> standard errors, binary logistic regression with odds ratios, and the rank-based tests (Mann-Whitney U,
+> standard errors, binary logistic regression with odds ratios, mediation with bootstrap confidence intervals,
+> moderation with simple slopes, and the rank-based tests (Mann-Whitney U,
 > Wilcoxon signed-rank, Kruskal-Wallis with Dunn's test, Friedman), scale reliability
 > (Cronbach's alpha, McDonald's omega) and exploratory factor analysis. The windows, the results and the reports can be in English or Bosnian. Results come with charts and are
 > exported as a Word report in APA 7 style (editable tables, figures) or an Excel workbook. Data can
-> be recoded, computed, scored and filtered; the steps are kept in the project, can be changed later
+> be recoded (text answers of a survey become numbers), computed, scored and filtered; the steps are kept in the project, can be changed later
 > and are repeated by the scripts, the data file is never changed (the transformed data can be saved
 > as CSV or Excel).
 
@@ -87,11 +88,12 @@ tested. See [VALIDATION.md](VALIDATION.md) and the table of analyses in
 | 1.1 | Scale reliability: Cronbach's alpha, McDonald's omega (done) |
 | 1.2 | Exploratory factor analysis, new look, Bosnian windows, dark theme (done) |
 | 1.3 | Results and reports in Bosnian (done) |
+| 1.4 | Two-way and repeated-measures ANOVA, mediation and moderation, overview of missing values, survey answers as numbers, licence list and software bill of materials (done) |
 
 ## Installation
 
 Windows installer: see the [Releases page](https://github.com/tihomirveselinovic/Xmetrica/releases). R is
-included in the installer; each release also has the user guide and the validation report as PDF.
+included in the installer; each release also has the user guide and the validation report as PDF, and a software bill of materials (CycloneDX).
 To build it yourself, see [HOW_TO_BUILD_INSTALLER.txt](HOW_TO_BUILD_INSTALLER.txt).
 
 From source: Python 3.11+, `pip install PySide6 pandas numpy scipy statsmodels openpyxl pyreadstat`, and R
@@ -100,7 +102,7 @@ Tests: `python tests/run_tests.py`.
 
 ## How to cite
 
-Veselinović, T. (2026). *Xmetrica* (Version 1.3.0) [Computer software]. Zenodo.
+Veselinović, T. (2027). *Xmetrica* (Version 1.4.0) [Computer software]. Zenodo.
 https://doi.org/10.5281/zenodo.25615602
 
 Give the version you used; **Help > How to cite** has the reference with that version, ready to copy. This DOI
@@ -110,6 +112,7 @@ stands for all versions; the DOI of a single version is on the Zenodo page it le
 
 Copyright (C) 2026 Tihomir Veselinović. Free software under the GNU General Public License,
 version 3 or later (see [LICENSE](LICENSE)). The icons are from [Tabler Icons](https://tabler.io/icons) (MIT licence).
+The components of the installer and their licences are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Xmetrica can read data files in the SPSS (.sav) and Stata (.dta) formats. SPSS is a trademark of
 IBM; Stata is a trademark of StataCorp. Xmetrica is independent software and is not affiliated

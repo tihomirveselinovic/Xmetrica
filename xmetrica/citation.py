@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from . import __version__
 
-YEAR = 2026                  # of the release; also in CITATION.cff
+YEAR = 2027                  # of the release; also in CITATION.cff
 DOI = "10.5281/zenodo.25615602"   # Zenodo: all versions (each release also has its own)
 URL = "https://github.com/tihomirveselinovic/Xmetrica"
 

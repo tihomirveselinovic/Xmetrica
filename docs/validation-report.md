@@ -1,8 +1,8 @@
 # Xmetrica validation report
 
-Xmetrica 1.3.0, made on 2026-12-28 10:39 on Windows 11 (AMD64).
+Xmetrica 1.4.0, made on 2026-12-31 23:35 on Windows 11 (AMD64).
 
-**All checks passed**: 90 checks.
+**All checks passed**: 111 checks.
 
 Engines: R version 4.5.1 (2025-06-13 ucrt); Python 3.12.8 (NumPy 2.1.3, SciPy 1.14.1, statsmodels 0.14.4).
 
@@ -121,6 +121,40 @@ Source: Dobson (1983); R's PlantGrowth data, values of oneway.test, aov and Tuke
 | Welch's F | 5.181 | 5.180972408 | 5.180972408 | agrees (every published digit) |
 | Welch's p | 0.01739 | 0.01739282149 | 0.01739282149 | agrees (every published digit) |
 | Tukey p, trt1 - trt2 | 0.0120064 | 0.01200642398 | 0.01200642398 | agrees (every published digit) |
+
+### Two-way ANOVA
+
+#### Tooth growth by supplement and dose
+
+Source: Crampton (1947); R's ToothGrowth data, values of aov.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| SS, supplement | 205.4 | 205.35 | 205.35 | agrees (every published digit) |
+| SS, dose | 2426.4 | 2426.434333 | 2426.434333 | agrees (every published digit) |
+| SS, interaction | 108.3 | 108.319 | 108.319 | agrees (every published digit) |
+| SS, error | 712.1 | 712.106 | 712.106 | agrees (every published digit) |
+| F, supplement | 15.572 | 15.57197945 | 15.57197945 | agrees (every published digit) |
+| p, supplement | 0.000231 | 0.0002311828098 | 0.0002311828098 | agrees (every published digit) |
+| F, dose | 92.000 | 91.99996489 | 91.99996489 | agrees (every published digit) |
+| F, interaction | 4.107 | 4.106991094 | 4.106991094 | agrees (every published digit) |
+| p, interaction | 0.02186 | 0.02186026896 | 0.02186026896 | agrees (every published digit) |
+
+### Repeated-measures ANOVA
+
+#### Reaction times
+
+Source: Maxwell & Delaney (1990); values as in R's mauchly.test and anova.mlm help pages.
+
+| Quantity | Published | R | Python | |
+|---|---|---|---|---|
+| Mauchly's W | 0.031084 | 0.03108445938 | 0.03108445938 | agrees (every published digit) |
+| p of Mauchly's test | 0.0476 | 0.04758466957 | 0.04758466957 | agrees (every published digit) |
+| F | 38.028 | 38.02793296 | 38.02793296 | agrees (every published digit) |
+| Greenhouse-Geisser epsilon | 0.4855 | 0.4854917648 | 0.4854917648 | agrees (every published digit) |
+| Huynh-Feldt epsilon | 0.6778 | 0.6778074916 | 0.6778074916 | agrees (every published digit) |
+| p, Greenhouse-Geisser | 2.532e-08 | 2.531992e-08 | 2.531992e-08 | agrees (every published digit) |
+| p, Huynh-Feldt | 7.393e-11 | 7.393014e-11 | 7.393014e-11 | agrees (every published digit) |
 
 ### Linear regression
 
@@ -256,6 +290,8 @@ Each analysis of the example data (120 students) computed by both engines; numbe
 | Independent-samples t-test | 6.4e-09 | agree |
 | Paired-samples t-test | 1.1e-10 | agree |
 | One-way ANOVA | 8.5e-09 | agree |
+| Two-way ANOVA | 5.5e-09 | agree |
+| Repeated-measures ANOVA | 1.2e-09 | agree |
 | Mann-Whitney U test | 0.0e+00 | agree |
 | Wilcoxon signed-rank test | 2.4e-15 | agree |
 | One-sample Wilcoxon signed-rank test | 1.1e-15 | agree |
@@ -265,6 +301,9 @@ Each analysis of the example data (120 students) computed by both engines; numbe
 | Correlations | 3.1e-14 | agree |
 | Linear regression | 6.4e-10 | agree |
 | Logistic regression | 2.7e-15 | agree |
+| Mediation | 6.4e-10 | agree |
+| Moderation | 2.1e-09 | agree |
+| Overview of missing values | 0.0e+00 | agree |
 | Scale reliability | 0.0e+00 | agree |
 | Exploratory factor analysis | 4.3e-14 | agree |
 

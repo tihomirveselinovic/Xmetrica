@@ -1,6 +1,6 @@
 # Changes
 
-## 1.4.0 (in development)
+## 1.4.0 (2027-01-01)
 
 - **Two-way ANOVA**: both factors and their interaction (Type III), partial eta squared with confidence intervals, estimated
   marginal means with Tukey-Kramer comparisons, simple effects and a chart of the means.
