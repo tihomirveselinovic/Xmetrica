@@ -107,6 +107,20 @@ ATTITUDE = {
 }
 
 
+TOOTH = [4.2, 11.5, 7.3, 5.8, 6.4, 10.0, 11.2, 11.2, 5.2, 7.0, 16.5, 16.5, 15.2, 17.3, 22.5, 17.3, 13.6, 14.5, 18.8,
+         15.5, 23.6, 18.5, 33.9, 25.5, 26.4, 32.5, 26.7, 21.5, 23.3, 29.5, 15.2, 21.5, 17.6, 9.7, 14.5, 10.0,
+         8.2, 9.4, 16.5, 9.7, 19.7, 23.3, 23.6, 26.4, 20.0, 25.2, 25.8, 21.2, 14.5, 27.3, 25.5, 26.4, 22.4,
+         24.5, 24.8, 30.9, 26.4, 27.3, 29.4, 23.0]
+TOOTH_SUPPLEMENT = [2] * 30 + [1] * 30
+TOOTH_DOSE = ([1] * 10 + [2] * 10 + [3] * 10) * 2
+REACTION = [[420, 420, 480, 420, 540, 360, 480, 480, 540, 480],
+            [420, 480, 480, 540, 660, 420, 480, 600, 600, 420],
+            [480, 480, 540, 540, 540, 360, 600, 660, 540, 540],
+            [480, 360, 660, 480, 480, 360, 540, 540, 480, 540],
+            [600, 480, 780, 780, 660, 480, 720, 720, 720, 660],
+            [780, 600, 780, 900, 720, 540, 840, 900, 780, 780]]
+
+
 def references() -> list[Reference]:
     refs = []
     for name, (vals, mean, sd) in nist_sets().items():
@@ -162,6 +176,31 @@ def references() -> list[Reference]:
                 Value("Welch's F", lambda r: r["tests"][0]["welch"]["f"], "5.181"),
                 Value("Welch's p", lambda r: r["tests"][0]["welch"]["p"], "0.01739"),
                 Value("Tukey p, trt1 - trt2", lambda r: r["tests"][0]["tukey"][2]["p_adj"], "0.0120064")]))
+    term = lambda r, t: next(e for e in r["effects"] if e["term"] == t)  # noqa: E731
+    refs.append(Reference(
+        "anova_twoway", "Tooth growth by supplement and dose", "Crampton (1947); R's ToothGrowth data, values of aov",
+        lambda: _ds({"len": TOOTH, "supp": TOOTH_SUPPLEMENT, "dose": TOOTH_DOSE}, ("len",)),
+        {"outcome": ["len"], "factor_a": ["supp"], "factor_b": ["dose"]},
+        values=[Value("SS, supplement", lambda r: term(r, "a")["ss"], "205.4"),
+                Value("SS, dose", lambda r: term(r, "b")["ss"], "2426.4"),
+                Value("SS, interaction", lambda r: term(r, "ab")["ss"], "108.3"),
+                Value("SS, error", lambda r: r["residual"]["ss"], "712.1"),
+                Value("F, supplement", lambda r: term(r, "a")["f"], "15.572"),
+                Value("p, supplement", lambda r: term(r, "a")["p"], "0.000231"),
+                Value("F, dose", lambda r: term(r, "b")["f"], "92.000"),
+                Value("F, interaction", lambda r: term(r, "ab")["f"], "4.107"),
+                Value("p, interaction", lambda r: term(r, "ab")["p"], "0.02186")]))
+    refs.append(Reference(
+        "anova_rm", "Reaction times", "Maxwell & Delaney (1990); values as in R's mauchly.test and anova.mlm help pages",
+        lambda: _ds({f"t{i}": v for i, v in enumerate(REACTION, 1)}, tuple(f"t{i}" for i in range(1, 7))),
+        {"measures": [f"t{i}" for i in range(1, 7)]},
+        values=[Value("Mauchly's W", lambda r: r["mauchly"]["w"], "0.031084"),
+                Value("p of Mauchly's test", lambda r: r["mauchly"]["p"], "0.0476"),
+                Value("F", lambda r: r["effect"]["f"], "38.028"),
+                Value("Greenhouse-Geisser epsilon", lambda r: r["effect"]["gg"], "0.4855"),
+                Value("Huynh-Feldt epsilon", lambda r: r["effect"]["hf"], "0.6778"),
+                Value("p, Greenhouse-Geisser", lambda r: r["effect"]["gg_p"], "2.532e-08"),
+                Value("p, Huynh-Feldt", lambda r: r["effect"]["hf_p"], "7.393e-11")]))
     refs.append(Reference(
         "regression_linear", "NIST StRD Longley", "NIST Statistical Reference Datasets, linear regression, Longley "
         "(1967), certified values", lambda: _ds(LONGLEY, tuple(LONGLEY)),
@@ -250,6 +289,8 @@ EXAMPLE_SPECS = [
     ("ttest_independent", {"outcomes": ["exam_score", "study_hours"], "group": ["gender"]}, {}),
     ("ttest_paired", {"first": ["study_hours"], "second": ["satisfaction"]}, {}),
     ("anova_oneway", {"outcomes": ["exam_score"], "group": ["faculty"]}, {}),
+    ("anova_twoway", {"outcome": ["exam_score"], "factor_a": ["faculty"], "factor_b": ["gender"]}, {}),
+    ("anova_rm", {"measures": ["study_hours", "age", "exam_score"]}, {}),
     ("mannwhitney", {"outcomes": ["exam_score"], "group": ["gender"]}, {}),
     ("wilcoxon_paired", {"first": ["study_hours"], "second": ["satisfaction"]}, {}),
     ("wilcoxon_one", {"variables": ["exam_score"]}, {"test_value": 60}),
@@ -259,6 +300,9 @@ EXAMPLE_SPECS = [
     ("correlation", {"variables": ["age", "study_hours", "exam_score"]}, {}),
     ("regression_linear", {"outcome": ["exam_score"], "predictors": ["study_hours", "age", "faculty"]}, {}),
     ("regression_logistic", {"outcome": ["gender"], "predictors": ["exam_score", "study_hours"]}, {}),
+    ("mediation", {"outcome": ["exam_score"], "predictor": ["study_hours"], "mediator": ["age"], "covariates": ["faculty"]}, {}),
+    ("moderation", {"outcome": ["exam_score"], "predictor": ["study_hours"], "moderator": ["age"], "covariates": ["faculty"]}, {}),
+    ("missing_overview", {"variables": ["study_hours", "age", "exam_score", "faculty"]}, {}),
     ("reliability", {"items": ["study_hours", "exam_score", "satisfaction"]}, {}),
     ("factor", {"items": ["study_hours", "exam_score", "satisfaction", "age"]}, {}),
 ]

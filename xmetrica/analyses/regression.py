@@ -8,6 +8,8 @@ HC3 robust standard errors and diagnostics of the final model.
   beta = B sd(x) / sd(y); VIF = 1 / (1 - R^2 of the predictor on the other predictors).
   HC3 (MacKinnon & White, 1985): (X'X)^-1 X' diag(e_i^2 / (1 - h_i)^2) X (X'X)^-1.
   Breusch-Pagan in Koenker's studentized form: N R^2 of e^2 regressed on the predictors, chi-square(k).
+  White: N R^2 of e^2 regressed on the predictors, their squares and products (left out when these terms are more than half the cases).
+  RESET: F test of the 2nd to 4th power of the predicted values added to the model.
   Cook's distance = r_i^2 h_i / ((k + 1)(1 - h_i)), r_i = internally studentized residual.
 
 Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
@@ -28,6 +30,7 @@ WARN_LEVELS = 20      # more than this: a warning in step 4
 
 
 class LinearRegression(AnalysisDef):
+    LEVEL_DECIDES = ("predictors",)
     needs_engine_for_checks = True
     script_needs_data = True
 
@@ -47,8 +50,9 @@ class LinearRegression(AnalysisDef):
                             "Coefficient: H0: B = 0, holding the other predictors constant."],
                 assumptions=["Independent observations (design; Durbin-Watson shown when the order of cases "
                              "matters).",
-                             "A linear relationship (residual plot).",
-                             "Residuals with constant variance; Breusch-Pagan test. If it is violated, HC3 robust "
+                             "A linear relationship; Ramsey's RESET test (powers 2 to 4 of the predicted values) and the residual "
+                             "plot.",
+                             "Residuals with constant variance; Breusch-Pagan test, with White's test for other patterns. If it is violated, HC3 robust "
                              "standard errors (option robust) give valid tests.",
                              "Approximately normal residuals; Shapiro-Wilk test (less important with large samples).",
                              "No strong multicollinearity (VIF); no single case that dominates (Cook's distance)."],
@@ -56,7 +60,7 @@ class LinearRegression(AnalysisDef):
                             "change in R^2 and its F test for each block",
                             "B, SE, beta, t, p, confidence interval and VIF of each coefficient",
                             "optional: HC3 robust standard errors, t, p and intervals",
-                            "diagnostics: Shapiro-Wilk of the residuals, Breusch-Pagan, Durbin-Watson, Cook's "
+                            "diagnostics: Shapiro-Wilk of the residuals, Breusch-Pagan, White, RESET, Durbin-Watson, Cook's "
                             "distance, standardized residuals, leverage"],
                 effect_size="R^2 and adjusted R^2 for the model, change in R^2 for blocks, standardized "
                             "coefficients (beta) for predictors.",
@@ -80,6 +84,8 @@ class LinearRegression(AnalysisDef):
                             "MacKinnon, J. G., & White, H. (1985). Journal of Econometrics, 29, 305-325.",
                             "Long, J. S., & Ervin, L. H. (2000). The American Statistician, 54, 217-224.",
                             "Koenker, R. (1981). Journal of Econometrics, 17, 107-112.",
+                            "White, H. (1980). Econometrica, 48, 817-838.",
+                            "Ramsey, J. B. (1969). Journal of the Royal Statistical Society B, 31, 350-371.",
                             "Cook, R. D. (1977). Technometrics, 19, 15-18."]))
 
     # ---- design
@@ -187,6 +193,17 @@ class LinearRegression(AnalysisDef):
             "{variables} - with {n} cases there are few cases per category, so the coefficients are imprecise and the model fits "
             "the sample too closely. Consider merging categories or leaving the variable out.", variables=_list(many), n=n))]
 
+    def rating_checks(self, spec, ds) -> list:
+        """An ordinal predictor enters as a number; say so."""
+        ratings = [self._name(n, ds) for n in spec["roles"]["predictors"]
+                   if ds.variable(n).measure == "ordinal" and not self.is_categorical(ds, n)]
+        if not ratings:
+            return []
+        return [Check(rt("Ratings used as numbers"), "info", rt(
+            "{variables}: used as numbers, so one step up is taken to mean the same everywhere on the scale. If that is doubtful, "
+            "set the measure to category on the Variables page; each answer is then compared with a reference category.",
+            variables=_list(ratings)))]
+
     def frame(self, spec, ds):
         y = spec["roles"]["outcome"][0]
         f = pd.DataFrame({"__y": ds.numeric_column(y)})
@@ -234,7 +251,7 @@ class LinearRegression(AnalysisDef):
                                else ".")))
         checks += self.many_levels_checks(spec, ds, n)
         vifs = [(c["term"], c.get("vif")) for c in raw["blocks"][-1]["coefficients"] if c.get("vif") is not None]
-        if vifs:
+        if len(vifs) > 1:
             labels = {t["col"]: t["label"] for t in self.terms(spec, ds)}
             high = [f"{labels.get(t, t)} (VIF = {f1(v)})" for t, v in vifs if v > 5]
             worst = max(v for _, v in vifs)
@@ -251,7 +268,12 @@ class LinearRegression(AnalysisDef):
                          rt("Consider HC3 robust standard errors (option in step 3), which stay valid.")))
             else:
                 txt += rt("The spread of the residuals looks constant.")
-            checks.append(Check(rt("Constant variance"), "warn" if het and not o["robust"] else "ok", txt))
+            white = d.get("white_p") is not None and d["white_p"] < 0.05 and not het and not o["robust"]
+            if white:
+                txt += " " + rt("White's test, which also looks for curved patterns, is significant (chi2({df}) = {chi2}, {p}); HC3 "
+                                "robust standard errors are the safe choice.", df=d["white_df"], chi2=f2(d["white_lm"]),
+                                p=p_text(d["white_p"]))
+            checks.append(Check(rt("Constant variance"), "warn" if het and not o["robust"] else "info" if white else "ok", txt))
         if d.get("shapiro_p") is not None:
             bad = d["shapiro_p"] < 0.05
             txt = rt("Shapiro-Wilk of the residuals W = {w}, {p}.", w=f3(d["shapiro_w"]), p=p_text(d["shapiro_p"])) + " "
@@ -274,8 +296,18 @@ class LinearRegression(AnalysisDef):
                                 f"Durbin-Watson = {f2(d['dw'])}. "
                                 + rt("This matters only when the order of the cases means something (e.g. time); values near 2 "
                                      "indicate no autocorrelation.")))
-        checks.append(Check(rt("Linearity"), "info", rt("Look at the plot of residuals against predicted values in the results; "
-                                                         "a curve means the relationship is not linear.")))
+        look = rt("Look at the plot of residuals against predicted values in the results; a curve means the relationship is not "
+                  "linear.")
+        if d.get("reset_p") is not None:
+            bent = d["reset_p"] < 0.05
+            checks.append(Check(rt("Linearity"), "warn" if bent else "ok", " ".join([
+                words.series([rt("RESET F({df1}, {df2}) = {f}", df1=d["reset_df1"], df2=d["reset_df2"], f=f2(d["reset_f"])),
+                              p_text(d["reset_p"])]) + ".",
+                rt("The model misses a curve or an interaction; the relationship may not be linear.") if bent else
+                rt("No sign of a curved relationship."), look])))
+        else:
+            checks.append(Check(rt("Linearity"), "info", look))
+        checks += self.rating_checks(spec, ds)
         return checks
 
     # ---- result
@@ -334,13 +366,21 @@ class LinearRegression(AnalysisDef):
                  "p": d.get("shapiro_p")},
                 {"check": rt("Breusch-Pagan test (Koenker), chi-square"), "stat": f2(d.get("bp_lm")),
                  "df": d.get("bp_df"), "p": d.get("bp_p")},
+                {"check": rt("White test, chi-square"), "stat": f2(d.get("white_lm")), "df": d.get("white_df"),
+                 "p": d.get("white_p")},
+                {"check": rt("RESET test of the functional form, F"), "stat": f2(d.get("reset_f")),
+                 "df": None if d.get("reset_f") is None else words.series([str(d["reset_df1"]), str(d["reset_df2"])]),
+                 "p": d.get("reset_p")},
                 {"check": "Durbin-Watson", "stat": f2(d.get("dw"))},
                 {"check": rt("Largest Cook's distance"), "stat": fmt_value(d.get("cooks_max"), "f3")},
                 {"check": rt("Cases with Cook's distance > 4/N"), "stat": fmt_value(d.get("n_cooks_large"), "int")},
                 {"check": rt("Cases with |standardized residual| > 3"), "stat": fmt_value(d.get("n_std_resid_large"), "int")},
                 {"check": rt("Largest leverage"), "stat": fmt_value(d.get("leverage_max"), "f3")}]
+        diag = [r for r in diag if r["stat"]]
+        for r in diag:
+            r["df"] = "" if r.get("df") is None else str(r["df"])
         res["tables"].append(table("diagnostics", rt("Diagnostics of the final model"),
-                                   [("check", rt("Check"), "text"), ("stat", rt("Value"), "text"), ("df", "df", "int"),
+                                   [("check", rt("Check"), "text"), ("stat", rt("Value"), "text"), ("df", "df", "text"),
                                     ("p", "p", "p")], diag))
         # plain words
         last = raw["blocks"][-1]
@@ -385,7 +425,9 @@ class LinearRegression(AnalysisDef):
             else:
                 ns.append(lab)
         if sig:
-            res["interpretation"].append(rt("Holding the other predictors constant") + " - " + "; ".join(sig) + ".")
+            res["interpretation"].append((
+                rt("Holding the other predictors constant") + " - " if len(spec["roles"]["predictors"]) > 1 else "")
+                + "; ".join(sig) + ".")
         if ns:
             res["interpretation"].append(rt("Not significant: {predictors}.", predictors=_list(ns)))
         if o["robust"]:
@@ -396,11 +438,15 @@ class LinearRegression(AnalysisDef):
                               n=len(blocks)) if many else
                            rt("{outcome} was predicted from {predictors} with ordinary least squares regression.",
                               outcome=yname, predictors=_list(preds)))
-                          + " " + rt("Categorical predictors were dummy coded.") + " "
+                          + " " + (rt("Categorical predictors were dummy coded.") + " "
+                                   if any(t["level"] is not None for t in terms) else "")
                           + (rt("Tests of the coefficients used HC3 heteroscedasticity-consistent standard errors.") + " "
                              if o["robust"] else "")
-                          + rt("Assumptions were checked with the Shapiro-Wilk test of the residuals, the Breusch-Pagan "
-                               "test, variance inflation factors and Cook's distance."))
+                          + (rt("Assumptions were checked with the Shapiro-Wilk test of the residuals, the Breusch-Pagan "
+                                "and White tests, Ramsey's RESET, variance inflation factors and Cook's distance.")
+                             if d.get("white_lm") is not None and d.get("reset_f") is not None else
+                             rt("Assumptions were checked with the Shapiro-Wilk test of the residuals, the Breusch-Pagan "
+                                "test, variance inflation factors and Cook's distance.")))
         return res
 
     # ---- scripts
