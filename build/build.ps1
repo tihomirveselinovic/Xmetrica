@@ -15,7 +15,9 @@ $RVersion  = "4.5.1"
 # Versions are pinned together; a newer numpy than PyInstaller knows breaks the packaged program.
 $PipPackages = @("numpy==2.1.3", "PySide6==6.8.1", "pandas==2.2.3", "openpyxl==3.1.5", "pyreadstat==1.2.8", "scipy==1.14.1",
                  "statsmodels==0.14.4", "patsy==1.0.1",
+                 "python-dateutil==4.0.0", "pytz==2026.6", "tzdata==2026.6", "packaging==26.4", "et-xmlfile==2.0.0",
                  "pyinstaller==6.11.1", "pyinstaller-hooks-contrib==2024.10")
+# Another version, or a new package, also needs a line in licences\components.json: step 5 checks it.
 
 $Root = Split-Path -Parent $PSScriptRoot
 $Work = Join-Path $Root "build\work"
@@ -124,6 +126,15 @@ try {
 Write-Host "  Adding R to the program folder..."
 Copy-Item -Recurse -Force $RPortable (Join-Path $AppDir "R")
 
+Write-Host "  Licences of everything in the program folder, and the list of components (SBOM)..."
+$Licences = Join-Path $Root "tools\licences.py"
+Invoke-Checked $Py @($Licences)
+Copy-Item -Force (Join-Path $Root "THIRD_PARTY_NOTICES.md") $AppDir
+Copy-Item -Force (Join-Path $Root "LICENSE") $AppDir
+Copy-Item -Recurse -Force (Join-Path $Root "licences") (Join-Path $AppDir "licences")
+$Sbom = Join-Path $Dist "Xmetrica-$Version-sbom.cdx.json"
+Invoke-Checked $Py @($Licences, "--built", $AppDir, "--pyz", (Join-Path $Work "pyinstaller\xmetrica\PYZ-00.toc"), "--sbom", $Sbom)
+
 Write-Host "  Testing the packaged program (Xmetrica.exe --selftest)..."
 $testOut = Join-Path $Work "selftest.txt"
 Remove-Item -Force -ErrorAction SilentlyContinue $testOut
@@ -196,6 +207,7 @@ if ($Iscc) {
     Write-Host "  Portable version: $Zip"
     Write-Host "  User guide:       $(Join-Path $Dist "Xmetrica-$Version-user-guide.pdf")"
     Write-Host "  Validation:       $(Join-Path $Dist "Xmetrica-$Version-validation-report.pdf")"
+    Write-Host "  Components (SBOM): $(Join-Path $Dist "Xmetrica-$Version-sbom.cdx.json")"
 } else {
     Write-Host ""
     Write-Host "The portable version is ready: $Zip" -ForegroundColor Green
