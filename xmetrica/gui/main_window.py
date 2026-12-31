@@ -10,7 +10,7 @@ import sys
 
 from PySide6.QtCore import QSettings, QSize, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon, QKeySequence
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
                                QLabel, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
                                QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTableView,
                                QVBoxLayout, QWidget)
@@ -27,6 +27,7 @@ from ..transform import TransformError, answers_of, describe as describe_step, l
 from .compare import KINDS, CompareDialog, ComparePanel
 from .chartimg import png_bytes
 from .levels import LevelDialog
+from .quiet import QComboBox
 from .predict import PredictDialog, PredictPanel
 from .transform_dialogs import DIALOGS as TRANSFORM_DIALOGS, TITLES as TRANSFORM_TITLES
 from .preferences import Preferences
@@ -38,7 +39,7 @@ from .icons import icon, pixmap
 from .start import StartPanel, forget, recent, remember
 from .style import GAP, MARGIN
 from .widgets import (Card, DataModel, Notice, SearchList, StepDelegate, VariablePicker, VariablesTable, action_button, make_primary, plan_title, release_after,
-                      start_worker, stop_all_workers, variable_text)
+                      short_name, start_worker, stop_all_workers, variable_text)
 
 log = get_logger()
 STEPS = [N_("Data"), N_("Variables"), N_("Question"), N_("Assumptions"), N_("Results"), N_("Report")]
@@ -404,7 +405,7 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
     def _refresh_levels(self):
         """The question under the table while the measure of some variables is only a guess."""
         ds = self.session.dataset
-        texts = likely_answers(ds) if ds is not None else []
+        texts = likely_answers(ds, every=True) if ds is not None else []
         self.answers_box.setVisible(bool(texts))
         if texts:
             self.answers_text.setText(ntr("{n} variable has answers as text, e.g. \"{answer}\". As numbers they can be analysed.",
@@ -413,7 +414,7 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         names = [v.name for v in ds.variables if v.guessed] if ds is not None else []
         self.level_box.setVisible(bool(names))
         if names:
-            shown = ", ".join(names[:4]) + (" ..." if len(names) > 4 else "")
+            shown = ", ".join(short_name(n) for n in names[:4]) + (" ..." if len(names) > 4 else "")
             self.level_text.setText(ntr("{n} variable has few whole numbers ({names}). Is it a category, a rating or a number?",
                                         "{n} variables have few whole numbers ({names}). Are they categories, ratings or numbers?",
                                         len(names), names=shown))
@@ -473,18 +474,10 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         self.q_vars.itemChanged.connect(lambda _: self._update_suggestion())
         dbl.addWidget(SearchList(self.q_vars), 1)
         dl.addWidget(self.describe_box, 1)
-        self.compare_panel = ComparePanel()
-        self.compare_panel.changed.connect(self._update_suggestion)
-        dl.addWidget(self.compare_panel, 1)
-        self.relate_panel = RelatePanel()
-        self.relate_panel.changed.connect(self._update_suggestion)
-        dl.addWidget(self.relate_panel, 1)
-        self.predict_panel = PredictPanel()
-        self.predict_panel.changed.connect(self._update_suggestion)
-        dl.addWidget(self.predict_panel, 1)
-        self.scale_panel = ScalePanel()
-        self.scale_panel.changed.connect(self._update_suggestion)
-        dl.addWidget(self.scale_panel, 1)
+        for name, panel in self.PANELS.items():
+            setattr(self, name, panel())
+            getattr(self, name).changed.connect(self._update_suggestion)
+            dl.addWidget(getattr(self, name), 1)
         self.suggest = QFrame()
         self.suggest.setObjectName("suggest")
         sl = QVBoxLayout(self.suggest)
@@ -1118,6 +1111,7 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
             return
         self.settings.setValue("last_dir", os.path.dirname(path))
         self._refresh_recent(path)
+        self._clear_searches()
         self._data_loaded()
         self._set_modified()
         self.go(0)
@@ -1125,8 +1119,11 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
     def _data_loaded(self):
         ds = self.session.dataset
         self.data_model.set_dataset(ds)
-        self.data_view.horizontalHeader().setResizeContentsPrecision(200)
+        self.data_view.horizontalHeader().setResizeContentsPrecision(60)
         self.data_view.resizeColumnsToContents()
+        for i in range(len(ds.variables) if ds is not None else 0):       # a whole question as a name: the rest is in the tooltip
+            if self.data_view.columnWidth(i) > 320:
+                self.data_view.setColumnWidth(i, 320)
         self.var_table.set_dataset(ds)
         self._refresh_levels()
         self._refresh_steps()
@@ -1147,9 +1144,29 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
             self.show_item(self.shown_item)          # says so if its result is from other data
         self._mark_steps()
 
+    PANELS = {"compare_panel": ComparePanel, "relate_panel": RelatePanel, "predict_panel": PredictPanel, "scale_panel": ScalePanel}
+
+    def _fresh_questions(self):
+        """Step 3 without the choices and searches of the project that was open before."""
+        for name, panel in self.PANELS.items():
+            old, new = getattr(self, name), panel()
+            old.changed.disconnect(self._update_suggestion)
+            new.changed.connect(self._update_suggestion)
+            new.setVisible(name == f"{self.question}_panel")
+            self.q_detail.layout().replaceWidget(old, new)
+            setattr(self, name, new)
+            old.setParent(None)
+            old.deleteLater()
+        self._clear_searches()
+
+    def _clear_searches(self):
+        for part in self.q_detail.findChildren(SearchList):
+            part.field.clear()
+
     def new_project(self):
         if not self._maybe_save():
             return
+        self._fresh_questions()
         self.session = Session(engine=self.session.engine_name, verify=self._verify_setting())
         self.question = None
         self.shown_item = None
@@ -1195,6 +1212,7 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
                 return
         self.settings.setValue("last_dir", os.path.dirname(path))
         self._refresh_recent(path)
+        self._fresh_questions()
         self._data_loaded()
         self._refresh_plan()
         self._update_engine_status()
