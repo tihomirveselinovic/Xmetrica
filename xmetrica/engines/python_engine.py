@@ -707,6 +707,41 @@ def _ols_block(y, X, cols, level, robust):
     return fit, coefs
 
 
+def _rank_sse(X, y):
+    """Rank and residual sum of squares; the columns are scaled first, so units do not decide the rank."""
+    size = np.sqrt((X ** 2).sum(0))
+    Q = X[:, size > 0] / size[size > 0]
+    u, s, _v = np.linalg.svd(Q, full_matrices=False)
+    r = int((s > 1e-7 * s[0]).sum())
+    e = y - u[:, :r] @ (u[:, :r].T @ y)
+    return r, float(e @ e)
+
+
+def _reset_white(y, X, fitted, resid):
+    """Ramsey's (1969) RESET with the 2nd to 4th power of the predicted values, and White's (1980) test: N R2 of
+    e^2 on the predictors, their squares and products."""
+    from scipy import stats
+    out = dict.fromkeys(("reset_f", "reset_df1", "reset_df2", "reset_p", "white_lm", "white_df", "white_p"))
+    n, p = X.shape
+    z = (fitted - fitted.mean()) / (fitted.std() or 1)
+    r0, s0 = _rank_sse(X, y)
+    r1, s1 = _rank_sse(np.column_stack([X, z ** 2, z ** 3, z ** 4]), y)
+    if r1 > r0 and n - r1 > 0 and s1 > 1e-12 * float(((y - y.mean()) ** 2).sum()):
+        f = (s0 - s1) / (r1 - r0) / (s1 / (n - r1))
+        out.update({"reset_f": clean(f), "reset_df1": r1 - r0, "reset_df2": n - r1, "reset_p": clean(stats.f.sf(f, r1 - r0, n - r1))})
+    Z = X[:, 1:]
+    Z = (Z - Z.mean(0)) / np.where(Z.std(0) > 0, Z.std(0), 1)
+    k = Z.shape[1]
+    aux = np.column_stack([np.ones(n), Z] + [Z[:, i] * Z[:, j] for i in range(k) for j in range(i, k)])
+    e2 = resid ** 2
+    sst = float(((e2 - e2.mean()) ** 2).sum())
+    if aux.shape[1] < n / 2 and sst > 0:
+        r, sse = _rank_sse(aux, e2)
+        lm = n * (1 - sse / sst)
+        out.update({"white_lm": clean(lm), "white_df": r - 1, "white_p": clean(stats.chi2.sf(lm, r - 1))})
+    return out
+
+
 def _regression(frame, options, roles):
     import statsmodels.api as sm
     from statsmodels.stats.diagnostic import het_breuschpagan
@@ -764,6 +799,7 @@ def _regression(frame, options, roles):
         "n_std_resid_large": int((np.abs(std) > 3).sum()), "leverage_max": lev.max()}.items()}
     if exact.any():
         out["diagnostics"]["n_exact"] = int(exact.sum())
+    out["diagnostics"].update(_reset_white(y, X, np.asarray(fit.fittedvalues, float), resid))
     out["cases"] = {"fitted": [clean(v) for v in fit.fittedvalues], "resid": [clean(v) for v in resid],
                     "std_resid": [clean(v) for v in std], "cooks": [clean(v) for v in cooks],
                     "leverage": [clean(v) for v in lev]}
@@ -1182,6 +1218,7 @@ def _reliability(frame, options, roles):
     return out
 
 
+from . import designs, mediation  # noqa: E402
 from .factor import factor_analysis  # noqa: E402
 
-ANALYSES.update({"reliability": _reliability, "factor": factor_analysis})
+ANALYSES.update({"reliability": _reliability, "factor": factor_analysis, **designs.ANALYSES, **mediation.ANALYSES})
