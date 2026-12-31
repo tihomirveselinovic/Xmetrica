@@ -173,21 +173,31 @@ def run_gui_selftest() -> tuple[bool, str]:
         seen = []
         p.ranks.setChecked(True)
         seen.append((w.current_spec() or {}).get("analysis"))
-        p.ranks.setChecked(False)
-        p.kind_buttons["friedman"].setChecked(True)
+        p.kind_buttons["anova_rm"].setChecked(True)
         for i in range(p.fr_measures.count()):
             if p.fr_measures.item(i).data(Qt.UserRole) in ("study_hours", "age", "satisfaction"):
                 p.fr_measures.item(i).setCheckState(Qt.Checked)
         seen.append((w.current_spec() or {}).get("analysis"))
+        p.ranks.setChecked(False)
+        seen.append((w.current_spec() or {}).get("analysis"))
+        p.kind_buttons["anova_twoway"].setChecked(True)
+        for cb, name in ((p.tw_outcome, "exam_score"), (p.tw_a, "gender"), (p.tw_b, "faculty")):
+            cb.setCurrentIndex(cb.findData(name))
+        seen.append((w.current_spec() or {}).get("analysis"))
         p.kind_buttons["anova_oneway"].setChecked(True)
         seen.append((w.current_spec() or {}).get("analysis"))
-        n_ok = seen == ["kruskal", "friedman", "anova_oneway"]
-        lines.append(f"rank-based tests in the guided form: {'ok' if n_ok else 'FAILED ' + str(seen)}")
+        for kind in ("mediation", "moderation"):
+            panel = w.predict_panel.panels[kind]
+            for cb, name in zip(panel.combos.values(), ("study_hours", "satisfaction", "exam_score")):
+                cb.setCurrentIndex(cb.findData(name))
+            seen.append((panel.spec() or {}).get("analysis"))
+        n_ok = seen == ["kruskal", "friedman", "anova_rm", "anova_twoway", "anova_oneway", "mediation", "moderation"]
+        lines.append(f"other tests in the guided form: {'ok' if n_ok else 'FAILED ' + str(seen)}")
         ok &= n_ok
         # predict: linear regression with two blocks through the guided steps
         w.go(2)
         w.q_cards["predict"].click()
-        pp = w.predict_panel
+        pp = w.predict_panel.regression
         pp.outcome.setCurrentIndex(pp.outcome.findData("exam_score"))
         def tick(lw, names):
             for i in range(lw.count()):

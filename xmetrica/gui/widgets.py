@@ -400,15 +400,24 @@ class VariablesTable(QTableWidget):
         combo.setCurrentIndex(combo.findData(v.measure))
         combo.currentIndexChanged.connect(lambda _, row=r, cb=combo: self._measure_changed(row, cb.currentData()))
         self.setCellWidget(r, 3, combo)
+        self._mark(r, v)
         labels = "; ".join(f"{_short(k)} = {lab}" for k, lab in v.value_labels.items())
         self.setItem(r, 4, ro(labels))
         self.setItem(r, 5, QTableWidgetItem(", ".join(_short(m) for m in v.missing_values)))
+
+    def _mark(self, r: int, v: Variable):
+        """A measure that is only a guess is shown in the colour of a warning until it is confirmed."""
+        combo = self.cellWidget(r, 3)
+        combo.setStyleSheet(f"QComboBox {{ color: {color('warn')}; font-weight: 600; }}" if v.guessed else "")
+        combo.setToolTip(tr("Guessed from the values. Choose the measure, or answer the question under the table.") if v.guessed else "")
 
     def _measure_changed(self, row: int, text: str):
         if self._loading or self.ds is None:
             return
         v = self.ds.variables[row]
         v.measure = text
+        v.guessed = False
+        self._mark(row, v)
         self.changed.emit(v)
 
     def _item_changed(self, item: QTableWidgetItem):

@@ -31,7 +31,8 @@ MOST_FINDINGS = 7               # more of them (a large correlation matrix) open
 MORE_TABLES = {"descriptives": {"details"}, "ttest_independent": {"levene"},
                "anova_oneway": {"anova", "levene", "tukey"}, "regression_linear": {"diagnostics"},
                "regression_logistic": {"hosmer_lemeshow", "classification"}, "reliability": {"scale"},
-               "factor": {"eigen", "structure", "items"}}
+               "factor": {"eigen", "structure", "items"}, "anova_twoway": {"pairs_a", "pairs_b"}, "anova_rm": {"anova", "mauchly"},
+               "mediation": {"model_m", "model_y", "model_total"}}
 MORE_CHARTS = {"regression_linear": {"resid_fitted", "qq", "cooks"}}
 
 
