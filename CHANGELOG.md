@@ -1,5 +1,27 @@
 # Changes
 
+## 1.4.0 (in development)
+
+- **Two-way ANOVA**: both factors and their interaction (Type III), partial eta squared with confidence intervals, estimated
+  marginal means with Tukey-Kramer comparisons, simple effects and a chart of the means.
+- **Repeated-measures ANOVA**: Greenhouse-Geisser correction by default, Huynh-Feldt, Mauchly's test, partial and generalized
+  eta squared, paired comparisons. The rank-based alternative is the Friedman test, as before.
+- **Mediation** with a bootstrap confidence interval of the indirect effect (the same samples in R and Python) and **moderation**
+  with simple slopes and the Johnson-Neyman limits, both with covariates and a chart.
+- **Linear regression**: White's test and Ramsey's RESET. With a single predictor the text no longer says "Holding the other
+  predictors constant", and dummy coding is mentioned only when there is a categorical predictor.
+- **Category, rating or number?** Whole numbers with few different values can be any of these, and most files do not say which.
+  The Variables page now asks. Until it is answered the analysis uses the guess, and step 4 and the result say so.
+- **Text answers to numbers**: answers such as "Agree (4)" or "Agree" become numbers with value labels, for many questions at
+  once. The step is kept in the project and in the scripts.
+- **Overview of missing values** by variable, by case and by the combinations in which they occur. Nothing is imputed.
+- Numeric variables with few whole values have a chart with one bar for each value.
+- Ratings (ordinal predictors) enter a regression as numbers, as before; step 3 and step 4 now say so.
+- **Help > Licences**: every component of the installation with its version and full licence text (`THIRD_PARTY_NOTICES.md`,
+  `licences/`). Each release has a software bill of materials (CycloneDX). The build stops when a component is missing from
+  the list. Parts of Qt that Xmetrica does not use are no longer installed.
+- **Corrected:** removing the step with factor scores also forgets the descriptions of these variables.
+
 ## 1.3.0 (2026-12-28)
 
 - **Results and reports in Bosnian**: Settings > Report language. The checks of step 4, tables, sentences, charts, the

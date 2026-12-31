@@ -8,10 +8,13 @@ Written by `python -m xmetrica.catalog` from the definitions in the program; do 
 |---|---|---|---|---|---|
 | Descriptive statistics | Describe data | yes | yes | yes | 0.1 |
 | Frequencies | Describe data | yes | yes | yes | 0.2 |
+| Overview of missing values | Describe data | yes | yes | yes | 1.4 |
 | One-sample t-test | Compare groups | yes | yes | yes | 0.2 |
 | Independent-samples t-test | Compare groups | yes | yes | yes | 0.2 |
 | Paired-samples t-test | Compare groups | yes | yes | yes | 0.2 |
 | One-way ANOVA | Compare groups | yes | yes | yes | 0.3 |
+| Two-way ANOVA | Compare groups | yes | yes | yes | 1.4 |
+| Repeated-measures ANOVA | Compare groups | yes | yes | yes | 1.4 |
 | Mann-Whitney U test | Compare groups | yes | yes | yes | 0.7 |
 | Wilcoxon signed-rank test | Compare groups | yes | yes | yes | 0.7 |
 | One-sample Wilcoxon signed-rank test | Compare groups | yes | yes | yes | 0.7 |
@@ -21,6 +24,8 @@ Written by `python -m xmetrica.catalog` from the definitions in the program; do 
 | Correlations | Relationship | yes | yes | yes | 0.3 |
 | Linear regression | Predict an outcome | yes | yes | yes | 0.4 |
 | Logistic regression | Predict an outcome | yes | yes | yes | 0.6 |
+| Mediation | Predict an outcome | yes | yes | yes | 1.4 |
+| Moderation | Predict an outcome | yes | yes | yes | 1.4 |
 | Scale reliability | Check a scale | yes | yes | yes | 1.1 |
 | Exploratory factor analysis | Check a scale | yes | yes | yes | 1.2 |
 
@@ -84,6 +89,39 @@ Counts how often each value (category) of a variable occurs.
 **Missing values:** Missing values are shown in the table but left out of the valid and cumulative percent.
 
 **Specification:** roles `variables` (Variables); options `sort` = 'value'.
+
+## Overview of missing values (`missing_overview`)
+
+Shows how many values are missing, in which variables and in how many cases, and which variables are missing together.
+
+**Assumptions**
+
+- None; nothing is tested and no value is filled in.
+
+**Reported**
+
+- missing values of every variable (n, %)
+- cases by the number of missing values
+- patterns: which variables are missing together (the 15 most frequent)
+- cases with all values, which is what most analyses use
+
+**Interpretation**
+
+- The numbers do not tell why the values are missing. That must be judged from how the data were collected.
+
+**Validation**
+
+- counts checked by hand on invented data
+- R = Python
+- scripts reproduce the numbers
+
+**References**
+
+- Little, R. J. A., & Rubin, D. B. (2019). Statistical analysis with missing data (3rd ed.).
+
+**Missing values:** Empty cells and the missing codes set on the Variables page both count as missing.
+
+**Specification:** roles `variables` (Variables); options none.
 
 ## One-sample t-test (`ttest_one`)
 
@@ -285,6 +323,107 @@ Compares the means of two or more independent groups (e.g. three faculties).
 **Missing values:** Cases with a missing outcome or group are left out, outcome by outcome.
 
 **Specification:** roles `outcomes` (Outcome variables), `group` (Grouping variable); options `groups` = None, `ci_level` = 0.95.
+
+## Two-way ANOVA (`anova_twoway`)
+
+Compares means by two grouping variables at once and tests whether the effect of one depends on the other (the interaction).
+
+**Hypotheses**
+
+- H0 for each factor: its estimated marginal means are equal.
+- H0 for the interaction: the differences between the groups of one factor are the same in every group of the other.
+
+**Assumptions**
+
+- Independent observations (design, not checked).
+- Approximately normal residuals; Shapiro-Wilk test of the residuals (less important with 30 or more cases per combination).
+- Equal variances in all combinations; Levene's test.
+- Every combination of the two factors has cases.
+
+**Reported**
+
+- n, M, SD, SE of every combination
+- SS (Type III), df, MS, F and p of both factors and the interaction
+- estimated marginal means and their Tukey-Kramer comparisons
+- simple effects: one factor within each group of the other, p adjusted by Holm
+
+**Interpretation**
+
+- The interaction is read first. When it is significant, the simple effects are described instead of the main effects.
+- Type III sums of squares with sum-to-zero contrasts: every combination counts equally, however many cases it has. With equal numbers all types give the same result.
+- Significant when p < .05. Partial eta squared < .01 negligible, < .06 small, < .14 medium, otherwise large (Cohen, 1988).
+
+**Validation**
+
+- Tooth growth data (R's ToothGrowth): published sums of squares, F and p
+- Type III on unequal numbers of cases: statsmodels' anova_lm
+- scripts using R's drop1 and statsmodels' anova_lm reproduce the numbers
+
+**References**
+
+- Fox, J. (2016). Applied regression analysis and generalized linear models (3rd ed.).
+- Kramer, C. Y. (1956). Biometrics, 12, 307-310.
+- Steiger, J. H. (2004). Psychological Methods, 9, 164-182.
+- Holm, S. (1979). Scandinavian Journal of Statistics, 6, 65-70.
+
+**Effect size:** partial eta squared with a confidence interval from the noncentral F distribution.
+
+**Intervals:** Confidence level 95% by default (option ci_level).
+
+**Missing values:** Listwise: cases with the outcome and both factors.
+
+**Specification:** roles `outcome` (Outcome variable), `factor_a` (First factor), `factor_b` (Second factor); options `ci_level` = 0.95.
+
+## Repeated-measures ANOVA (`anova_rm`)
+
+Compares the means of three or more measurements of the same cases (e.g. before, after, follow-up).
+
+**Hypotheses**
+
+- H0: all measurements have the same population mean.
+- H1: at least two means differ.
+
+**Assumptions**
+
+- Cases are independent of each other (design, not checked).
+- Approximately normal residuals; Shapiro-Wilk per measurement (less important with 30 or more cases).
+- Sphericity: equal variances of the differences between the measurements. Mauchly's test is shown, but the default test does not need it: the Greenhouse-Geisser correction is always applied.
+
+**Reported**
+
+- M, SD, SE and confidence interval of each measurement
+- F, df and p without correction, with the Greenhouse-Geisser and with the Huynh-Feldt correction
+- Mauchly's W, chi-square, p
+- paired comparisons: mean difference, t, p adjusted by Holm, d_z
+
+**Interpretation**
+
+- The result with the Greenhouse-Geisser correction and the Holm-adjusted comparisons are used in the plain-words text and the methods text.
+- Significant when p < .05. Partial eta squared < .01 negligible, < .06 small, < .14 medium, otherwise large (Cohen, 1988).
+
+**Validation**
+
+- Reaction times (Maxwell & Delaney; R's reacttime data): published F, Mauchly's W and p, both epsilons and corrected p
+- p of Mauchly's test: the approximation as in Anderson (2003). R's mauchly.test (up to version 4.5) uses the number of measurements in one place where the formula has the number of contrasts, so its p can differ slightly (0.04765 instead of 0.04758 for the reaction times)
+- scripts using R's mauchly.test and anova reproduce the numbers
+- R = Python on missing values and two measurements
+
+**References**
+
+- Greenhouse, S. W., & Geisser, S. (1959). Psychometrika, 24, 95-112.
+- Huynh, H., & Feldt, L. S. (1976). Journal of Educational Statistics, 1, 69-82.
+- Anderson, T. W. (2003). An introduction to multivariate statistical analysis (3rd ed.).
+- Mauchly, J. W. (1940). Annals of Mathematical Statistics, 11, 204-209.
+- Olejnik, S., & Algina, J. (2003). Psychological Methods, 8, 434-447.
+- Maxwell, S. E., & Delaney, H. D. (2004). Designing experiments and analyzing data (2nd ed.).
+
+**Effect size:** partial eta squared and generalized eta squared (Olejnik & Algina, 2003); d_z for pairs.
+
+**Intervals:** Confidence level 95% by default (option ci_level); intervals of the paired differences are not adjusted for the number of comparisons.
+
+**Missing values:** Listwise: only cases with all measurements.
+
+**Specification:** roles `measures` (Repeated measurements); options `ci_level` = 0.95.
 
 ## Mann-Whitney U test (`mannwhitney`)
 
@@ -633,8 +772,8 @@ Explains a numeric outcome with one or more predictors, entered at once or in bl
 **Assumptions**
 
 - Independent observations (design; Durbin-Watson shown when the order of cases matters).
-- A linear relationship (residual plot).
-- Residuals with constant variance; Breusch-Pagan test. If it is violated, HC3 robust standard errors (option robust) give valid tests.
+- A linear relationship; Ramsey's RESET test (powers 2 to 4 of the predicted values) and the residual plot.
+- Residuals with constant variance; Breusch-Pagan test, with White's test for other patterns. If it is violated, HC3 robust standard errors (option robust) give valid tests.
 - Approximately normal residuals; Shapiro-Wilk test (less important with large samples).
 - No strong multicollinearity (VIF); no single case that dominates (Cook's distance).
 
@@ -644,7 +783,7 @@ Explains a numeric outcome with one or more predictors, entered at once or in bl
 - change in R^2 and its F test for each block
 - B, SE, beta, t, p, confidence interval and VIF of each coefficient
 - optional: HC3 robust standard errors, t, p and intervals
-- diagnostics: Shapiro-Wilk of the residuals, Breusch-Pagan, Durbin-Watson, Cook's distance, standardized residuals, leverage
+- diagnostics: Shapiro-Wilk of the residuals, Breusch-Pagan, White, RESET, Durbin-Watson, Cook's distance, standardized residuals, leverage
 
 **Interpretation**
 
@@ -666,6 +805,8 @@ Explains a numeric outcome with one or more predictors, entered at once or in bl
 - MacKinnon, J. G., & White, H. (1985). Journal of Econometrics, 29, 305-325.
 - Long, J. S., & Ervin, L. H. (2000). The American Statistician, 54, 217-224.
 - Koenker, R. (1981). Journal of Econometrics, 17, 107-112.
+- White, H. (1980). Econometrica, 48, 817-838.
+- Ramsey, J. B. (1969). Journal of the Royal Statistical Society B, 31, 350-371.
 - Cook, R. D. (1977). Technometrics, 19, 15-18.
 
 **Effect size:** R^2 and adjusted R^2 for the model, change in R^2 for blocks, standardized coefficients (beta) for predictors.
@@ -727,6 +868,100 @@ Explains an outcome with two categories (e.g. passed / failed) with one or more 
 **Missing values:** Listwise over the outcome and all predictors of all blocks.
 
 **Specification:** roles `outcome` (Outcome (two categories)), `predictors` (Predictors); options `blocks` = None, `reference` = {}, `event` = None, `cutoff` = 0.5, `ci_level` = 0.95.
+
+## Mediation (`mediation`)
+
+Tests whether a predictor X is related to an outcome Y through a third variable, the mediator M (one mediator, optional covariates).
+
+**Hypotheses**
+
+- Indirect effect: H0: ab = 0 (X is not related to Y through M).
+- Direct effect: H0: c' = 0 (no relation of X with Y when M is held constant).
+
+**Assumptions**
+
+- Independent observations; linear relationships; no strong influence of a third variable on both M and Y (design, not checked).
+- X precedes M and M precedes Y (design). A cross-sectional study cannot show the order.
+- Residuals of the outcome model; Shapiro-Wilk test. The bootstrap interval of the indirect effect does not need normal residuals.
+
+**Reported**
+
+- paths a, b, c' (direct) and c (total): B, SE, t, p, confidence interval
+- indirect effect ab with its bootstrap SE and percentile bootstrap interval
+- R^2 and F of the three models
+
+**Interpretation**
+
+- The indirect effect is significant when its bootstrap interval does not contain 0. No p value is computed for it.
+- A significant total effect is not required (Zhao, Lynch & Chen, 2010).
+
+**Validation**
+
+- paths against statsmodels' and R's lm; c = c' + ab exactly
+- the bootstrap against refitting both models in every sample
+- R = Python: the same samples and the same interval
+- scripts reproduce the numbers
+
+**References**
+
+- Preacher, K. J., & Hayes, A. F. (2008). Behavior Research Methods, 40, 879-891.
+- Zhao, X., Lynch, J. G., & Chen, Q. (2010). Journal of Consumer Research, 37, 197-206.
+- L'Ecuyer, P. (1999). Operations Research, 47, 159-164.
+
+**Effect size:** the indirect effect in units of the outcome and in its standard deviations (completely standardized; for a two-category predictor the 0/1 variable is standardized too).
+
+**Intervals:** Paths: t distribution. Indirect effect: percentile bootstrap (option samples, 5000 by default; option seed). The same samples are drawn in R and in Python, so both give the same interval.
+
+**Missing values:** Listwise: cases with all variables.
+
+**Specification:** roles `outcome` (Outcome (dependent variable)), `predictor` (Predictor (X)), `mediator` (Mediator (M)), `covariates` (Covariates); options `samples` = 5000, `seed` = 12345, `ci_level` = 0.95.
+
+## Moderation (`moderation`)
+
+Tests whether the relationship of a predictor X with an outcome Y depends on a third variable, the moderator W (their interaction), and shows the slope of X at several values of W.
+
+**Hypotheses**
+
+- H0: the coefficient of the interaction X x W is 0: the slope of X is the same for every value of W.
+
+**Assumptions**
+
+- Independent observations; linear relationships (design, residuals).
+- Constant variance of the residuals; Breusch-Pagan test (Koenker).
+- Approximately normal residuals; Shapiro-Wilk test (less important with 100 or more cases).
+
+**Reported**
+
+- B, SE, t, p, confidence interval of every term; R^2 and F
+- change in R^2 from the interaction with its F test
+- simple slopes of X: at the mean of W and one standard deviation below and above it, or in the two categories of W
+- Johnson-Neyman: the values of W at which the slope becomes significant
+
+**Interpretation**
+
+- Numeric X and W are centred at their means, so the coefficient of X is its slope at the mean of W. Two categories are coded 0 and 1.
+- The simple slopes are described in words only when the interaction is significant (p < .05).
+
+**Validation**
+
+- coefficients, slopes and their SE against refitting the model with W centred at each value
+- Johnson-Neyman limits: the slope there has p = .05 exactly
+- R = Python on numeric and two-category variables, covariates and missing values
+- scripts reproduce the numbers
+
+**References**
+
+- Aiken, L. S., & West, S. G. (1991). Multiple regression: Testing and interpreting interactions.
+- Bauer, D. J., & Curran, P. J. (2005). Multivariate Behavioral Research, 40, 373-400.
+- Johnson, P. O., & Neyman, J. (1936). Statistical Research Memoirs, 1, 57-93.
+
+**Effect size:** change in R^2 from the interaction.
+
+**Intervals:** Confidence level 95% by default (option ci_level).
+
+**Missing values:** Listwise: cases with all variables.
+
+**Specification:** roles `outcome` (Outcome (dependent variable)), `predictor` (Predictor (X)), `moderator` (Moderator (W)), `covariates` (Covariates); options `ci_level` = 0.95.
 
 ## Scale reliability (`reliability`)
 
