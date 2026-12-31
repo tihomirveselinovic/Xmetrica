@@ -7,13 +7,14 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QGridLayout,
                                QLabel, QListWidget, QListWidgetItem, QRadioButton, QStackedWidget,
                                QVBoxLayout, QWidget)
 
 from .. import analyses
 from ..data import Dataset
 from ..i18n import N_, ntr, tr
+from .quiet import QComboBox
 from .style import color
 from .widgets import SearchList, side_by_side, stacked, dress, ds_state, variable_list, variable_text, show_problem, spec_problem
 

@@ -335,7 +335,7 @@
   }
  ],
  "interpretation": [
-  "The measurements (Study hours per week, Age (years) and Exam score (0-100)) differ significantly, F(1.18, 132.52) = 1854.54, p < .001, partial eta2 = .94 (large effect).",
+  "The measurements (Study hours per week, Age (years) and Exam score (0-100)) differ significantly, F(1.18, 132.52) = 1854.54, p < .001, partial eta2 = 0.943 (large effect).",
   "Paired comparisons (Holm): Age (years) (M = 21.59) higher than Study hours per week (M = 8.33), p < .001; Exam score (0-100) (M = 64.39) higher than Study hours per week (M = 8.33), p < .001; Exam score (0-100) (M = 64.39) higher than Age (years) (M = 21.59), p < .001."
  ],
  "methods": "The repeated measurements were compared with a repeated-measures analysis of variance with the Greenhouse-Geisser correction, followed by paired t-tests with Holm's correction. Effect sizes are partial and generalized eta squared and d_z; sphericity was examined with Mauchly's test.",

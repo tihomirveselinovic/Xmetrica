@@ -469,9 +469,9 @@
   }
  ],
  "interpretation": [
-  "The effect of Faculty on Exam score (0-100) does not depend significantly on Gender (interaction: F(2, 111) = 1.33, p = .268, partial eta2 = .02 (small effect)).",
-  "Faculty: the groups do not differ significantly in Exam score (0-100), F(2, 111) = 0.57, p = .565, partial eta2 = .01 (small effect).",
-  "Gender: the groups do not differ significantly in Exam score (0-100), F(1, 111) = 0.09, p = .768, partial eta2 = .00 (negligible effect)."
+  "The effect of Faculty on Exam score (0-100) does not depend significantly on Gender (interaction: F(2, 111) = 1.33, p = .268, partial eta2 = 0.023 (small effect)).",
+  "Faculty: the groups do not differ significantly in Exam score (0-100), F(2, 111) = 0.57, p = .565, partial eta2 = 0.010 (small effect).",
+  "Gender: the groups do not differ significantly in Exam score (0-100), F(1, 111) = 0.09, p = .768, partial eta2 = 0.001 (negligible effect)."
  ],
  "methods": "A two-way analysis of variance tested the effects of Faculty and Gender and their interaction on Exam score (0-100) (Type III sums of squares). Main effects were followed by Tukey-Kramer comparisons of the estimated marginal means and the interaction by simple effects with Holm's correction. The effect size is partial eta squared with 95% confidence intervals; the residuals were checked with the Shapiro-Wilk test and the variances with Levene's test.",
  "notes": [],

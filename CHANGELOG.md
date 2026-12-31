@@ -20,6 +20,13 @@
 - **Help > Licences**: every component of the installation with its version and full licence text (`THIRD_PARTY_NOTICES.md`,
   `licences/`). Each release has a software bill of materials (CycloneDX). The build stops when a component is missing from
   the list. Parts of Qt that Xmetrica does not use are no longer installed.
+- **Corrected:** the mouse wheel over a list or a number field no longer changes it. Until now, scrolling the Variables page
+  could change the measure of a variable unnoticed.
+- Files of online surveys, where the whole question is the name of a variable: short names in messages, columns of a readable
+  width with the full question as a tooltip, and wide tables open several times faster.
+- When indicator variables overlap only because the reference category has few cases, step 4 says so instead of advising to
+  leave a predictor out.
+- **Corrected:** a new project no longer starts with the choices and the search text of the previous one.
 - **Corrected:** removing the step with factor scores also forgets the descriptions of these variables.
 
 ## 1.3.0 (2026-12-28)

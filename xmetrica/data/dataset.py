@@ -53,7 +53,7 @@ class Variable:
         return v
 
     def display_name(self) -> str:
-        return f"{self.label} ({self.name})" if self.label else self.name
+        return f"{self.label} ({self.name})" if self.label and self.label != self.name else self.name
 
 
 def _json_value(v):
