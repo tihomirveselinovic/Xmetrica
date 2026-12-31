@@ -14,6 +14,10 @@ Steps (plain dictionaries, documented in docs/project-format.md):
             "weights": [[one weight per item], ... one list per target]}
            factor scores with the weights of a factor analysis: the sum of weight * (item - mean) / sd, for
            cases that answered all items; the weights are kept in the step, so the scores stay the same
+  answers  {"type": "answers", "variables": ["How satisfied ...?"], "targets": ["q1"], "codes": [["Agree (4)", 4], ...],
+            "measure": "ordinal"}
+           answers given as text become numbers with value labels; an answer without a code (or null) is missing.
+           Spaces before, after and doubled inside an answer do not count
   filter   {"type": "filter", "expression": "faculty == 2"}: later steps and all analyses use only the
            cases for which the condition is true (cases where it is missing are left out)
 Every step can carry "label" and "measure" for the variable it makes.
@@ -38,7 +42,7 @@ import pandas as pd
 from .data import Dataset, Variable
 from .i18n import english, tr
 
-STEP_TYPES = ("recode", "reverse", "compute", "scale", "scores", "filter")
+STEP_TYPES = ("recode", "reverse", "compute", "scale", "scores", "answers", "filter")
 FUNCTIONS = {"abs": 1, "sqrt": 1, "exp": 1, "log": 1, "log10": 1, "round": (1, 2), "min": None, "max": None,
              "mean": None, "sum": None, "z": 1, "missing": 1, "v": 1}
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -288,6 +292,70 @@ def _truth(v, index) -> pd.Series:
     return (s != 0).astype(float).where(s.notna())
 
 
+# ================================================================== answers given as text
+MOST_ANSWERS = 12          # a text column with more different values holds names or comments, not answers
+_NUMBERED = [re.compile(p) for p in (r"^(?P<text>.*\S)\s*[(\[](?P<n>\d{1,3})[)\]]$", r"^[(\[](?P<n>\d{1,3})[)\]]\s*(?P<text>.+)$",
+                                     r"^(?P<n>\d{1,3})\s*[-=:.)\u2013]\s*(?P<text>\D.*)$", r"^(?P<n>\d{1,3})(?P<text>)$")]
+
+
+def answer_text(v) -> str:
+    return " ".join(str(v).split())
+
+
+def answer_number(text: str) -> tuple[int | None, str]:
+    """'Agree (4)' -> (4, 'Agree'); (None, text) when the answer has no number of its own."""
+    for p in _NUMBERED:
+        m = p.match(text)
+        if m:
+            return int(m["n"]), m["text"].strip()
+    return None, text
+
+
+def answers_of(ds: Dataset, names: list[str]) -> list[str]:
+    """The different answers of these variables: by their number when they have one, otherwise in the order of the data."""
+    seen = dict.fromkeys(t for n in names for t in ds.column(n).dropna().map(answer_text) if t)
+    if all(answer_number(t)[0] is not None for t in seen):
+        return sorted(seen, key=lambda t: (answer_number(t)[0], t))
+    return list(seen)
+
+
+def answer_groups(ds: Dataset) -> list[list[str]]:
+    """Text variables that look like answers of a questionnaire, those with the same answers together. The groups
+    whose answers all have a number come first, then the larger ones."""
+    groups: list[tuple[set, list[str]]] = []
+    for v in ds.variables:
+        if v.type == "numeric":
+            continue
+        found = set(answers_of(ds, [v.name]))
+        numbered = bool(found) and all(answer_number(t)[0] is not None for t in found)
+        if not 2 <= len(found) <= MOST_ANSWERS and not numbered or len(found) > MOST_ANSWERS:
+            continue
+        touching = [g for g in groups if g[0] & found]
+        texts, names = set(found), [v.name]
+        for g in touching:
+            texts, names = texts | g[0], g[1] + names
+            groups.remove(g)
+        if len(texts) > MOST_ANSWERS:            # they only share an answer such as "other"
+            groups += touching + [(found, [v.name])]
+        else:
+            groups.append((texts, names))
+    order = {n: i for i, n in enumerate(ds.names)}
+    out = [(all(answer_number(t)[0] is not None for t in texts), sorted(names, key=order.get)) for texts, names in groups]
+    return [names for _num, names in sorted(out, key=lambda g: (not g[0], -len(g[1])))]
+
+
+def likely_answers(ds: Dataset) -> list[str]:
+    """The group to offer unasked: answers with numbers, or at least two questions with the same three or more answers.
+    Variables that a step already turned into numbers are not offered again."""
+    done = {n for st in ds.source.get("steps") or [] if st.get("type") == "answers" for n in st["variables"]}
+    for names in answer_groups(ds):
+        names = [n for n in names if n not in done]
+        texts = answers_of(ds, names)
+        if names and (all(answer_number(t)[0] is not None for t in texts) or (len(names) > 1 and len(texts) > 2)):
+            return names
+    return []
+
+
 # ================================================================== steps
 def check_step(step: dict, ds: Dataset) -> None:
     """Raise TransformError if the step cannot be applied to this data set."""
@@ -383,6 +451,25 @@ def check_step(step: dict, ds: Dataset) -> None:
             fits = False
         if not fits:
             raise TransformError(tr("The weights of the factor scores do not fit the items."))
+    elif t == "answers":
+        names, targets = step.get("variables") or [], step.get("targets") or []
+        if not names:
+            raise TransformError(tr("Choose at least one variable."))
+        if len(names) != len(targets) or len(set(targets)) != len(targets):
+            raise TransformError(tr("Give each new variable its own name."))
+        for n, target in zip(names, targets):
+            if n not in ds:
+                raise TransformError(tr("There is no variable named '{name}'.", name=n))
+            if not NAME_RE.match(str(target)):
+                raise TransformError(tr("'{name}' is not a valid variable name (letters, digits and _; starting with a letter).",
+                                        name=target))
+            if target in ds:
+                raise TransformError(tr("A variable named '{name}' already exists.", name=target))
+        numbers = [c[1] for c in step.get("codes") or [] if c[1] is not None]
+        if not numbers:
+            raise TransformError(tr("Give a number for each answer."))
+        if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in numbers):
+            raise TransformError(tr("New values must be numbers (or missing)."))
     elif t == "filter":
         for n in variables_used(step.get("expression", "")):
             if n not in ds:
@@ -465,6 +552,18 @@ def apply_step(step: dict, ds: Dataset) -> Dataset:
         for i, (target, w) in enumerate(zip(step["targets"], step["weights"])):
             put(target, sum(float(b) * x for b, x in zip(w, z)), measure="scale")
             variables[-1].label = labels[i] if i < len(labels) else ""
+    elif t == "answers":
+        codes = {answer_text(a): float(x) for a, x in step["codes"] if x is not None}
+        labels: dict = {}
+        for a, x in step["codes"]:                      # the first text of a number is its label
+            text = answer_number(answer_text(a))
+            if x is not None and (text[1] if text[0] == x else answer_text(a)):
+                labels.setdefault(int(x) if float(x).is_integer() else x, text[1] if text[0] == x else answer_text(a))
+        for n, target in zip(step["variables"], step["targets"]):
+            values = ds.column(n).map(lambda v: np.nan if pd.isna(v) else codes.get(answer_text(v), np.nan))
+            frame[target] = values.astype(float).to_numpy()
+            variables.append(Variable(name=target, measure=step.get("measure", "ordinal"), label=ds.variable(n).label or n,
+                                      value_labels=dict(labels)))
     elif t == "filter":
         keep = evaluate(step["expression"], ds)
         mask = (keep.fillna(0) != 0).to_numpy()
@@ -508,6 +607,9 @@ def describe(step: dict, tr=tr) -> str:
     if t == "scores":
         return tr("Factor scores {names} from {k} items", names=", ".join(step.get("targets", [])),
                   k=len(step.get("items", [])))
+    if t == "answers":
+        names = step.get("targets", [])
+        return tr("Text answers as numbers: {names}", names=", ".join(names[:4]) + (" ..." if len(names) > 4 else ""))
     if t == "filter":
         return tr("Select cases: {condition}", condition=step.get("expression"))
     return str(t)
@@ -671,7 +773,7 @@ def made_by(step: dict) -> list[str]:
         return [n + step.get("suffix", "_r") for n in step.get("variables", [])]
     if t in ("recode", "compute", "scale"):
         return [step.get("target")]
-    if t == "scores":
+    if t in ("scores", "answers"):
         return list(step.get("targets", []))
     return []
 
@@ -681,7 +783,7 @@ def uses(step: dict) -> list[str]:
     t = step.get("type")
     if t == "recode":
         return [step["source"]]
-    if t == "reverse":
+    if t in ("reverse", "answers"):
         return list(step.get("variables", []))
     if t in ("scale", "scores"):
         return list(step.get("items", []))
@@ -741,6 +843,13 @@ def script_r(steps: list[dict]) -> list[str]:
             out.append(f"z <- scale(items, center = {_rnum(st['means'])}, scale = {_rnum(st['sds'])})")
             for target, w in zip(st["targets"], st["weights"]):
                 out.append(f"data[[\"{target}\"]] <- as.numeric(z %*% {_rnum(w)})")
+        elif t == "answers":
+            used = [(answer_text(a), x) for a, x in st["codes"] if x is not None]
+            q = lambda s: '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'  # noqa: E731
+            out.append("answers <- c(" + ", ".join(q(a) for a, _ in used) + ")")
+            out.append("codes <- c(" + ", ".join(repr(x) for _, x in used) + ")")
+            for n, target in zip(st["variables"], st["targets"]):
+                out.append(f'data[["{target}"]] <- codes[match(gsub("[[:space:]]+", " ", trimws(data[[{q(n)}]])), answers)]')
         elif t == "filter":
             out.append(f"keep <- with(data, {to_r(st['expression'])})")
             out.append("data <- data[!is.na(keep) & keep != 0, , drop = FALSE]")
@@ -793,6 +902,10 @@ def script_python(steps: list[dict]) -> list[str]:
                        f"{_floats(st['sds'])}")
             for target, w in zip(st["targets"], st["weights"]):
                 out.append(f"data[{target!r}] = (z * {_floats(w)}).sum(axis=1, skipna=False)")
+        elif t == "answers":
+            out.append(f"codes = {({answer_text(a): float(x) for a, x in st['codes'] if x is not None})!r}")
+            for n, target in zip(st["variables"], st["targets"]):
+                out.append(f"data[{target!r}] = data[{n!r}].map(lambda v: codes.get(' '.join(str(v).split()), np.nan))")
         elif t == "filter":
             out.append(f"keep = {to_python(st['expression'])}")
             out.append("data = data[keep.fillna(0) != 0].reset_index(drop=True)")

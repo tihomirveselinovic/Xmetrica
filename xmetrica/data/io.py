@@ -10,7 +10,7 @@ import os
 import pandas as pd
 
 from ..i18n import tr
-from .dataset import Dataset, Variable
+from .dataset import Dataset, Variable, unclear
 
 SUPPORTED = {
     ".csv": "csv", ".txt": "csv", ".tsv": "csv", ".dat": "csv",
@@ -137,7 +137,8 @@ def _read_readstat(path: str, fmt: str) -> Dataset:
     for name in frame.columns:
         is_num = pd.api.types.is_numeric_dtype(frame[name])
         measure = measures.get(name, "unknown")
-        if measure not in ("nominal", "ordinal", "scale"):
+        said = measure in ("nominal", "ordinal", "scale")          # the file says it (.sav)
+        if not said:
             measure = ("nominal" if value_labels.get(name) else "scale") if is_num else "nominal"
         missing = list(user_missing.get(name, []))
         for r in ranges.get(name, []):
@@ -150,7 +151,8 @@ def _read_readstat(path: str, fmt: str) -> Dataset:
         variables.append(Variable(name=name, type="numeric" if is_num else "string", measure=measure,
                                   label=labels.get(name) or "",
                                   value_labels=dict(value_labels.get(name, {})),
-                                  missing_values=missing))
+                                  missing_values=missing,
+                                  guessed=is_num and not said and unclear(frame[name], missing)))
     return Dataset(frame, variables, source={"file": path, "format": fmt, "options": {}})
 
 

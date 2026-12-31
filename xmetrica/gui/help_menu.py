@@ -107,6 +107,12 @@ class HelpCommands:
         dlg.exec()
         dlg.deleteLater()
 
+    def show_licences(self):
+        from .help import LicencesDialog
+        dlg = LicencesDialog(self)
+        dlg.exec()
+        dlg.deleteLater()
+
     def about(self):
         QMessageBox.about(self, tr("About {program}", program=APP_NAME),
                           "<br>".join([
@@ -115,4 +121,4 @@ class HelpCommands:
                               "Copyright &copy; 2026 Tihomir Veselinović",
                               tr("Free software under the GNU General Public License v3."),
                               tr("Engines: R (R Core Team) and Python (NumPy, SciPy, statsmodels)."),
-                              tr("Icons: Tabler Icons (MIT licence).")]))
+                              tr("The licences of all parts: Help > Licences.")]))
