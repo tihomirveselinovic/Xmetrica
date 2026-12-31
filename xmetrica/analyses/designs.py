@@ -189,7 +189,7 @@ class TwoWayAnova(AnalysisDef):
         e = {x["term"]: x for x in raw["effects"]}
         dfe = raw["residual"]["df"]
         stat = lambda x: rt("{test}, partial eta2 = {eta} ({effect})", test=_f_text(x["f"], x["df"], dfe, x["p"]),  # noqa: E731
-                            eta=words.r2(x["eta2p"]), effect=words.effect(es_label(x["eta2p"])))
+                            eta=f3(x["eta2p"]), effect=words.effect(es_label(x["eta2p"])))
         say = res["interpretation"]
         if e["ab"]["p"] < 0.05:
             say.append(rt("The effect of {first} on {outcome} depends on {second}: the interaction is significant, {stats}. "
@@ -421,7 +421,7 @@ class RepeatedAnova(AnalysisDef):
                                     ("p_adj", rt("p (Holm)"), "p"), ("dz", "d_z", "f2")], pairs,
                                    [rt("Paired t-tests. The intervals are not adjusted for the number of comparisons.")]))
         stat = rt("{test}, partial eta2 = {eta} ({effect})", test=_f_text(e["f"], e["gg_df1"], e["gg_df2"], e["gg_p"]),
-                  eta=words.r2(e["eta2p"]), effect=words.effect(es_label(e["eta2p"])))
+                  eta=f3(e["eta2p"]), effect=words.effect(es_label(e["eta2p"])))
         ms = _list(names)
         say = res["interpretation"]
         if e["gg_p"] < 0.05:

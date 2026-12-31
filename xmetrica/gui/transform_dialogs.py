@@ -9,13 +9,14 @@ import re
 
 import numpy as np
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
+from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QFormLayout,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
-                               QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout)
+                               QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from .. import transform as T
 from ..data import Dataset
 from ..i18n import N_, ntr, tr
+from .quiet import QComboBox, QDoubleSpinBox, QSpinBox
 from .widgets import dress, measure_name, variable_list, variable_text
 
 MEASURES = ("scale", "ordinal", "nominal")
