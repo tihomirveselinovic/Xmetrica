@@ -212,7 +212,7 @@ class LogisticRegression(LinearRegression):
                                               if bad else rt("No evidence of poor fit."))))
         checks.append(Check(rt("Linearity of the log odds"), "info",
                             rt("Numeric predictors are assumed to change the log odds linearly (not checked).")))
-        return checks
+        return checks + self.rating_checks(spec, ds)
 
     # ---- result
     def build_result(self, raw, spec, ds, engine):
@@ -331,7 +331,9 @@ class LogisticRegression(LinearRegression):
                 else:
                     ns.append(lab)
             if sig:
-                res["interpretation"].append(rt("Holding the other predictors constant") + " - " + "; ".join(sig) + ".")
+                res["interpretation"].append((
+                    rt("Holding the other predictors constant") + " - " if len(spec["roles"]["predictors"]) > 1 else "")
+                    + "; ".join(sig) + ".")
             if ns:
                 res["interpretation"].append(rt("Not significant: {predictors}.", predictors=_list(ns)))
             if cl:
@@ -344,8 +346,9 @@ class LogisticRegression(LinearRegression):
             rt("{outcome} ('{event}' vs '{other}') was predicted from {predictors} with binary logistic regression (maximum "
                "likelihood), entering the predictors in {n} blocks.", n=len(blocks), **say) if many else
             rt("{outcome} ('{event}' vs '{other}') was predicted from {predictors} with binary logistic regression (maximum "
-               "likelihood).", **say)) + " " + rt(
-            "Categorical predictors were dummy coded. Odds ratios are reported with Wald {level}% confidence intervals; model "
+               "likelihood).", **say)) + " " + (
+            rt("Categorical predictors were dummy coded.") + " " if any(t["level"] is not None for t in terms) else "") + rt(
+            "Odds ratios are reported with Wald {level}% confidence intervals; model "
             "fit was assessed with likelihood-ratio tests, Nagelkerke's R2 and the Hosmer-Lemeshow test.", level=lvl)
         return res
 
