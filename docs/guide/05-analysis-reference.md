@@ -13,6 +13,9 @@ with standard errors. Two methods for percentiles are available.
 **Frequencies** - for nominal and ordinal variables. Frequency, percent, valid percent and
 cumulative percent; missing codes and empty cells are listed separately.
 
+**Overview of missing values** (from version 1.4) - for any variables. Missing values by variable and by case, the
+combinations in which they occur, and how many cases have all values. It tests nothing and fills in nothing.
+
 ## Compare groups
 
 | Analysis | When | Reported |
@@ -21,11 +24,20 @@ cumulative percent; missing codes and empty cells are listed separately.
 | Independent-samples t-test | Two independent groups | Welch's t (default) and Student's t, Levene's test, mean difference with CI, Cohen's d and Hedges' g with CI |
 | Paired-samples t-test | Two measurements of the same cases | t, df, p, correlation of the pair, mean difference with CI, Cohen's d_z and Hedges' g_z with CI |
 | One-way ANOVA | Three or more independent groups | Welch's F (default) and the classic F, Levene's test, eta squared and omega squared with CI, post hoc tests (Games-Howell by default, or Tukey-Kramer) |
+| Two-way ANOVA | Groups by two variables | SS (Type III), F and p of both factors and their interaction, partial eta squared with CI, estimated marginal means with Tukey-Kramer comparisons, simple effects (Holm), Levene's test, a chart of the means |
+| Repeated-measures ANOVA | Three or more measurements of the same cases | F with the Greenhouse-Geisser correction (default), with Huynh-Feldt and without correction, Mauchly's test, partial and generalized eta squared, paired comparisons (Holm) with d_z |
 | Mann-Whitney U test | Two groups, ordinal outcome or a clearly non-normal small sample | U, z, p, r = z / sqrt(N), rank-biserial correlation with CI |
 | Wilcoxon signed-rank test | Two measurements of the same cases, rank-based | W+, z, p, r, rank-biserial correlation with CI |
 | One-sample Wilcoxon signed-rank test | One variable against a fixed value, rank-based | W+, z, p, r, rank-biserial correlation with CI |
 | Kruskal-Wallis test | Three or more groups, rank-based | H, df, p, epsilon squared, Dunn's post hoc tests with Holm-adjusted p |
 | Friedman test | Three or more measurements of the same cases | chi-square, df, p, Kendall's W |
+
+In a **two-way ANOVA** read the interaction first. When it is significant, the effect of one variable depends on the other, and
+the simple effects (one variable within each group of the other) say more than the main effects. With unequal numbers of
+cases Type III sums of squares give every combination the same weight.
+
+In a **repeated-measures ANOVA** the Greenhouse-Geisser correction is always applied by default, for the same reason as Welch's F
+in the one-way ANOVA: it is right when sphericity fails and costs little when it holds.
 
 The rank-based tests use the normal (chi-square) approximation with a correction for ties, the
 same as R's `wilcox.test(exact = FALSE, correct = FALSE)`, `kruskal.test` and `friedman.test`.
@@ -45,14 +57,25 @@ exact test when expected counts are small, and Cramér's V with a confidence int
 **Linear regression** - for a scale outcome. Predictors can be entered in blocks; for each model
 R, R squared, adjusted R squared and F, and the change in R squared for each block. For each
 coefficient B, SE, beta, t, p, confidence interval and VIF. Optional HC3 robust standard errors.
-Diagnostics: normality of the residuals, Breusch-Pagan test, Durbin-Watson, Cook's distance,
-standardized residuals and leverage, with diagnostic charts.
+Diagnostics: normality of the residuals, Breusch-Pagan and White tests of constant variance, Ramsey's RESET (does the
+model miss a curve or an interaction?), Durbin-Watson, Cook's distance, standardized residuals and leverage, with
+diagnostic charts. White's test is left out when its terms are more than half the number of cases.
 
 **Logistic regression** - for an outcome with two categories. B, SE, Wald z, p and the odds ratio
 with its confidence interval; the likelihood-ratio test of the model and of each block; Cox & Snell,
 Nagelkerke and McFadden R squared; the Hosmer-Lemeshow test and a classification table. When the
 outcome can be predicted perfectly (separation), Xmetrica warns and does not report coefficients
 that would be meaningless.
+
+**Mediation** (from version 1.4) - does X act on Y through a mediator M? Linear regression gives the paths a (X to M), b (M to
+Y), c' (direct) and c (total). The indirect effect ab is judged by its bootstrap confidence interval: it is significant
+when the interval does not contain 0. The samples are drawn with a fixed seed, the same in R and Python, so the interval does
+not change from run to run. One mediator; covariates are possible. With data collected at one time the analysis shows an
+indirect relationship, not a cause.
+
+**Moderation** (from version 1.4) - does the effect of X on Y depend on W? The interaction is tested, and the slope of X is shown
+at the mean of W and one standard deviation below and above it, or in the two categories of W. The Johnson-Neyman limits say
+from which value of W on the slope is significant. Numeric X and W are centred at their means.
 
 ## Check a scale
 

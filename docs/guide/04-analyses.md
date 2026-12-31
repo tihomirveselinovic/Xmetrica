@@ -11,10 +11,10 @@ Choose one of five questions:
 
 | Question | What it answers | Analyses |
 |---|---|---|
-| **Describe data** | Averages, spread, counts and percentages | Descriptive statistics for scale variables, frequencies for nominal and ordinal ones (both are made when you choose both kinds) |
-| **Compare groups** | Do groups differ on an outcome? | t-tests, one-way ANOVA and their rank-based alternatives |
+| **Describe data** | Averages, spread, counts and percentages | Descriptive statistics for scale variables, frequencies for nominal and ordinal ones (both are made when you choose both kinds); an overview of missing values on request |
+| **Compare groups** | Do groups differ on an outcome? | t-tests, one-way, two-way and repeated-measures ANOVA, and rank-based alternatives |
 | **Relationship** | Do two variables go together? | Correlations; cross table with the chi-square test |
-| **Predict an outcome** | Which variables explain an outcome? | Linear regression; logistic regression for an outcome with two categories |
+| **Predict an outcome** | Which variables explain an outcome? | Linear regression; logistic regression for an outcome with two categories; mediation and moderation |
 | **Check a scale** | Do the items of a questionnaire belong together? | Scale reliability: Cronbach's alpha and McDonald's omega; exploratory factor analysis (from version 1.2) |
 
 Then describe your design and choose the variables. When the data have nine or more variables, a search field
@@ -26,7 +26,8 @@ above the list finds them by name or label (from version 1.2); Enter ticks the o
 | Three or more groups of cases (e.g. three faculties) | One-way ANOVA | Kruskal-Wallis test |
 | The same cases measured twice (before and after) | Paired-samples t-test | Wilcoxon signed-rank test |
 | One group against a fixed value (a norm, the scale midpoint) | One-sample t-test | One-sample Wilcoxon signed-rank test |
-| The same cases measured three or more times | - | Friedman test |
+| The same cases measured three or more times | Repeated-measures ANOVA (from version 1.4) | Friedman test |
+| Groups by two variables at once (e.g. faculty and gender) | Two-way ANOVA (from version 1.4) | - |
 
 Tick **Rank-based (non-parametric) test** to use the alternative. You can also choose a one-sided
 test and the confidence level.
@@ -34,7 +35,9 @@ test and the confidence level.
 For **Predict an outcome**, Xmetrica uses linear regression when the outcome is a scale variable
 and logistic regression when it has two categories; for logistic regression you choose which
 category is the event (coded 1). Predictors can be entered in blocks, to see what each block
-adds. Nominal predictors are turned into dummy variables automatically.
+adds. Nominal predictors are turned into dummy variables automatically; ordinal ones (ratings) are used as numbers.
+From version 1.4 you can also choose **Mediation** (does X act on Y through a third variable?) and **Moderation** (does the
+effect of X depend on a third variable?).
 
 The box at the bottom of the page names the analysis Xmetrica will run and why.
 
@@ -42,6 +45,7 @@ The box at the bottom of the page names the analysis Xmetrica will run and why.
 
 Before the analysis runs, Xmetrica checks whether it fits your data, for example:
 
+- whether the measurement level of a variable was confirmed or only guessed (with a button to answer);
 - enough cases, and enough cases in each group;
 - whether the measurement level fits (a mean of an ordinal variable is flagged);
 - normality where it matters (Shapiro-Wilk in small samples; with large samples the t-test and

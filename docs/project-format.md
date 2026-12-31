@@ -43,6 +43,7 @@ A UTF-8 JSON file.
 | `data.fingerprint` | SHA-256 and size of the data file the results were computed from. When the file changes, Xmetrica warns that the stored results may not match the data any more; when it is missing, Xmetrica asks where it is (command line: `--data FILE`) |
 | `data.variables` | Variable descriptions that override what the data file says |
 | `variables[].measure` | `nominal`, `ordinal` or `scale` |
+| `variables[].guessed` | Since 1.4: `true` while the measure of few whole numbers is only the guess of the program |
 | `variables[].missing_values` | Codes that mean "missing" (e.g. 99); they are left out of every analysis |
 | `plan[].spec` | Analysis specification: analysis id, roles (which variables go where), options |
 | `plan[].result` | Latest result (see result-format.md); may be missing if not run yet |
@@ -211,6 +212,29 @@ Role `items` (three or more numeric variables). Since 1.2.
 In the raw numbers `status` is `"ok"`, `"heywood"` (no proper solution) or `"failed"`; loadings, communalities and
 weights are present only when it is `"ok"`. `phi` is `null` when the factors are not correlated.
 
+### anova_twoway (version 1)
+
+Roles `outcome`, `factor_a`, `factor_b` (one variable each). Option `ci_level` (0.95). Since 1.4. In the raw numbers the
+effects are `a`, `b` and `ab`; groups are given by their order (1, 2, ...).
+
+### anova_rm (version 1)
+
+Role `measures` (three or more numeric variables). Option `ci_level` (0.95). Since 1.4.
+
+### mediation, moderation (version 1)
+
+Roles `outcome`, `predictor`, `mediator` or `moderator` (one variable each) and `covariates` (any number, may be empty). Since 1.4.
+
+| Option | Values | Default |
+|---|---|---|
+| `samples` (mediation) | bootstrap samples, 1000 to 20000 | `5000` |
+| `seed` (mediation) | whole number; the same seed gives the same samples in R and in Python | `12345` |
+| `ci_level` | between 0.5 and 1 | `0.95` |
+
+### missing_overview (version 1)
+
+Role `variables` (any variables). No options. Since 1.4. A `pattern` has one character for each variable: `1` = missing.
+
 ## Transformations (`data.steps`)
 
 Since 0.5 the `data` object can hold `steps`: transformations applied in order each time the data
@@ -226,6 +250,7 @@ Variables made by the steps are described in `data.variables` like the others.
 | `compute` | `target`, `expression` | a new variable from a formula (see below) |
 | `scale` | `target`, `items`, `method` (`mean` or `sum`), `min_items` | the mean of the answered items if at least `min_items` are answered; `sum` = that mean times the number of items |
 | `scores` | `targets`, `items`, `means`, `sds`, `weights` (one list per target), `labels` | factor scores: the sum of weight * (item - mean) / sd, for cases that answered all items (since 1.2) |
+| `answers` | `variables`, `targets`, `codes` (`[["Agree (4)", 4], ["Other", null], ...]`), `measure` | answers given as text become numbers with value labels; an answer without a number becomes missing (since 1.4) |
 | `filter` | `expression` | only the cases for which the condition is true are used from here on (missing: left out) |
 
 `recode`, `compute` and `scale` may also have `label` and `measure` for the new variable.

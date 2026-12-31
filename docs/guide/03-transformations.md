@@ -19,6 +19,16 @@ Xmetrica says so in the status bar; re-run the plan to update them.
 
 Every dialog shows a preview (the number of valid values and the first cases) before you confirm.
 
+## Text answers to numbers
+
+Turns answers given as text into numbers, for all questions with the same answers at once (from version 1.4). Tick the
+questions; Xmetrica lists their answers. When every answer has a number of its own, such as "Agree (4)", "(4) Agree" or
+"4 - Agree", the numbers are filled in. Otherwise put the answers in order with **Move up** and **Move down** and click
+**Number them 1, 2, 3 ... from the top**, or type the numbers. An answer without a number becomes missing.
+
+The new variables get short names (q1, q2, ...), the question as their label and the answers as value labels. The text
+variables stay as they are. Spaces before, after or doubled inside an answer do not matter.
+
 ## Recode values
 
 Gives new codes to the values of a variable, into a new variable or the same one.
