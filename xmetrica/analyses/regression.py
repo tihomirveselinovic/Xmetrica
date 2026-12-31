@@ -112,6 +112,18 @@ class LinearRegression(AnalysisDef):
             ref = match[0]
         return valid, ref
 
+    def small_references(self, spec, ds, names, n) -> dict:
+        """{variable: (reference category, its cases)} for those of these variables whose reference category has fewer
+        than a tenth of the cases: their indicators have a large VIF only because of the reference."""
+        out = {}
+        for name in ds.names:
+            if name in names:
+                _valid, ref = self.levels(spec, ds, name)
+                cases = int(sum(_same(v, ref) for v in ds.column(name).dropna()))
+                if cases < n / 10:
+                    out[name] = (ds.value_label(name, ref) or _short(ref), cases)
+        return out
+
     def terms(self, spec, ds) -> list[dict]:
         """Engine columns: [{col, var, level, label, block}] in block order."""
         out = []
@@ -252,9 +264,17 @@ class LinearRegression(AnalysisDef):
         checks += self.many_levels_checks(spec, ds, n)
         vifs = [(c["term"], c.get("vif")) for c in raw["blocks"][-1]["coefficients"] if c.get("vif") is not None]
         if len(vifs) > 1:
-            labels = {t["col"]: t["label"] for t in self.terms(spec, ds)}
-            high = [f"{labels.get(t, t)} (VIF = {f1(v)})" for t, v in vifs if v > 5]
-            worst = max(v for _, v in vifs)
+            terms = {t["col"]: t for t in self.terms(spec, ds)}
+            small = self.small_references(spec, ds, {terms[t]["var"] for t, v in vifs if v > 5 and terms[t]["level"] is not None}, n)
+            high = [f"{terms[t]['label']} (VIF = {f1(v)})" for t, v in vifs if v > 5 and terms[t]["var"] not in small]
+            for name, (category, cases) in small.items():
+                checks.append(Check(rt("Reference category"), "info", rnt(
+                    "The coefficients of {variable} are imprecise because the reference category {category} has only {n} case. "
+                    "A larger reference category (step 3) makes them more precise; the model as a whole stays the same.",
+                    "The coefficients of {variable} are imprecise because the reference category {category} has only {n} cases. "
+                    "A larger reference category (step 3) makes them more precise; the model as a whole stays the same.",
+                    cases, variable=ds.variable(name).label or name, category=category)))
+            worst = max([v for t, v in vifs if terms[t]["var"] not in small], default=1.0)
             checks.append(Check(rt("Multicollinearity"), "warn" if worst > 10 else "info" if high else "ok",
                                 rt("Some predictors overlap strongly: {predictors}. Their coefficients are unstable; consider "
                                    "leaving one out.", predictors=_list(high)) if high else

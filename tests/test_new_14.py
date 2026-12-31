@@ -432,6 +432,30 @@ def test_windows_14():
     assert "Apache License" in lic.view.toPlainText()
 
 
+def test_the_mouse_wheel_changes_no_field():
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QComboBox
+    from xmetrica.gui import make_app
+    from xmetrica.gui.main_window import MainWindow
+    from xmetrica.gui.transform_dialogs import DIALOGS
+    make_app()
+    w = MainWindow()
+    w.open_data(os.path.join(EX, "students.sav"))
+    dialogs = [w] + [d(w, w.session.dataset) for k, d in DIALOGS.items() if k != "scores"]
+    fields = [f for d in dialogs for kind in (QComboBox, QAbstractSpinBox) for f in d.findChildren(kind)]
+    assert len(fields) > 25
+    for f in fields:
+        old = f.currentIndex() if isinstance(f, QComboBox) else f.text()
+        for by in (120, -120):
+            QApplication.sendEvent(f, QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(), QPoint(0, by), Qt.NoButton, Qt.NoModifier,
+                                                  Qt.NoScrollPhase, False))
+        QApplication.sendEvent(f, QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(), QPoint(0, -120), Qt.NoButton, Qt.NoModifier,
+                                              Qt.NoScrollPhase, False))
+        assert (f.currentIndex() if isinstance(f, QComboBox) else f.text()) == old, f.accessibleName()
+
+
 # ---------------------------------------------------------------- licences
 def test_licences_and_sbom():
     sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -444,3 +468,44 @@ def test_licences_and_sbom():
     assert bom["bomFormat"] == "CycloneDX" and {"R", "Python", "Qt", "jsonlite", "OpenBLAS (with LAPACK)"} <= names
     refs = [c["bom-ref"] for c in bom["components"]]
     assert len(refs) == len(set(refs)) and all(c["version"] and c["licenses"] for c in bom["components"])
+
+
+# ---------------------------------------------------------------- what real surveys showed
+def test_reference_category_with_few_cases():
+    r = np.random.default_rng(3)
+    f = pd.DataFrame({"g": [1] * 3 + [2] * 60 + [3] * 60, "x": r.normal(size=123), "y": r.normal(size=123)})
+    s = Session(engine="python")
+    s.set_data(Dataset(f, source={}))
+    s.dataset.variable("g").measure = "nominal"
+    a = analyses.get("regression_linear")
+    roles = {"outcome": ["y"], "predictors": ["g", "x"]}
+    few = {c.title: c for c in s.check_assumptions(a.new_spec(roles))}
+    assert "only 3 cases" in few["Reference category"].text and few["Multicollinearity"].status == "ok"
+    assert "Reference category" not in {c.title for c in s.check_assumptions(a.new_spec(roles, {"reference": {"g": 3}}))}
+
+
+def test_a_new_project_starts_without_old_choices():
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from xmetrica.gui import make_app
+    from xmetrica.gui.main_window import MainWindow
+    from xmetrica.gui.widgets import SearchList
+    make_app()
+    w = MainWindow()
+    w.open_data(os.path.join(EX, "students.sav"))
+    w.predict_panel.kind_buttons["mediation"].setChecked(True)
+    for part in w.q_detail.findChildren(SearchList):
+        part.field.setText("no such variable")
+    w.modified = False
+    w.new_project()
+    assert w.predict_panel.kind == "regression" and w.compare_panel.kind is None
+    assert not any(part.field.text() for part in w.q_detail.findChildren(SearchList))
+    w.open_data(os.path.join(EX, "students.sav"))
+    assert w.predict_panel.panels["regression"].outcome.count() > 2
+
+
+def test_whole_questions_as_names():
+    from xmetrica.gui.widgets import short_name
+    q = "On a scale from 1 (never) to 5 (always), how often did you use the shared board?"
+    assert len(short_name(q)) <= 40 and short_name("age") == "age"
+    assert short_name(q + " [Shared board]") == "Shared board"
+    assert Variable("age", label="age").display_name() == "age"
