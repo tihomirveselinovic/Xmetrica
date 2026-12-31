@@ -268,6 +268,8 @@ class Mediation(_Paths):
                    rt("No significant direct relationship remains with {mediator} held constant ({stats}).", mediator=m,
                       stats=num(direct)))
         cov = [_name(n, ds) for n in spec["roles"].get("covariates", [])]
+        if cov:
+            say.append(rt("Held constant in the analysis: {variables}.", variables=_list(cov)))
         res["methods"] = rt(
             "A mediation analysis with ordinary least squares regression tested whether {predictor} is related to {outcome} through "
             "{mediator}. The indirect effect was tested with a percentile bootstrap confidence interval ({level}%, {n} samples).",
@@ -439,6 +441,8 @@ class Moderation(_Paths):
                           "(Johnson-Neyman); it is significant for {percent}% of the cases.", predictor=x, moderator=w,
                           values=_list([f2(v) for v in raw["jn"]]), percent=words.f1(100 * raw["jn_share"])))
         cov = [_name(n, ds) for n in spec["roles"].get("covariates", [])]
+        if cov:
+            say.append(rt("Held constant in the analysis: {variables}.", variables=_list(cov)))
         res["methods"] = rt("A moderation analysis with ordinary least squares regression tested whether the relationship of {predictor} "
                             "with {outcome} depends on {moderator} (their interaction).", predictor=x, outcome=y, moderator=w) + " "
         if centred:
