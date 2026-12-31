@@ -10,7 +10,7 @@ import threading
 import pandas as pd
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QEvent, QObject, QSize, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QColor, QIcon
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout,
+from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QHBoxLayout,
                                QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenuBar, QPushButton,
                                QSizePolicy, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
@@ -18,6 +18,7 @@ from .. import analyses
 from ..data import MEASURES, Dataset, Variable
 from ..i18n import N_, tr
 from .icons import icon, pixmap
+from .quiet import QComboBox
 from .style import color
 
 
@@ -78,6 +79,14 @@ class Notice(QLabel):
 
 def measure_name(measure: str) -> str:
     return {"nominal": tr("nominal"), "ordinal": tr("ordinal"), "scale": tr("scale")}.get(measure, measure)
+
+
+def short_name(name: str, most: int = 40) -> str:
+    """A name for a sentence: in files of surveys the whole question can be the name of a variable, with the item in
+    brackets at its end: 'How often did you use ...? [Shared board]'."""
+    if len(name) > most and name.rstrip().endswith("]") and "[" in name:
+        name = name[name.rindex("[") + 1:].rstrip(" ]")
+    return name if len(name) <= most else name[:most - 1].rstrip() + "\u2026"
 
 
 def variable_text(v: Variable) -> str:
@@ -313,10 +322,16 @@ class DataModel(QAbstractTableModel):
     def __init__(self, ds: Dataset | None = None, parent=None):
         super().__init__(parent)
         self.ds = ds
+        self._values: dict[int, list] = {}          # the columns as lists: many times faster than cell by cell
+
+    def _value(self, row: int, column: int):
+        if column not in self._values:
+            self._values[column] = self.ds.frame.iloc[:, column].tolist()
+        return self._values[column][row]
 
     def set_dataset(self, ds: Dataset | None):
         self.beginResetModel()
-        self.ds = ds
+        self.ds, self._values = ds, {}
         self.endResetModel()
 
     def rowCount(self, parent=QModelIndex()):
@@ -329,7 +344,7 @@ class DataModel(QAbstractTableModel):
         if self.ds is None or not index.isValid():
             return None
         var = self.ds.variables[index.column()]
-        value = self.ds.frame.iat[index.row(), index.column()]
+        value = self._value(index.row(), index.column())
         if role == Qt.DisplayRole:
             if pd.isna(value):
                 return ""
@@ -344,10 +359,12 @@ class DataModel(QAbstractTableModel):
         return None
 
     def headerData(self, section, orientation, role=Qt.DisplayRole):
-        if self.ds is None or role != Qt.DisplayRole:
+        if self.ds is None or role not in (Qt.DisplayRole, Qt.ToolTipRole):
             return None
         if orientation == Qt.Horizontal:
             return self.ds.variables[section].name
+        if role == Qt.ToolTipRole:
+            return None
         return str(section + 1)
 
 
@@ -389,6 +406,7 @@ class VariablesTable(QTableWidget):
         def ro(text):
             it = QTableWidgetItem(text)
             it.setFlags(it.flags() & ~Qt.ItemIsEditable)
+            it.setToolTip(text)                     # a name can be longer than the column
             return it
         self.setItem(r, 0, ro(v.name))
         self.setItem(r, 1, QTableWidgetItem(v.label))
