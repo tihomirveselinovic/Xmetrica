@@ -1,0 +1,35 @@
+Missing values by variable
+-----------------------------------------------
+Variable              Valid  Missing  Missing %
+-----------------------------------------------
+Study hours per week    116        4        3.3
+Exam score (0-100)      117        3        2.5
+Faculty                 120        0        0.0
+-----------------------------------------------
+Note. 120 cases, 3 variables.
+
+Missing values by case
+---------------------------
+Missing values  Cases     %
+---------------------------
+0                 113  94.2
+1                   7   5.8
+---------------------------
+
+What is missing together
+---------------------------------
+Missing               Cases     %
+---------------------------------
+nothing missing         113  94.2
+Study hours per week      4   3.3
+Exam score (0-100)        3   2.5
+---------------------------------
+
+In plain words:
+  - 7 of 360 values are missing (1.9%). 113 of 120 cases (94.2%) have all values.
+  - Most are missing in Study hours per week (4, 3.3%).
+  - An analysis that uses all these variables together would leave out 7 cases.
+  - The numbers do not tell why the values are missing; judge that from how the data were collected.
+
+Methods text:
+  Missing values were examined by variable, by case and by the combinations in which they occur.

@@ -10,7 +10,7 @@ a = Analysis(
     [os.path.join(root, "run_xmetrica.py")],
     pathex=[root],
     datas=[
-        (os.path.join(root, "xmetrica", "engines", "r", "engine.R"), "xmetrica/engines/r"),
+        (os.path.join(root, "xmetrica", "engines", "r", "*.R"), "xmetrica/engines/r"),
         (os.path.join(root, "xmetrica", "resources"), "xmetrica/resources"),
         (os.path.join(root, "examples"), "examples"),
         (os.path.join(root, "LICENSE"), "."),
@@ -23,6 +23,9 @@ a = Analysis(
     excludes=["tkinter", "matplotlib", "IPython", "pytest", "PIL", "lxml"],
     noarchive=False,
 )
+# Parts of Qt that Xmetrica does not use; without them the program is smaller and fewer licences apply.
+UNUSED = ("qt6pdf", "qpdf", "qt6virtualkeyboard", "qtvirtualkeyboardplugin", "qt6qml", "qt6quick", "opengl32sw")
+a.binaries = [b for b in a.binaries if not os.path.basename(b[0]).lower().startswith(UNUSED)]
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz,

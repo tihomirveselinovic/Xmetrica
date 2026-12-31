@@ -233,7 +233,7 @@ def test_item_list_and_changed_levels():
             w.q_cards["relate"].click()
             assert "q1 [ordinal]" in texts(w.relate_panel.cor_vars)
             w.q_cards["predict"].click()
-            assert w.predict_panel.outcome.findData("q3") > 0
+            assert w.predict_panel.regression.outcome.findData("q3") > 0
             w.q_cards["compare"].click()
             assert "q1 [ordinal]" in texts(w.compare_panel.ind_outcomes)
     finally:

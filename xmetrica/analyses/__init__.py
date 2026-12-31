@@ -12,7 +12,10 @@ from .logistic import LogisticRegression
 from .anova import OneWayAnova
 from .categorical import Crosstab, Frequencies
 from .correlation import Correlation
+from .designs import RepeatedAnova, TwoWayAnova
 from .factor import FactorAnalysis
+from .mediation import Mediation, Moderation
+from .missing import MissingOverview
 from .nonparametric import Friedman, KruskalWallis, MannWhitney, WilcoxonOne, WilcoxonPaired
 from .reliability import Reliability
 from .ttests import IndependentTTest, OneSampleTTest, PairedTTest
@@ -41,10 +44,13 @@ def for_question(q: str) -> list[AnalysisDef]:
 
 register(Descriptives())
 register(Frequencies())
+register(MissingOverview())
 register(OneSampleTTest())
 register(IndependentTTest())
 register(PairedTTest())
 register(OneWayAnova())
+register(TwoWayAnova())
+register(RepeatedAnova())
 register(MannWhitney())
 register(WilcoxonPaired())
 register(WilcoxonOne())
@@ -54,5 +60,7 @@ register(Crosstab())
 register(Correlation())
 register(LinearRegression())
 register(LogisticRegression())
+register(Mediation())
+register(Moderation())
 register(Reliability())
 register(FactorAnalysis())

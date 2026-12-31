@@ -41,6 +41,8 @@ def data(folder: str) -> str:
     t["one"] = np.nan
     t.loc[0, "one"] = 7.0
     t["empty"] = np.nan
+    t["cross"] = t["x"] * np.where(t["g2"] == 1, 1.0, -0.5) + t["g3"] * 4 + r.normal(0, 5, n)
+    t["bent"] = (t["x"] - 45) ** 2 / 10 + (t["x"] - 50) * (t["z"] - 11) + r.normal(0, 4, n)
     t.loc[3:8, "x"] = np.nan
     t.loc[5, "g2"] = np.nan
     path = os.path.join(folder, "samples.csv")
@@ -64,6 +66,17 @@ def specs():
         s("ttest_independent", {"outcomes": ["w", "q1"], "group": ["g3"]}, groups=[1, 3], alternative="greater", ci_level=0.9),
         s("ttest_paired", {"first": ["x", "q1"], "second": ["y", "q2"]}), s("ttest_paired", {"first": ["y"], "second": ["x"]}, alternative="less"),
         s("anova_oneway", {"outcomes": ["x", "w", "z", "const"], "group": ["g3"]}), s("anova_oneway", {"outcomes": ["z"], "group": ["g2"]}),
+        s("anova_twoway", {"outcome": ["z"], "factor_a": ["g2"], "factor_b": ["g3"]}),
+        s("anova_twoway", {"outcome": ["w"], "factor_a": ["g3"], "factor_b": ["pass"]}),
+        s("anova_twoway", {"outcome": ["cross"], "factor_a": ["g3"], "factor_b": ["g2"]}),
+        s("anova_rm", {"measures": ["x", "y", "z"]}), s("anova_rm", {"measures": ["q1", "q2", "q3"]}),
+        s("mediation", {"outcome": ["y"], "predictor": ["g2"], "mediator": ["x"], "covariates": ["g3"]}, samples=1000),
+        s("mediation", {"outcome": ["neg"], "predictor": ["y"], "mediator": ["x"], "covariates": []}, samples=1000),
+        s("moderation", {"outcome": ["cross"], "predictor": ["x"], "moderator": ["g2"], "covariates": ["z", "g3"]}),
+        s("moderation", {"outcome": ["bent"], "predictor": ["x"], "moderator": ["z"], "covariates": []}),
+        s("moderation", {"outcome": ["y"], "predictor": ["x"], "moderator": ["z"], "covariates": []}),
+        s("missing_overview", {"variables": ["x", "g2", "one", "empty", "txt"]}), s("missing_overview", {"variables": ["y", "z"]}),
+        s("regression_linear", {"outcome": ["bent"], "predictors": ["x"]}), s("regression_linear", {"outcome": ["y"], "predictors": ["q1"]}),
         s("mannwhitney", {"outcomes": ["w", "z", "q1"], "group": ["g2"]}), s("wilcoxon_paired", {"first": ["x", "q1"], "second": ["y", "q2"]}),
         s("wilcoxon_one", {"variables": ["x", "q1"]}, test_value=3), s("kruskal", {"outcomes": ["w", "x", "q1"], "group": ["g3"]}),
         s("friedman", {"measures": ["q1", "q2", "q3"]}), s("friedman", {"measures": ["x", "y", "z"]}),
@@ -85,6 +98,9 @@ def specs():
              s("mannwhitney", {"outcomes": ["w"], "group": ["g2"]}), s("kruskal", {"outcomes": ["w"], "group": ["g3"]}),
              s("descriptives", {"variables": ["w"]}), s("correlation", {"variables": ["w", "x"]}),
              s("crosstab", {"rows": ["g2"], "columns": ["g3"]}), s("regression_linear", {"outcome": ["w"], "predictors": ["x"]}),
+             s("anova_twoway", {"outcome": ["w"], "factor_a": ["g2"], "factor_b": ["g3"]}), s("anova_rm", {"measures": ["w", "x", "y"]}),
+             s("mediation", {"outcome": ["w"], "predictor": ["x"], "mediator": ["y"], "covariates": []}, samples=1000),
+             s("moderation", {"outcome": ["w"], "predictor": ["x"], "moderator": ["y"], "covariates": []}),
              s("wilcoxon_paired", {"first": ["w"], "second": ["x"]}), s("wilcoxon_one", {"variables": ["w"]})]
     return [("samples.csv", x) for x in big] + [("small.csv", x) for x in small]
 
