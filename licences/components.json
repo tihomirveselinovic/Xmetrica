@@ -1,0 +1,773 @@
+{
+ "approved": [
+  "Apache-2.0",
+  "Apache-2.0 OR BSD-2-Clause",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "FTL OR GPL-2.0-only",
+  "GPL-2.0-only OR GPL-3.0-only",
+  "GPL-2.0-or-later",
+  "GPL-2.0-or-later WITH Bootloader-exception",
+  "IJG AND BSD-3-Clause",
+  "LGPL-2.0-or-later",
+  "LGPL-2.1-or-later",
+  "LGPL-3.0-only",
+  "LicenseRef-Microsoft-Visual-Cpp-Runtime",
+  "LicenseRef-Public-Domain",
+  "LicenseRef-Unlimited",
+  "MIT",
+  "OFL-1.1",
+  "PSF-2.0",
+  "Zlib",
+  "blessing",
+  "bzip2-1.0.6",
+  "libpng-2.0",
+  "libtiff"
+ ],
+ "components": [
+  {
+   "name": "Python",
+   "version": "3.12.8",
+   "licence": "PSF-2.0",
+   "texts": [
+    "Python.txt"
+   ],
+   "url": "https://www.python.org",
+   "files": [
+    "python3.dll",
+    "python312.dll",
+    "_*.pyd",
+    "pyexpat.pyd",
+    "select.pyd",
+    "unicodedata.pyd",
+    "base_library.zip"
+   ],
+   "source": "https://www.python.org/ftp/python/3.12.8/Python-3.12.8.tar.xz"
+  },
+  {
+   "name": "OpenSSL",
+   "version": "3.0.15",
+   "licence": "Apache-2.0",
+   "texts": [
+    "OpenSSL.txt"
+   ],
+   "url": "https://www.openssl.org",
+   "purl": "pkg:generic/openssl@3.0.15",
+   "files": [
+    "libcrypto-3.dll",
+    "libssl-3.dll"
+   ],
+   "inside": "Python"
+  },
+  {
+   "name": "libffi",
+   "version": "3.4.4",
+   "licence": "MIT",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://github.com/libffi/libffi",
+   "purl": "pkg:generic/libffi@3.4.4",
+   "files": [
+    "libffi-8.dll"
+   ],
+   "inside": "Python"
+  },
+  {
+   "name": "SQLite",
+   "version": "3.45.3",
+   "licence": "blessing",
+   "texts": [],
+   "url": "https://www.sqlite.org",
+   "purl": "pkg:generic/sqlite@3.45.3",
+   "files": [
+    "sqlite3.dll"
+   ],
+   "inside": "Python",
+   "note": "Public domain; there is no licence text."
+  },
+  {
+   "name": "Expat",
+   "version": "2.6.4",
+   "licence": "MIT",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://libexpat.github.io",
+   "purl": "pkg:generic/expat@2.6.4",
+   "inside": "Python"
+  },
+  {
+   "name": "bzip2",
+   "version": "1.0.8",
+   "licence": "bzip2-1.0.6",
+   "texts": [
+    "Python.txt"
+   ],
+   "url": "https://sourceware.org/bzip2/",
+   "purl": "pkg:generic/bzip2@1.0.8",
+   "inside": "Python",
+   "note": "The licence is in the text of Python."
+  },
+  {
+   "name": "XZ Utils (liblzma)",
+   "version": "5.2.5",
+   "licence": "LicenseRef-Public-Domain",
+   "texts": [
+    "xz.txt"
+   ],
+   "url": "https://tukaani.org/xz/",
+   "purl": "pkg:generic/xz@5.2.5",
+   "inside": "Python"
+  },
+  {
+   "name": "zlib",
+   "version": "1.3.1",
+   "licence": "Zlib",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://zlib.net",
+   "purl": "pkg:generic/zlib@1.3.1",
+   "inside": "Python, Qt"
+  },
+  {
+   "name": "Microsoft Visual C++ runtime",
+   "version": "14",
+   "licence": "LicenseRef-Microsoft-Visual-Cpp-Runtime",
+   "texts": [
+    "Python.txt"
+   ],
+   "url": "https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files",
+   "files": [
+    "VCRUNTIME140*.dll",
+    "MSVCP140*.dll",
+    "PySide6/VCRUNTIME140*.dll",
+    "PySide6/MSVCP140*.dll",
+    "numpy.libs/msvcp140*.dll",
+    "pandas.libs/msvcp140*.dll",
+    "shiboken6/*140*.dll"
+   ],
+   "inside": "Python, Qt for Python, NumPy, pandas",
+   "note": "Redistributable files of Microsoft; the conditions are in the text of Python (Additional Conditions for this Windows binary build)."
+  },
+  {
+   "name": "Qt for Python (PySide6, Shiboken6)",
+   "version": "6.8.1",
+   "licence": "LGPL-3.0-only",
+   "texts": [
+    "LGPL-3.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://doc.qt.io/qtforpython-6/",
+   "purl": "pkg:pypi/pyside6-essentials@6.8.1",
+   "files": [
+    "PySide6/pyside6.abi3.dll",
+    "PySide6/Qt*.pyd",
+    "shiboken6/*"
+   ],
+   "dist": [
+    "PySide6",
+    "PySide6_Essentials",
+    "PySide6_Addons",
+    "shiboken6"
+   ],
+   "source": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.8.1-src/"
+  },
+  {
+   "name": "Qt",
+   "version": "6.8.1",
+   "licence": "LGPL-3.0-only",
+   "texts": [
+    "LGPL-3.txt",
+    "GPL-3.txt",
+    "Short-licences.txt"
+   ],
+   "url": "https://www.qt.io",
+   "purl": "pkg:generic/qt@6.8.1",
+   "files": [
+    "PySide6/Qt6*.dll",
+    "PySide6/plugins/*",
+    "PySide6/translations/*"
+   ],
+   "inside": "Qt for Python",
+   "source": "https://download.qt.io/archive/qt/6.8/6.8.1/single/",
+   "note": "Separate files that you may replace with your own build of the same version."
+  },
+  {
+   "name": "FreeType",
+   "version": "2.13.3",
+   "licence": "FTL OR GPL-2.0-only",
+   "texts": [
+    "FreeType.txt"
+   ],
+   "url": "https://freetype.org",
+   "purl": "pkg:generic/freetype@2.13.3",
+   "inside": "Qt"
+  },
+  {
+   "name": "HarfBuzz",
+   "version": "10.1.0",
+   "licence": "MIT",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://harfbuzz.github.io",
+   "purl": "pkg:generic/harfbuzz@10.1.0",
+   "inside": "Qt"
+  },
+  {
+   "name": "libjpeg-turbo",
+   "version": "3.0.4",
+   "licence": "IJG AND BSD-3-Clause",
+   "texts": [
+    "libjpeg-turbo.txt"
+   ],
+   "url": "https://libjpeg-turbo.org",
+   "purl": "pkg:generic/libjpeg-turbo@3.0.4",
+   "inside": "Qt"
+  },
+  {
+   "name": "libpng",
+   "version": "1.6.44",
+   "licence": "libpng-2.0",
+   "texts": [
+    "libpng.txt"
+   ],
+   "url": "http://www.libpng.org/pub/png/libpng.html",
+   "purl": "pkg:generic/libpng@1.6.44",
+   "inside": "Qt"
+  },
+  {
+   "name": "libtiff",
+   "version": "4.7.0",
+   "licence": "libtiff",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://libtiff.gitlab.io/libtiff/",
+   "purl": "pkg:generic/libtiff@4.7.0",
+   "inside": "Qt"
+  },
+  {
+   "name": "libwebp",
+   "version": "1.4.0",
+   "licence": "BSD-3-Clause",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://developers.google.com/speed/webp",
+   "purl": "pkg:generic/libwebp@1.4.0",
+   "inside": "Qt"
+  },
+  {
+   "name": "PCRE2",
+   "version": "10.44",
+   "licence": "BSD-3-Clause",
+   "texts": [
+    "PCRE2.txt"
+   ],
+   "url": "https://www.pcre.org",
+   "purl": "pkg:generic/pcre2@10.44",
+   "inside": "Qt"
+  },
+  {
+   "name": "MD4C",
+   "version": "0.5.2",
+   "licence": "MIT",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://github.com/mity/md4c",
+   "purl": "pkg:generic/md4c@0.5.2",
+   "inside": "Qt"
+  },
+  {
+   "name": "double-conversion",
+   "version": "3.3.0",
+   "licence": "BSD-3-Clause",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://github.com/google/double-conversion",
+   "purl": "pkg:generic/double-conversion@3.3.0",
+   "inside": "Qt"
+  },
+  {
+   "name": "NumPy",
+   "version": "2.1.3",
+   "licence": "BSD-3-Clause",
+   "texts": [
+    "NumPy.txt"
+   ],
+   "url": "https://numpy.org",
+   "purl": "pkg:pypi/numpy@2.1.3",
+   "files": [
+    "numpy/*"
+   ],
+   "dist": [
+    "numpy"
+   ]
+  },
+  {
+   "name": "SciPy",
+   "version": "1.14.1",
+   "licence": "BSD-3-Clause",
+   "texts": [
+    "SciPy.txt"
+   ],
+   "url": "https://scipy.org",
+   "purl": "pkg:pypi/scipy@1.14.1",
+   "files": [
+    "scipy/*"
+   ],
+   "dist": [
+    "scipy"
+   ]
+  },
+  {
+   "name": "OpenBLAS (with LAPACK)",
+   "version": "0.3.27",
+   "licence": "BSD-3-Clause",
+   "texts": [
+    "NumPy.txt",
+    "SciPy.txt"
+   ],
+   "url": "https://www.openblas.net",
+   "purl": "pkg:generic/openblas@0.3.27",
+   "files": [
+    "numpy.libs/libscipy_openblas*",
+    "scipy.libs/libscipy_openblas*"
+   ],
+   "inside": "NumPy, SciPy",
+   "note": "The licences of OpenBLAS, LAPACK and the GCC runtime libraries (GPL-3.0 with the runtime library exception) are in the texts of NumPy and SciPy."
+  },
+  {
+   "name": "pandas",
+   "version": "2.2.3",
+   "licence": "BSD-3-Clause",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://pandas.pydata.org",
+   "purl": "pkg:pypi/pandas@2.2.3",
+   "files": [
+    "pandas/*"
+   ],
+   "dist": [
+    "pandas"
+   ]
+  },
+  {
+   "name": "statsmodels",
+   "version": "0.14.4",
+   "licence": "BSD-3-Clause",
+   "texts": [
+    "statsmodels.txt"
+   ],
+   "url": "https://www.statsmodels.org",
+   "purl": "pkg:pypi/statsmodels@0.14.4",
+   "files": [
+    "statsmodels/*"
+   ],
+   "dist": [
+    "statsmodels"
+   ]
+  },
+  {
+   "name": "patsy",
+   "version": "1.0.1",
+   "licence": "BSD-2-Clause",
+   "texts": [
+    "patsy.txt"
+   ],
+   "url": "https://github.com/pydata/patsy",
+   "purl": "pkg:pypi/patsy@1.0.1",
+   "files": [
+    "patsy/*"
+   ],
+   "dist": [
+    "patsy"
+   ]
+  },
+  {
+   "name": "openpyxl",
+   "version": "3.1.5",
+   "licence": "MIT",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://openpyxl.readthedocs.io",
+   "purl": "pkg:pypi/openpyxl@3.1.5",
+   "files": [
+    "openpyxl/*"
+   ],
+   "dist": [
+    "openpyxl"
+   ]
+  },
+  {
+   "name": "et_xmlfile",
+   "version": "2.0.0",
+   "licence": "MIT",
+   "texts": [
+    "et_xmlfile.txt"
+   ],
+   "url": "https://foss.heptapod.net/openpyxl/et_xmlfile",
+   "purl": "pkg:pypi/et-xmlfile@2.0.0",
+   "dist": [
+    "et_xmlfile"
+   ]
+  },
+  {
+   "name": "pyreadstat",
+   "version": "1.2.8",
+   "licence": "Apache-2.0",
+   "texts": [
+    "pyreadstat.txt"
+   ],
+   "url": "https://github.com/Roche/pyreadstat",
+   "purl": "pkg:pypi/pyreadstat@1.2.8",
+   "files": [
+    "pyreadstat/*"
+   ],
+   "dist": [
+    "pyreadstat"
+   ]
+  },
+  {
+   "name": "ReadStat",
+   "version": "1.1.9",
+   "licence": "MIT",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://github.com/WizardMac/ReadStat",
+   "purl": "pkg:generic/readstat@1.1.9",
+   "inside": "pyreadstat",
+   "note": "The development version after 1.1.9 (commit ba4392e)."
+  },
+  {
+   "name": "GNU libiconv",
+   "version": "1.x",
+   "licence": "LGPL-2.1-or-later",
+   "texts": [
+    "LGPL-2.1.txt"
+   ],
+   "url": "https://www.gnu.org/software/libiconv/",
+   "purl": "pkg:generic/libiconv",
+   "inside": "pyreadstat",
+   "source": "https://ftp.gnu.org/pub/gnu/libiconv/",
+   "note": "pyreadstat does not state the exact version it contains."
+  },
+  {
+   "name": "python-dateutil",
+   "version": "4.0.0",
+   "licence": "BSD-3-Clause",
+   "texts": [
+    "python-dateutil.txt"
+   ],
+   "url": "https://github.com/dateutil/dateutil",
+   "purl": "pkg:pypi/python-dateutil@4.0.0",
+   "files": [
+    "dateutil/*"
+   ],
+   "dist": [
+    "python-dateutil"
+   ]
+  },
+  {
+   "name": "pytz",
+   "version": "2026.6",
+   "licence": "MIT",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://pythonhosted.org/pytz",
+   "purl": "pkg:pypi/pytz@2026.6",
+   "files": [
+    "pytz/*"
+   ],
+   "dist": [
+    "pytz"
+   ]
+  },
+  {
+   "name": "tzdata",
+   "version": "2026.6",
+   "licence": "Apache-2.0",
+   "texts": [
+    "tzdata.txt"
+   ],
+   "url": "https://github.com/python/tzdata",
+   "purl": "pkg:pypi/tzdata@2026.6",
+   "files": [
+    "tzdata/*"
+   ],
+   "dist": [
+    "tzdata"
+   ]
+  },
+  {
+   "name": "packaging",
+   "version": "26.4",
+   "licence": "Apache-2.0 OR BSD-2-Clause",
+   "texts": [
+    "packaging.txt"
+   ],
+   "url": "https://github.com/pypa/packaging",
+   "purl": "pkg:pypi/packaging@26.4",
+   "dist": [
+    "packaging"
+   ]
+  },
+  {
+   "name": "PyInstaller (start program and loader)",
+   "version": "6.11.1",
+   "licence": "GPL-2.0-or-later WITH Bootloader-exception",
+   "texts": [
+    "PyInstaller.txt"
+   ],
+   "url": "https://pyinstaller.org",
+   "purl": "pkg:pypi/pyinstaller@6.11.1",
+   "dist": [
+    "pyinstaller"
+   ]
+  },
+  {
+   "name": "PyInstaller hooks",
+   "version": "2024.10",
+   "licence": "Apache-2.0",
+   "texts": [
+    "PyInstaller-hooks.txt"
+   ],
+   "url": "https://github.com/pyinstaller/pyinstaller-hooks-contrib",
+   "purl": "pkg:pypi/pyinstaller-hooks-contrib@2024.10",
+   "dist": [
+    "pyinstaller-hooks-contrib"
+   ],
+   "note": "Only the small run-time parts are in the program (Apache-2.0); the rest is GPL-2.0-or-later and stays on the building computer."
+  },
+  {
+   "name": "R",
+   "version": "4.5.1",
+   "licence": "GPL-2.0-or-later",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://www.r-project.org",
+   "purl": "pkg:generic/r-base@4.5.1",
+   "source": "https://cran.r-project.org/src/base/R-4/R-4.5.1.tar.gz",
+   "note": "With its base packages. The libraries inside R and their licences are listed in the file R/doc/COPYRIGHTS of the installation."
+  },
+  {
+   "name": "jsonlite",
+   "version": "2.0.0",
+   "licence": "MIT",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://cran.r-project.org/package=jsonlite",
+   "purl": "pkg:cran/jsonlite@2.0.0",
+   "r_package": true
+  },
+  {
+   "name": "boot",
+   "version": "1.3-31",
+   "licence": "LicenseRef-Unlimited",
+   "texts": [],
+   "url": "https://cran.r-project.org/package=boot",
+   "purl": "pkg:cran/boot@1.3-31",
+   "note": "Its authors allow unlimited use and distribution.",
+   "r_package": true
+  },
+  {
+   "name": "class",
+   "version": "7.3-23",
+   "licence": "GPL-2.0-only OR GPL-3.0-only",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://cran.r-project.org/package=class",
+   "purl": "pkg:cran/class@7.3-23",
+   "r_package": true
+  },
+  {
+   "name": "cluster",
+   "version": "2.1.8.1",
+   "licence": "GPL-2.0-or-later",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://cran.r-project.org/package=cluster",
+   "purl": "pkg:cran/cluster@2.1.8.1",
+   "r_package": true
+  },
+  {
+   "name": "codetools",
+   "version": "0.2-20",
+   "licence": "GPL-2.0-or-later",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://cran.r-project.org/package=codetools",
+   "purl": "pkg:cran/codetools@0.2-20",
+   "r_package": true
+  },
+  {
+   "name": "foreign",
+   "version": "0.8-90",
+   "licence": "GPL-2.0-or-later",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://cran.r-project.org/package=foreign",
+   "purl": "pkg:cran/foreign@0.8-90",
+   "r_package": true
+  },
+  {
+   "name": "KernSmooth",
+   "version": "2.23-26",
+   "licence": "LicenseRef-Unlimited",
+   "texts": [],
+   "url": "https://cran.r-project.org/package=KernSmooth",
+   "purl": "pkg:cran/KernSmooth@2.23-26",
+   "note": "Its authors allow unlimited use and distribution.",
+   "r_package": true
+  },
+  {
+   "name": "lattice",
+   "version": "0.22-7",
+   "licence": "GPL-2.0-or-later",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://cran.r-project.org/package=lattice",
+   "purl": "pkg:cran/lattice@0.22-7",
+   "r_package": true
+  },
+  {
+   "name": "MASS",
+   "version": "7.3-65",
+   "licence": "GPL-2.0-only OR GPL-3.0-only",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://cran.r-project.org/package=MASS",
+   "purl": "pkg:cran/MASS@7.3-65",
+   "r_package": true
+  },
+  {
+   "name": "Matrix",
+   "version": "1.7-3",
+   "licence": "GPL-2.0-or-later",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://cran.r-project.org/package=Matrix",
+   "purl": "pkg:cran/Matrix@1.7-3",
+   "r_package": true
+  },
+  {
+   "name": "mgcv",
+   "version": "1.9-3",
+   "licence": "GPL-2.0-or-later",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://cran.r-project.org/package=mgcv",
+   "purl": "pkg:cran/mgcv@1.9-3",
+   "r_package": true
+  },
+  {
+   "name": "nlme",
+   "version": "3.1-168",
+   "licence": "GPL-2.0-or-later",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://cran.r-project.org/package=nlme",
+   "purl": "pkg:cran/nlme@3.1-168",
+   "r_package": true
+  },
+  {
+   "name": "nnet",
+   "version": "7.3-20",
+   "licence": "GPL-2.0-only OR GPL-3.0-only",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://cran.r-project.org/package=nnet",
+   "purl": "pkg:cran/nnet@7.3-20",
+   "r_package": true
+  },
+  {
+   "name": "rpart",
+   "version": "4.1.24",
+   "licence": "GPL-2.0-only OR GPL-3.0-only",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://cran.r-project.org/package=rpart",
+   "purl": "pkg:cran/rpart@4.1.24",
+   "r_package": true
+  },
+  {
+   "name": "spatial",
+   "version": "7.3-18",
+   "licence": "GPL-2.0-only OR GPL-3.0-only",
+   "texts": [
+    "GPL-2.txt",
+    "GPL-3.txt"
+   ],
+   "url": "https://cran.r-project.org/package=spatial",
+   "purl": "pkg:cran/spatial@7.3-18",
+   "r_package": true
+  },
+  {
+   "name": "survival",
+   "version": "3.8-3",
+   "licence": "LGPL-2.0-or-later",
+   "texts": [
+    "LGPL-2.1.txt"
+   ],
+   "url": "https://cran.r-project.org/package=survival",
+   "purl": "pkg:cran/survival@3.8-3",
+   "r_package": true
+  },
+  {
+   "name": "Tabler Icons",
+   "version": "3.64.0",
+   "licence": "MIT",
+   "texts": [
+    "Short-licences.txt"
+   ],
+   "url": "https://tabler.io/icons",
+   "purl": "pkg:npm/%40tabler/icons@3.64.0",
+   "note": "30 icons; their drawings are the same in versions 3.36.1 to 3.64.0."
+  },
+  {
+   "name": "STIX Two fonts",
+   "version": "2.13",
+   "licence": "OFL-1.1",
+   "texts": [
+    "STIX-Two.txt"
+   ],
+   "url": "https://github.com/stipub/stixfonts",
+   "purl": "pkg:generic/stix-two@2.13",
+   "note": "Used by the website and its pages in the documentation."
+  }
+ ]
+}
