@@ -11,7 +11,7 @@ from PySide6.QtGui import QDesktopServices, QGuiApplication, QTextDocument
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QTextBrowser, QTextEdit, QVBoxLayout
 
 from ..i18n import tr
-from ..paths import docs_dir
+from ..paths import app_base_dir, docs_dir
 from .icons import icon
 from .widgets import action_button
 
@@ -132,3 +132,58 @@ class GuideDialog(QDialog):
             self.missing.setText(tr("The guide was not found ({path}). It is also on https://github.com/tihomirveselinovic/Xmetrica/tree/main/docs/guide", path=path))
             return
         self.view.setSource(QUrl.fromLocalFile(path), QTextDocument.MarkdownResource)
+
+
+class LicencesDialog(QDialog):
+    """Help > Licences: every part of the installation with its licence; a click shows the full text."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(tr("Licences"))
+        self.resize(900, 680)
+        lay = QVBoxLayout(self)
+        lead = QLabel(tr("Xmetrica is free software under the GNU General Public License v3 or later. It contains other free software; "
+                         "each part stays under its own licence."))
+        lead.setWordWrap(True)
+        lay.addWidget(lead)
+        self.view = QTextBrowser()
+        self.view.setOpenLinks(False)
+        self.view.anchorClicked.connect(self._open)
+        lay.addWidget(self.view, 1)
+        row = QHBoxLayout()
+        self.back = action_button(tr("Back"), "arrow-left", self.show_list)
+        row.addWidget(self.back)
+        row.addWidget(action_button(tr("Licence of Xmetrica (GPL)"), fn=lambda: self.show_text("LICENSE")))
+        row.addStretch()
+        close = QPushButton(tr("Close"))
+        close.clicked.connect(self.reject)
+        row.addWidget(close)
+        lay.addLayout(row)
+        self.show_list()
+
+    @staticmethod
+    def _read(name: str) -> str | None:
+        path = os.path.join(app_base_dir(), *name.split("/"))
+        if not os.path.isfile(path):
+            return None
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read()
+
+    def show_list(self):
+        text = self._read("THIRD_PARTY_NOTICES.md")
+        if text is None:
+            self.view.setPlainText(tr("The list was not found. It is also on {address}",
+                                      address="https://github.com/tihomirveselinovic/Xmetrica/blob/main/THIRD_PARTY_NOTICES.md"))
+        else:
+            self.view.setMarkdown(text)
+        self.back.setEnabled(False)
+
+    def show_text(self, name: str):
+        self.view.setPlainText(self._read(name) or tr("The file {name} was not found.", name=name))
+        self.back.setEnabled(True)
+
+    def _open(self, url: QUrl):
+        if url.scheme() in ("http", "https"):
+            QDesktopServices.openUrl(url)
+        elif ".." not in url.path():
+            self.show_text(url.path())
