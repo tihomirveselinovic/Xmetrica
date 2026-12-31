@@ -1,0 +1,455 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "anova_rm",
+ "title": "Repeated-measures ANOVA",
+ "language": "en",
+ "tables": [
+  {
+   "id": "measures",
+   "title": "Measurements",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Measurement",
+     "format": "text"
+    },
+    {
+     "key": "mean",
+     "label": "M",
+     "format": "f2"
+    },
+    {
+     "key": "sd",
+     "label": "SD",
+     "format": "f2"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f2"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Study hours per week",
+     "name": "study_hours",
+     "mean": 8.3309735,
+     "sd": 4.609735,
+     "se": 0.43364739,
+     "ci_low": 7.4717567,
+     "ci_high": 9.1901902,
+     "shapiro_w": 0.99270032,
+     "shapiro_p": 0.8164692
+    },
+    {
+     "variable": "Age (years)",
+     "name": "age",
+     "mean": 21.59292,
+     "sd": 1.8690963,
+     "se": 0.17582979,
+     "ci_low": 21.244536,
+     "ci_high": 21.941305,
+     "shapiro_w": 0.95035435,
+     "shapiro_p": 0.00036351786
+    },
+    {
+     "variable": "Exam score (0-100)",
+     "name": "exam_score",
+     "mean": 64.389381,
+     "sd": 13.130821,
+     "se": 1.2352437,
+     "ci_low": 61.941903,
+     "ci_high": 66.836858,
+     "shapiro_w": 0.9892896,
+     "shapiro_p": 0.5182762
+    }
+   ],
+   "footnotes": [
+    "N = 113 cases with all measurements; 7 left out."
+   ]
+  },
+  {
+   "id": "test",
+   "title": "Tests of equal means",
+   "columns": [
+    {
+     "key": "test",
+     "label": "Test",
+     "format": "text"
+    },
+    {
+     "key": "f",
+     "label": "F",
+     "format": "f2"
+    },
+    {
+     "key": "df1",
+     "label": "df1",
+     "format": "df"
+    },
+    {
+     "key": "df2",
+     "label": "df2",
+     "format": "df"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "eps",
+     "label": "epsilon",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "test": "Greenhouse-Geisser (default)",
+     "f": 1854.5397,
+     "df1": 1.1832285,
+     "df2": 132.52159,
+     "p": 4.2316743e-84,
+     "eps": 0.59161423
+    },
+    {
+     "test": "Huynh-Feldt",
+     "f": 1854.5397,
+     "df1": 1.1884917,
+     "df2": 133.11107,
+     "p": 1.8426815e-84,
+     "eps": 0.59424586
+    },
+    {
+     "test": "Without correction (sphericity)",
+     "f": 1854.5397,
+     "df1": 2,
+     "df2": 224,
+     "p": 4.1467998e-140
+    }
+   ],
+   "footnotes": [
+    "The Greenhouse-Geisser correction does not need sphericity and is used for the interpretation."
+   ]
+  },
+  {
+   "id": "anova",
+   "title": "Analysis of variance",
+   "columns": [
+    {
+     "key": "source",
+     "label": "Source",
+     "format": "text"
+    },
+    {
+     "key": "ss",
+     "label": "SS",
+     "format": "f2"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "ms",
+     "label": "MS",
+     "format": "f2"
+    },
+    {
+     "key": "eta2p",
+     "label": "eta2p",
+     "format": "f3"
+    },
+    {
+     "key": "eta2g",
+     "label": "eta2g",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "source": "Measurements",
+     "ss": 193981.87,
+     "df": 2,
+     "ms": 96990.937,
+     "eta2p": 0.94304717,
+     "eta2g": 0.89779831
+    },
+    {
+     "source": "Cases",
+     "ss": 10367.083,
+     "df": 112
+    },
+    {
+     "source": "Error",
+     "ss": 11715.02,
+     "df": 224,
+     "ms": 52.299196
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "mauchly",
+   "title": "Mauchly's test of sphericity",
+   "columns": [
+    {
+     "key": "w",
+     "label": "W",
+     "format": "f3"
+    },
+    {
+     "key": "chi2",
+     "label": "chi2",
+     "format": "f2"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "w": 0.30970936,
+     "chi2": 130.10543,
+     "df": 2,
+     "p": 5.5971285e-29
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "pairs",
+   "title": "Paired comparisons",
+   "columns": [
+    {
+     "key": "pair",
+     "label": "Comparison",
+     "format": "text"
+    },
+    {
+     "key": "diff",
+     "label": "M diff.",
+     "format": "f2"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    },
+    {
+     "key": "t",
+     "label": "t",
+     "format": "f2"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "p_adj",
+     "label": "p (Holm)",
+     "format": "p"
+    },
+    {
+     "key": "dz",
+     "label": "d_z",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "pair": "Age (years) - Study hours per week",
+     "m1": 1,
+     "m2": 2,
+     "diff": 13.261947,
+     "se": 0.48793814,
+     "t": 27.179566,
+     "df": 112,
+     "p": 3.9295623e-51,
+     "dz": 2.5568385,
+     "ci_low": 12.29516,
+     "ci_high": 14.228734,
+     "p_adj": 3.9295623e-51
+    },
+    {
+     "pair": "Exam score (0-100) - Study hours per week",
+     "m1": 1,
+     "m2": 3,
+     "diff": 56.058407,
+     "se": 0.98541652,
+     "t": 56.888033,
+     "df": 112,
+     "p": 1.778437e-84,
+     "dz": 5.351576,
+     "ci_low": 54.105931,
+     "ci_high": 58.010884,
+     "p_adj": 5.3353111e-84
+    },
+    {
+     "pair": "Exam score (0-100) - Age (years)",
+     "m1": 2,
+     "m2": 3,
+     "diff": 42.79646,
+     "se": 1.2521258,
+     "t": 34.179041,
+     "df": 112,
+     "p": 4.4095938e-61,
+     "dz": 3.2152937,
+     "ci_low": 40.315533,
+     "ci_high": 45.277387,
+     "p_adj": 8.8191876e-61
+    }
+   ],
+   "footnotes": [
+    "Paired t-tests. The intervals are not adjusted for the number of comparisons."
+   ]
+  }
+ ],
+ "interpretation": [
+  "The measurements (Study hours per week, Age (years) and Exam score (0-100)) differ significantly, F(1.18, 132.52) = 1854.54, p < .001, partial eta2 = .94 (large effect).",
+  "Paired comparisons (Holm): Age (years) (M = 21.59) higher than Study hours per week (M = 8.33), p < .001; Exam score (0-100) (M = 64.39) higher than Study hours per week (M = 8.33), p < .001; Exam score (0-100) (M = 64.39) higher than Age (years) (M = 21.59), p < .001."
+ ],
+ "methods": "The repeated measurements were compared with a repeated-measures analysis of variance with the Greenhouse-Geisser correction, followed by paired t-tests with Holm's correction. Effect sizes are partial and generalized eta squared and d_z; sphericity was examined with Mauchly's test.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "n": 113,
+  "k": 3,
+  "missing": 7,
+  "measures": [
+   {
+    "name": "study_hours",
+    "mean": 8.330973451327432,
+    "sd": 4.609735033561693,
+    "se": 0.43364739437904465,
+    "ci_low": 7.471756726510244,
+    "ci_high": 9.190190176144622,
+    "shapiro_w": 0.992700322513145,
+    "shapiro_p": 0.8164691980764656
+   },
+   {
+    "name": "age",
+    "mean": 21.5929203539823,
+    "sd": 1.8690962681657952,
+    "se": 0.17582978644814679,
+    "ci_low": 21.244536170898222,
+    "ci_high": 21.94130453706638,
+    "shapiro_w": 0.9503543478863062,
+    "shapiro_p": 0.00036351785846954924
+   },
+   {
+    "name": "exam_score",
+    "mean": 64.38938053097345,
+    "sd": 13.130820905356456,
+    "se": 1.2352437244676417,
+    "ci_low": 61.941903430810434,
+    "ci_high": 66.83685763113647,
+    "shapiro_w": 0.9892896025432537,
+    "shapiro_p": 0.51827619564041
+   }
+  ],
+  "effect": {
+   "ss": 193981.87351032454,
+   "df1": 2,
+   "ms": 96990.93675516227,
+   "f": 1854.5397414083345,
+   "df2": 224,
+   "p": 4.146799807714701e-140,
+   "gg": 0.5916142323371243,
+   "gg_df1": 1.1832284646742486,
+   "gg_df2": 132.52158804351583,
+   "gg_p": 4.231674302125077e-84,
+   "hf": 0.5942458649691202,
+   "hf_df1": 1.1884917299382405,
+   "hf_df2": 133.11107375308293,
+   "hf_p": 1.8426815181422422e-84,
+   "eta2p": 0.9430471718207986,
+   "eta2g": 0.8977983117616449
+  },
+  "residual": {
+   "ss": 11715.019823008852,
+   "df": 224,
+   "ms": 52.29919563843237
+  },
+  "subjects": {
+   "ss": 10367.083362831858,
+   "df": 112
+  },
+  "mauchly": {
+   "w": 0.30970935900311136,
+   "chi2": 130.1054279899256,
+   "df": 2,
+   "p": 5.597128519539335e-29
+  },
+  "pairs": [
+   {
+    "m1": 1,
+    "m2": 2,
+    "diff": 13.261946902654866,
+    "se": 0.48793813755538934,
+    "t": 27.179566182504864,
+    "df": 112,
+    "p": 3.929562258376204e-51,
+    "dz": 2.556838510149543,
+    "ci_low": 12.29516002949938,
+    "ci_high": 14.228733775810353,
+    "p_adj": 3.929562258376204e-51
+   },
+   {
+    "m1": 1,
+    "m2": 3,
+    "diff": 56.05840707964601,
+    "se": 0.9854165162984315,
+    "t": 56.888032778485346,
+    "df": 112,
+    "p": 1.7784370294467547e-84,
+    "dz": 5.351575959601128,
+    "ci_low": 54.1059305683387,
+    "ci_high": 58.01088359095332,
+    "p_adj": 5.335311088340265e-84
+   },
+   {
+    "m1": 2,
+    "m2": 3,
+    "diff": 42.796460176991154,
+    "se": 1.252125834053411,
+    "t": 34.179040966233764,
+    "df": 112,
+    "p": 4.409593805664503e-61,
+    "dz": 3.2152937098273973,
+    "ci_low": 40.31553334071924,
+    "ci_high": 45.277387013263066,
+    "p_adj": 8.819187611329006e-61
+   }
+  ]
+ }
+}

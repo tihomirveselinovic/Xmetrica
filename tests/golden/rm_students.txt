@@ -1,0 +1,53 @@
+
+Measurements
+--------------------------------------------------------------------
+Measurement               M     SD    SE  95% CI lower  95% CI upper
+--------------------------------------------------------------------
+Study hours per week   8.33   4.61  0.43          7.47          9.19
+Age (years)           21.59   1.87  0.18         21.24         21.94
+Exam score (0-100)    64.39  13.13  1.24         61.94         66.84
+--------------------------------------------------------------------
+Note. N = 113 cases with all measurements; 7 left out.
+
+Tests of equal means
+-----------------------------------------------------------------------
+Test                                   F   df1     df2       p  epsilon
+-----------------------------------------------------------------------
+Greenhouse-Geisser (default)     1854.54  1.18  132.52  < .001    0.592
+Huynh-Feldt                      1854.54  1.19  133.11  < .001    0.594
+Without correction (sphericity)  1854.54     2     224  < .001         
+-----------------------------------------------------------------------
+Note. The Greenhouse-Geisser correction does not need sphericity and is used for the interpretation.
+
+Analysis of variance
+----------------------------------------------------
+Source               SS   df        MS  eta2p  eta2g
+----------------------------------------------------
+Measurements  193981.87    2  96990.94  0.943  0.898
+Cases          10367.08  112                        
+Error          11715.02  224     52.30              
+----------------------------------------------------
+
+Mauchly's test of sphericity
+-------------------------
+W        chi2  df       p
+-------------------------
+0.310  130.11   2  < .001
+-------------------------
+
+Paired comparisons
+------------------------------------------------------------------------------------------------------------------
+Comparison                                 M diff.  95% CI lower  95% CI upper      t   df       p  p (Holm)   d_z
+------------------------------------------------------------------------------------------------------------------
+Age (years) - Study hours per week           13.26         12.30         14.23  27.18  112  < .001    < .001  2.56
+Exam score (0-100) - Study hours per week    56.06         54.11         58.01  56.89  112  < .001    < .001  5.35
+Exam score (0-100) - Age (years)             42.80         40.32         45.28  34.18  112  < .001    < .001  3.22
+------------------------------------------------------------------------------------------------------------------
+Note. Paired t-tests. The intervals are not adjusted for the number of comparisons.
+
+In plain words:
+  - The measurements (Study hours per week, Age (years) and Exam score (0-100)) differ significantly, F(1.18, 132.52) = 1854.54, p < .001, partial eta2 = .94 (large effect).
+  - Paired comparisons (Holm): Age (years) (M = 21.59) higher than Study hours per week (M = 8.33), p < .001; Exam score (0-100) (M = 64.39) higher than Study hours per week (M = 8.33), p < .001; Exam score (0-100) (M = 64.39) higher than Age (years) (M = 21.59), p < .001.
+
+Methods text:
+  The repeated measurements were compared with a repeated-measures analysis of variance with the Greenhouse-Geisser correction, followed by paired t-tests with Holm's correction. Effect sizes are partial and generalized eta squared and d_z; sphericity was examined with Mauchly's test.

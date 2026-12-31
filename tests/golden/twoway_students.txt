@@ -1,0 +1,74 @@
+
+Exam score (0-100) by Faculty and Gender
+-------------------------------------------
+Faculty      Gender   N      M     SD    SE
+-------------------------------------------
+Economics    Female  26  65.04  12.82  2.51
+               Male  18  61.06  14.71  3.47
+Law          Female  17  64.35   7.77  1.88
+               Male  20  64.70  16.83  3.76
+Engineering  Female  20  63.35  10.86  2.43
+               Male  16  69.19  14.27  3.57
+-------------------------------------------
+Note. N = 117; 3 left out.
+
+Analysis of variance
+--------------------------------------------------------------------------------------
+Source                  SS   df      MS     F     p  eta2p  95% CI lower  95% CI upper
+--------------------------------------------------------------------------------------
+Faculty             201.05    2  100.52  0.57  .565  0.010         0.000         0.063
+Gender               15.37    1   15.37  0.09  .768  0.001         0.000         0.040
+Faculty x Gender    467.11    2  233.55  1.33  .268  0.023         0.000         0.094
+Error             19438.98  111  175.13                                               
+Total             20038.99  116                                                       
+--------------------------------------------------------------------------------------
+Note. Type III sums of squares; R2 of the model = 0.030.
+
+Estimated marginal means of Faculty
+----------------------------------------------------
+Group            M    SE  95% CI lower  95% CI upper
+----------------------------------------------------
+Economics    63.05  2.03         59.03         67.07
+Law          64.53  2.18         60.20         68.85
+Engineering  66.27  2.22         61.87         70.67
+----------------------------------------------------
+Note. Every group of the other factor counts equally.
+
+Estimated marginal means of Gender
+-----------------------------------------------
+Group       M    SE  95% CI lower  95% CI upper
+-----------------------------------------------
+Female  64.25  1.69         60.89         67.60
+Male    64.98  1.81         61.40         68.56
+-----------------------------------------------
+Note. Every group of the other factor counts equally.
+
+Post hoc comparisons of Faculty: Tukey-Kramer
+------------------------------------------------------------------------
+Comparison               M diff.    SE  95% CI lower  95% CI upper     p
+------------------------------------------------------------------------
+Law - Economics             1.48  2.98         -5.60          8.56  .873
+Engineering - Economics     3.22  3.01         -3.92         10.36  .534
+Engineering - Law           1.74  3.11         -5.65          9.14  .842
+------------------------------------------------------------------------
+Note. Differences of the estimated marginal means. p-values and intervals are adjusted for all comparisons (studentized range).
+
+Simple effects
+-----------------------------------------------------------------
+Effect                                F  df1  df2     p  p (Holm)
+-----------------------------------------------------------------
+Faculty when Gender = Female       0.09    2  111  .912      .912
+Faculty when Gender = Male         1.60    2  111  .206      .413
+Gender when Faculty = Economics    0.96    1  111  .328      .657
+Gender when Faculty = Law          0.01    1  111  .937      .937
+Gender when Faculty = Engineering  1.73    1  111  .191      .574
+-----------------------------------------------------------------
+Note. One factor within each group of the other, tested with the error of the whole model. Read them when the interaction is significant.
+
+In plain words:
+  - The effect of Faculty on Exam score (0-100) does not depend significantly on Gender (interaction: F(2, 111) = 1.33, p = .268, partial eta2 = .02 (small effect)).
+  - Faculty: the groups do not differ significantly in Exam score (0-100), F(2, 111) = 0.57, p = .565, partial eta2 = .01 (small effect).
+  - Gender: the groups do not differ significantly in Exam score (0-100), F(1, 111) = 0.09, p = .768, partial eta2 = .00 (negligible effect).
+
+Methods text:
+  A two-way analysis of variance tested the effects of Faculty and Gender and their interaction on Exam score (0-100) (Type III sums of squares). Main effects were followed by Tukey-Kramer comparisons of the estimated marginal means and the interaction by simple effects with Holm's correction. The effect size is partial eta squared with 95% confidence intervals; the residuals were checked with the Shapiro-Wilk test and the variances with Levene's test.

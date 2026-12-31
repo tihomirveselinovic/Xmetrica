@@ -1,0 +1,711 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "anova_twoway",
+ "title": "Two-way ANOVA",
+ "language": "en",
+ "tables": [
+  {
+   "id": "descriptives",
+   "title": "Exam score (0-100) by Faculty and Gender",
+   "columns": [
+    {
+     "key": "a",
+     "label": "Faculty",
+     "format": "text"
+    },
+    {
+     "key": "b",
+     "label": "Gender",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "N",
+     "format": "int"
+    },
+    {
+     "key": "mean",
+     "label": "M",
+     "format": "f2"
+    },
+    {
+     "key": "sd",
+     "label": "SD",
+     "format": "f2"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "a": "Economics",
+     "b": "Female",
+     "n": 26,
+     "mean": 65.038462,
+     "sd": 12.823356,
+     "se": 2.514867
+    },
+    {
+     "a": "",
+     "b": "Male",
+     "n": 18,
+     "mean": 61.055556,
+     "sd": 14.714827,
+     "se": 3.4683181
+    },
+    {
+     "a": "Law",
+     "b": "Female",
+     "n": 17,
+     "mean": 64.352941,
+     "sd": 7.769662,
+     "se": 1.8844198
+    },
+    {
+     "a": "",
+     "b": "Male",
+     "n": 20,
+     "mean": 64.7,
+     "sd": 16.833863,
+     "se": 3.7641662
+    },
+    {
+     "a": "Engineering",
+     "b": "Female",
+     "n": 20,
+     "mean": 63.35,
+     "sd": 10.864113,
+     "se": 2.4292895
+    },
+    {
+     "a": "",
+     "b": "Male",
+     "n": 16,
+     "mean": 69.1875,
+     "sd": 14.269869,
+     "se": 3.5674673
+    }
+   ],
+   "footnotes": [
+    "N = 117; 3 left out."
+   ]
+  },
+  {
+   "id": "anova",
+   "title": "Analysis of variance",
+   "columns": [
+    {
+     "key": "source",
+     "label": "Source",
+     "format": "text"
+    },
+    {
+     "key": "ss",
+     "label": "SS",
+     "format": "f2"
+    },
+    {
+     "key": "df",
+     "label": "df",
+     "format": "int"
+    },
+    {
+     "key": "ms",
+     "label": "MS",
+     "format": "f2"
+    },
+    {
+     "key": "f",
+     "label": "F",
+     "format": "f2"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "eta2p",
+     "label": "eta2p",
+     "format": "f3"
+    },
+    {
+     "key": "eta2p_ci_low",
+     "label": "95% CI lower",
+     "format": "f3"
+    },
+    {
+     "key": "eta2p_ci_high",
+     "label": "95% CI upper",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "source": "Faculty",
+     "ss": 201.0454,
+     "df": 2,
+     "ms": 100.5227,
+     "f": 0.57400246,
+     "p": 0.56492941,
+     "eta2p": 0.010236517,
+     "eta2p_ci_low": 0.0,
+     "eta2p_ci_high": 0.062916466
+    },
+    {
+     "source": "Gender",
+     "ss": 15.371553,
+     "df": 1,
+     "ms": 15.371553,
+     "f": 0.087774296,
+     "p": 0.76757957,
+     "eta2p": 0.00079013462,
+     "eta2p_ci_low": 0.0,
+     "eta2p_ci_high": 0.039722221
+    },
+    {
+     "source": "Faculty x Gender",
+     "ss": 467.10879,
+     "df": 2,
+     "ms": 233.55439,
+     "f": 1.333637,
+     "p": 0.26770602,
+     "eta2p": 0.023465629,
+     "eta2p_ci_low": 0.0,
+     "eta2p_ci_high": 0.093652659
+    },
+    {
+     "source": "Error",
+     "ss": 19438.976,
+     "df": 111,
+     "ms": 175.12591
+    },
+    {
+     "source": "Total",
+     "ss": 20038.991,
+     "df": 116
+    }
+   ],
+   "footnotes": [
+    "Type III sums of squares; R2 of the model = 0.030."
+   ]
+  },
+  {
+   "id": "emm_a",
+   "title": "Estimated marginal means of Faculty",
+   "columns": [
+    {
+     "key": "group",
+     "label": "Group",
+     "format": "text"
+    },
+    {
+     "key": "mean",
+     "label": "M",
+     "format": "f2"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f2"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "group": "Economics",
+     "code": 1,
+     "mean": 63.047009,
+     "se": 2.0288438,
+     "ci_low": 59.026719,
+     "ci_high": 67.067298
+    },
+    {
+     "group": "Law",
+     "code": 2,
+     "mean": 64.526471,
+     "se": 2.1827631,
+     "ci_low": 60.20118,
+     "ci_high": 68.851761
+    },
+    {
+     "group": "Engineering",
+     "code": 3,
+     "mean": 66.26875,
+     "se": 2.2193279,
+     "ci_low": 61.871004,
+     "ci_high": 70.666496
+    }
+   ],
+   "footnotes": [
+    "Every group of the other factor counts equally."
+   ]
+  },
+  {
+   "id": "emm_b",
+   "title": "Estimated marginal means of Gender",
+   "columns": [
+    {
+     "key": "group",
+     "label": "Group",
+     "format": "text"
+    },
+    {
+     "key": "mean",
+     "label": "M",
+     "format": "f2"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f2"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    }
+   ],
+   "rows": [
+    {
+     "group": "Female",
+     "code": 1,
+     "mean": 64.247134,
+     "se": 1.6929078,
+     "ci_low": 60.892524,
+     "ci_high": 67.601744
+    },
+    {
+     "group": "Male",
+     "code": 2,
+     "mean": 64.981019,
+     "se": 1.8083412,
+     "ci_low": 61.39767,
+     "ci_high": 68.564367
+    }
+   ],
+   "footnotes": [
+    "Every group of the other factor counts equally."
+   ]
+  },
+  {
+   "id": "pairs_a",
+   "title": "Post hoc comparisons of Faculty: Tukey-Kramer",
+   "columns": [
+    {
+     "key": "pair",
+     "label": "Comparison",
+     "format": "text"
+    },
+    {
+     "key": "diff",
+     "label": "M diff.",
+     "format": "f2"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f2"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f2"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f2"
+    },
+    {
+     "key": "p_adj",
+     "label": "p",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "pair": "Law - Economics",
+     "g1": 1,
+     "g2": 2,
+     "diff": 1.479462,
+     "se": 2.980044,
+     "p_adj": 0.87314999,
+     "ci_low": -5.5998198,
+     "ci_high": 8.5587439
+    },
+    {
+     "pair": "Engineering - Economics",
+     "g1": 1,
+     "g2": 3,
+     "diff": 3.2217415,
+     "se": 3.0069292,
+     "p_adj": 0.5337498,
+     "ci_low": -3.921408,
+     "ci_high": 10.364891
+    },
+    {
+     "pair": "Engineering - Law",
+     "g1": 2,
+     "g2": 3,
+     "diff": 1.7422794,
+     "se": 3.1128558,
+     "p_adj": 0.84170059,
+     "ci_low": -5.6525052,
+     "ci_high": 9.137064
+    }
+   ],
+   "footnotes": [
+    "Differences of the estimated marginal means. p-values and intervals are adjusted for all comparisons (studentized range)."
+   ]
+  },
+  {
+   "id": "simple",
+   "title": "Simple effects",
+   "columns": [
+    {
+     "key": "effect",
+     "label": "Effect",
+     "format": "text"
+    },
+    {
+     "key": "f",
+     "label": "F",
+     "format": "f2"
+    },
+    {
+     "key": "df1",
+     "label": "df1",
+     "format": "int"
+    },
+    {
+     "key": "df2",
+     "label": "df2",
+     "format": "int"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "p_adj",
+     "label": "p (Holm)",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "effect": "Faculty when Gender = Female",
+     "factor": "a",
+     "at": 1,
+     "f": 0.092096317,
+     "df1": 2,
+     "df2": 111,
+     "p": 0.91208692,
+     "p_adj": 0.91208692
+    },
+    {
+     "effect": "Faculty when Gender = Male",
+     "factor": "a",
+     "at": 2,
+     "f": 1.6004662,
+     "df1": 2,
+     "df2": 111,
+     "p": 0.20642379,
+     "p_adj": 0.41284758
+    },
+    {
+     "effect": "Gender when Faculty = Economics",
+     "factor": "b",
+     "at": 1,
+     "f": 0.9634804,
+     "df1": 1,
+     "df2": 111,
+     "p": 0.32844616,
+     "p_adj": 0.65689233
+    },
+    {
+     "effect": "Gender when Faculty = Law",
+     "factor": "b",
+     "at": 2,
+     "f": 0.0063202313,
+     "df1": 1,
+     "df2": 111,
+     "p": 0.93677817,
+     "p_adj": 0.93677817
+    },
+    {
+     "effect": "Gender when Faculty = Engineering",
+     "factor": "b",
+     "at": 3,
+     "f": 1.7296207,
+     "df1": 1,
+     "df2": 111,
+     "p": 0.19116973,
+     "p_adj": 0.57350919
+    }
+   ],
+   "footnotes": [
+    "One factor within each group of the other, tested with the error of the whole model. Read them when the interaction is significant."
+   ]
+  }
+ ],
+ "interpretation": [
+  "The effect of Faculty on Exam score (0-100) does not depend significantly on Gender (interaction: F(2, 111) = 1.33, p = .268, partial eta2 = .02 (small effect)).",
+  "Faculty: the groups do not differ significantly in Exam score (0-100), F(2, 111) = 0.57, p = .565, partial eta2 = .01 (small effect).",
+  "Gender: the groups do not differ significantly in Exam score (0-100), F(1, 111) = 0.09, p = .768, partial eta2 = .00 (negligible effect)."
+ ],
+ "methods": "A two-way analysis of variance tested the effects of Faculty and Gender and their interaction on Exam score (0-100) (Type III sums of squares). Main effects were followed by Tukey-Kramer comparisons of the estimated marginal means and the interaction by simple effects with Holm's correction. The effect size is partial eta squared with 95% confidence intervals; the residuals were checked with the Shapiro-Wilk test and the variances with Levene's test.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "n": 117,
+  "missing": 3,
+  "balanced": false,
+  "cells": [
+   {
+    "a": 1,
+    "b": 1,
+    "n": 26,
+    "mean": 65.03846153846153,
+    "sd": 12.823356094972233,
+    "se": 2.5148670368466304
+   },
+   {
+    "a": 1,
+    "b": 2,
+    "n": 18,
+    "mean": 61.05555555555556,
+    "sd": 14.714827344921504,
+    "se": 3.4683180665277455
+   },
+   {
+    "a": 2,
+    "b": 1,
+    "n": 17,
+    "mean": 64.3529411764706,
+    "sd": 7.7696619655441586,
+    "se": 1.884419821134276
+   },
+   {
+    "a": 2,
+    "b": 2,
+    "n": 20,
+    "mean": 64.7,
+    "sd": 16.833863114817735,
+    "se": 3.76416622486588
+   },
+   {
+    "a": 3,
+    "b": 1,
+    "n": 20,
+    "mean": 63.35,
+    "sd": 10.864112820125767,
+    "se": 2.429289478102816
+   },
+   {
+    "a": 3,
+    "b": 2,
+    "n": 16,
+    "mean": 69.1875,
+    "sd": 14.269869188842154,
+    "se": 3.5674672972105386
+   }
+  ],
+  "effects": [
+   {
+    "term": "a",
+    "ss": 201.04540373032796,
+    "df": 2,
+    "ms": 100.52270186516398,
+    "f": 0.5740024578073112,
+    "p": 0.564929412800393,
+    "eta2p": 0.010236516614615075,
+    "eta2p_ci_low": 0.0,
+    "eta2p_ci_high": 0.06291646551379863
+   },
+   {
+    "term": "b",
+    "ss": 15.371553394921648,
+    "df": 1,
+    "ms": 15.371553394921648,
+    "f": 0.08777429640556698,
+    "p": 0.7675795713591775,
+    "eta2p": 0.0007901346206772194,
+    "eta2p_ci_low": 0.0,
+    "eta2p_ci_high": 0.039722220841949665
+   },
+   {
+    "term": "ab",
+    "ss": 467.1087897030775,
+    "df": 2,
+    "ms": 233.55439485153875,
+    "f": 1.3336370211805963,
+    "p": 0.26770601547984724,
+    "eta2p": 0.02346562865022311,
+    "eta2p_ci_low": 0.0,
+    "eta2p_ci_high": 0.09365265928884346
+   }
+  ],
+  "residual": {
+   "ss": 19438.975835847163,
+   "df": 111,
+   "ms": 175.1259084310555
+  },
+  "total": {
+   "ss": 20038.991452991453,
+   "df": 116
+  },
+  "r2": 0.02994240596148956,
+  "levene_f": 1.9953101447150665,
+  "levene_df1": 5,
+  "levene_df2": 111,
+  "levene_p": 0.08479883247142979,
+  "shapiro_w": 0.9877888314850498,
+  "shapiro_p": 0.37711157844656085,
+  "emm_a": [
+   {
+    "code": 1,
+    "mean": 63.047008547008545,
+    "se": 2.028843820861499,
+    "ci_low": 59.02671907629257,
+    "ci_high": 67.06729801772451
+   },
+   {
+    "code": 2,
+    "mean": 64.5264705882353,
+    "se": 2.182763125427779,
+    "ci_low": 60.2011797403187,
+    "ci_high": 68.85176143615189
+   },
+   {
+    "code": 3,
+    "mean": 66.26875,
+    "se": 2.2193278655087076,
+    "ci_low": 61.87100367865794,
+    "ci_high": 70.66649632134205
+   }
+  ],
+  "pairs_a": [
+   {
+    "g1": 1,
+    "g2": 2,
+    "diff": 1.4794620412267534,
+    "se": 2.9800439780605807,
+    "p_adj": 0.8731499905509649,
+    "ci_low": -5.599819797157322,
+    "ci_high": 8.558743879610828
+   },
+   {
+    "g1": 1,
+    "g2": 3,
+    "diff": 3.221741452991452,
+    "se": 3.0069292349623598,
+    "p_adj": 0.5337498004458678,
+    "ci_low": -3.9214080035574135,
+    "ci_high": 10.364890909540318
+   },
+   {
+    "g1": 2,
+    "g2": 3,
+    "diff": 1.7422794117646987,
+    "se": 3.112855768639254,
+    "p_adj": 0.8417005883406711,
+    "ci_low": -5.6525051856017345,
+    "ci_high": 9.137064009131132
+   }
+  ],
+  "emm_b": [
+   {
+    "code": 1,
+    "mean": 64.24713423831071,
+    "se": 1.6929077978975795,
+    "ci_low": 60.89252442320399,
+    "ci_high": 67.60174405341742
+   },
+   {
+    "code": 2,
+    "mean": 64.98101851851852,
+    "se": 1.8083412237478358,
+    "ci_low": 61.397669664091666,
+    "ci_high": 68.56436737294538
+   }
+  ],
+  "pairs_b": [
+   {
+    "g1": 1,
+    "g2": 2,
+    "diff": 0.7338842802078176,
+    "se": 2.4771020959355416,
+    "p_adj": 0.7675795713591547,
+    "ci_low": -4.174658886978095,
+    "ci_high": 5.642427447393731
+   }
+  ],
+  "simple": [
+   {
+    "factor": "a",
+    "at": 1,
+    "f": 0.09209631669313377,
+    "df1": 2,
+    "df2": 111,
+    "p": 0.9120869175445315,
+    "p_adj": 0.9120869175445315
+   },
+   {
+    "factor": "a",
+    "at": 2,
+    "f": 1.600466226630282,
+    "df1": 2,
+    "df2": 111,
+    "p": 0.2064237913976958,
+    "p_adj": 0.4128475827953916
+   },
+   {
+    "factor": "b",
+    "at": 1,
+    "f": 0.9634804024260455,
+    "df1": 1,
+    "df2": 111,
+    "p": 0.32844616279845923,
+    "p_adj": 0.6568923255969185
+   },
+   {
+    "factor": "b",
+    "at": 2,
+    "f": 0.006320231300604184,
+    "df1": 1,
+    "df2": 111,
+    "p": 0.9367781748562455,
+    "p_adj": 0.9367781748562455
+   },
+   {
+    "factor": "b",
+    "at": 3,
+    "f": 1.7296206575175972,
+    "df1": 1,
+    "df2": 111,
+    "p": 0.19116973105183027,
+    "p_adj": 0.5735091931554908
+   }
+  ]
+ }
+}

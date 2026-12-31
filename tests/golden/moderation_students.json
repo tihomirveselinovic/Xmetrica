@@ -1,0 +1,288 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "moderation",
+ "title": "Moderation",
+ "language": "en",
+ "tables": [
+  {
+   "id": "coefficients",
+   "title": "Coefficients: Exam score (0-100)",
+   "columns": [
+    {
+     "key": "term",
+     "label": "Predictor",
+     "format": "text"
+    },
+    {
+     "key": "b",
+     "label": "B",
+     "format": "f3"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f3"
+    },
+    {
+     "key": "t",
+     "label": "t",
+     "format": "f2"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f3"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "term": "(Constant)",
+     "b": 64.753991,
+     "se": 1.2328396,
+     "t": 52.524261,
+     "p": 3.1177275e-79,
+     "ci_low": 62.310543,
+     "ci_high": 67.197439
+    },
+    {
+     "term": "Study hours per week",
+     "b": 2.0102769,
+     "se": 0.3518715,
+     "t": 5.7130995,
+     "p": 9.7482399e-08,
+     "ci_low": 1.312879,
+     "ci_high": 2.7076747
+    },
+    {
+     "term": "Gender: Male (vs Female)",
+     "b": -0.77569218,
+     "se": 1.8151983,
+     "t": -0.42733193,
+     "p": 0.66998057,
+     "ci_low": -4.3733562,
+     "ci_high": 2.8219718
+    },
+    {
+     "term": "Study hours per week x Gender",
+     "b": -0.041406994,
+     "se": 0.42473658,
+     "t": -0.097488645,
+     "p": 0.92251739,
+     "ci_low": -0.88322109,
+     "ci_high": 0.8004071
+    }
+   ],
+   "footnotes": [
+    "N = 113 (7 cases with missing values left out). Centred at the mean: Study hours per week. R2 = 0.482, F(3, 109) = 33.76, p < .001."
+   ]
+  },
+  {
+   "id": "interaction",
+   "title": "Test of the interaction",
+   "columns": [
+    {
+     "key": "r2_change",
+     "label": "R2 change",
+     "format": "f3"
+    },
+    {
+     "key": "f",
+     "label": "F",
+     "format": "f2"
+    },
+    {
+     "key": "df1",
+     "label": "df1",
+     "format": "int"
+    },
+    {
+     "key": "df2",
+     "label": "df2",
+     "format": "int"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    }
+   ],
+   "rows": [
+    {
+     "r2_change": 4.5193968e-05,
+     "f": 0.009504036,
+     "df1": 1,
+     "df2": 109,
+     "p": 0.92251739
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "slopes",
+   "title": "Slopes of Study hours per week",
+   "columns": [
+    {
+     "key": "at",
+     "label": "Gender",
+     "format": "text"
+    },
+    {
+     "key": "b",
+     "label": "B",
+     "format": "f3"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f3"
+    },
+    {
+     "key": "t",
+     "label": "t",
+     "format": "f2"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f3"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "at": "Female",
+     "b": 2.0102769,
+     "se": 0.3518715,
+     "t": 5.7130995,
+     "p": 9.7482399e-08,
+     "ci_low": 1.312879,
+     "ci_high": 2.7076747
+    },
+    {
+     "at": "Male",
+     "b": 1.9688699,
+     "se": 0.23788151,
+     "t": 8.276683,
+     "p": 3.4747731e-13,
+     "ci_low": 1.4973965,
+     "ci_high": 2.4403433
+    }
+   ],
+   "footnotes": []
+  }
+ ],
+ "interpretation": [
+  "No evidence that the relationship of Study hours per week with Exam score (0-100) depends on Gender: the interaction is not significant (B = -0.04, F(1, 109) = 0.01, p = .923, R2 change = 0.000)."
+ ],
+ "methods": "A moderation analysis with ordinary least squares regression tested whether the relationship of Study hours per week with Exam score (0-100) depends on Gender (their interaction). Numeric variables in the interaction were centred at their means. Simple slopes were tested in both categories of the moderator.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "n": 113,
+  "excluded": 7,
+  "binary_x": false,
+  "binary_w": true,
+  "mean_x": 8.330973451327432,
+  "mean_w": 0.0,
+  "sd_x": 4.609735033561693,
+  "sd_w": 0.5006317121912877,
+  "min_w": 0.0,
+  "max_w": 1.0,
+  "model": {
+   "r2": 0.48167888323709596,
+   "adj_r2": 0.4674131644271078,
+   "f": 33.764781827877265,
+   "df1": 3,
+   "df2": 109,
+   "p": 1.6398106447971265e-15,
+   "coefficients": [
+    {
+     "term": "(Intercept)",
+     "b": 64.7539907969052,
+     "se": 1.232839628324009,
+     "t": 52.52426131445449,
+     "p": 3.1177274536372924e-79,
+     "ci_low": 62.31054273350821,
+     "ci_high": 67.1974388603022
+    },
+    {
+     "term": "v2",
+     "b": 2.010276874843343,
+     "se": 0.351871495841506,
+     "t": 5.7130995224143835,
+     "p": 9.748239872252482e-08,
+     "ci_low": 1.312879009520532,
+     "ci_high": 2.7076747401661536
+    },
+    {
+     "term": "v3",
+     "b": -0.7756921845605522,
+     "se": 1.8151982791471621,
+     "t": -0.4273319303304965,
+     "p": 0.6699805697765736,
+     "ci_low": -4.373356161255836,
+     "ci_high": 2.8219717921347316
+    },
+    {
+     "term": "interaction",
+     "b": -0.041406993944019754,
+     "se": 0.42473658129400094,
+     "t": -0.09748864535724555,
+     "p": 0.9225173887446021,
+     "ci_low": -0.8832210897705461,
+     "ci_high": 0.8004071018825067
+    }
+   ]
+  },
+  "r2_change": 4.519396825319877e-05,
+  "f_change": 0.009504035973590796,
+  "slopes": [
+   {
+    "at": 0.0,
+    "b": 2.010276874843343,
+    "se": 0.351871495841506,
+    "t": 5.7130995224143835,
+    "p": 9.748239872252482e-08,
+    "ci_low": 1.312879009520532,
+    "ci_high": 2.7076747401661536
+   },
+   {
+    "at": 1.0,
+    "b": 1.968869880899323,
+    "se": 0.23788151231984483,
+    "t": 8.276683049887748,
+    "p": 3.47477308881402e-13,
+    "ci_low": 1.497396457072042,
+    "ci_high": 2.440343304726604
+   }
+  ],
+  "jn": [],
+  "jn_share": null,
+  "diagnostics": {
+   "shapiro_w": 0.9908463139110808,
+   "shapiro_p": 0.6541560948432155,
+   "bp_lm": 5.468863633537796,
+   "bp_df": 3,
+   "bp_p": 0.1405128229347742
+  }
+ }
+}
