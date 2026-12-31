@@ -17,7 +17,8 @@ from dataclasses import dataclass
 from . import analyses, engines, project, results, scripts, transform, verify
 from .applog import get_logger
 from .data import Dataset, Variable, read_data
-from .i18n import report_in, report_language, rnt, rt, tr
+from .analyses.words import listed
+from .i18n import R_, report_in, report_language, rnt, rt, tr
 
 log = get_logger()
 
@@ -48,6 +49,14 @@ class PlanItem:
         cols = a.columns(self.spec)
         short = ", ".join(cols[:3]) + (" ..." if len(cols) > 3 else "")
         return f"{a.title}: {short}" if short else a.title
+
+
+MEASURES = {"nominal": R_("a category"), "ordinal": R_("a rating"), "scale": R_("a number")}
+
+
+def _measured(ds, names: list[str]) -> str:
+    """'education (a category) and children (a number)'"""
+    return listed([f"{ds.variable(n).label or n} ({rt(MEASURES[ds.variable(n).measure])})" for n in names])
 
 
 def _and(conditions: list[str]) -> str:
@@ -143,8 +152,7 @@ class Session:
         self._rebuild(steps)
         removed = self.steps[index]
         self.steps = steps
-        made = {removed.get("target")} | {n + removed.get("suffix", "_r") for n in removed.get("variables", [])}
-        for name in made:
+        for name in transform.made_by(removed):
             if name and name not in self.base:
                 self._meta.pop(name, None)
         return self._rebuild()
@@ -164,19 +172,27 @@ class Session:
         raw = self._cached(a, spec, eng)
         if raw is None:
             raw = eng.run(a.id, frame, a.options(spec), a.roles_for_frame(spec, frame), cancel=cancel)
-        res = self._write(a, spec, raw, eng.info(), self._data_record(frame), note)
+        res = self._write(a, spec, raw, eng.info(), self._data_record(frame), note, a.level_guessed(spec, ds, decides=True))
         if self.verify:
             res["verification"] = self._verify(a, spec, frame, raw, eng, cancel)
         return res
 
-    def _write(self, a, spec, raw: dict, engine: dict, record: dict, substitute: dict | None = None) -> dict:
-        """The result in words and tables, in the language of the results. substitute: another engine was used."""
+    def _write(self, a, spec, raw: dict, engine: dict, record: dict, substitute: dict | None = None,
+               guessed: list[str] | None = None) -> dict:
+        """The result in words and tables, in the language of the results. substitute: another engine was used;
+        guessed: variables whose level of measurement nobody confirmed."""
         res = a.build_result(raw, spec, self.dataset, engine)
         res["data"] = record
         if substitute:
             res["substitute"] = substitute
             res["notes"].append(rt("{why}; {engine} was used instead.", why=engines.explain(substitute["why"], rt).rstrip("."),
                                    engine=substitute["engine"]))
+        guessed = [n for n in guessed or [] if n in self.dataset]
+        if guessed:
+            res["guessed"] = guessed
+            res["warnings"].append(rt("The file does not say how these variables are measured, and it was not confirmed: "
+                                      "{variables}. Another answer gives another result.",
+                                      variables=_measured(self.dataset, guessed)))
         if record.get("filters"):
             res["notes"].append(rt("Selected cases: {condition} ({n} of {total} cases).",
                                    condition=_and(record["filters"]), n=record["n_cases"], total=record["n_total"]))
@@ -195,7 +211,8 @@ class Session:
                     stayed += 1
                     continue
                 a = analyses.get(item.spec["analysis"])
-                new = self._write(a, item.spec, old["raw"], old["engine"], old["data"], old.get("substitute"))
+                new = self._write(a, item.spec, old["raw"], old["engine"], old["data"], old.get("substitute"),
+                                  old.get("guessed"))
             except Exception:                     # e.g. a result of an old version with fewer numbers
                 log.exception("could not write %s in %s", item.id, report_language())
                 stayed += 1
@@ -275,13 +292,17 @@ class Session:
         ds = self._need_data()
         a = analyses.get(spec["analysis"])
         a.check_spec(spec, ds)
+        guessed = a.level_guessed(spec, ds)
+        first = [analyses.Check(rt("Category, rating or number?"), "warn", rt(
+            "Not confirmed yet: {variables}. The program guessed from the values and uses this guess.",
+            variables=_measured(ds, guessed)), "level")] if guessed else []
         if not a.needs_engine_for_checks:
-            return a.assumptions(spec, ds)
+            return first + a.assumptions(spec, ds)
         eng, _note = engines.choose_engine(a.id, self.engine_name)
         frame = a.frame(spec, ds)
         raw = eng.run(a.id, frame, a.options(spec), a.roles_for_frame(spec, frame), cancel=cancel)
         self._cache[self._cache_key(spec, eng)] = raw
-        return a.assumptions(spec, ds, raw)
+        return first + a.assumptions(spec, ds, raw)
 
     def _cache_key(self, spec, eng):
         import json
