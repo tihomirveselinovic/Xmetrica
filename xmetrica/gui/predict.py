@@ -1,25 +1,25 @@
-"""Predict an outcome: linear regression with blocks of predictors. The guided panel (step 3) and
-the dialog of the Analyze menu.
+"""Predict an outcome: regression with blocks of predictors, mediation and moderation. The guided panel (step 3)
+and the dialogs of the Analyze menu.
 
 Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 """
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
-                               QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget,
-                               QSizePolicy)
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout,
+                               QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QRadioButton, QSizePolicy,
+                               QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import analyses
 from ..data import Dataset
-from .compare import group_values
-from ..i18n import ntr, tr
-from .widgets import SearchList, dress, ds_state, variable_list, variable_text, show_problem, spec_problem
+from ..i18n import N_, ntr, tr
+from .compare import checked, group_values
+from .widgets import SearchList, dress, ds_state, side_by_side, variable_list, variable_text, show_problem, spec_problem
 
 MAX_BLOCKS = 6
 
 
-class PredictPanel(QWidget):
+class RegressionPanel(QWidget):
     changed = Signal()
 
     def __init__(self, parent=None):
@@ -104,7 +104,8 @@ class PredictPanel(QWidget):
         lw.setMinimumHeight(80)
         for v in self._candidates():
             cat = self.reg.is_categorical(self.ds, v.name)
-            it = QListWidgetItem(variable_text(v) + ("  -  " + tr("dummy variables") if cat else ""))
+            it = QListWidgetItem(variable_text(v) + ("  -  " + tr("dummy variables") if cat else "  -  " + tr("used as a number")
+                                                       if v.measure == "ordinal" else ""))
             it.setData(Qt.UserRole, v.name)
             it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
             it.setCheckState(Qt.Unchecked)
@@ -245,6 +246,8 @@ class PredictPanel(QWidget):
             return title, tr("Tick one or more predictors. Categories (e.g. faculty) become dummy variables.")
         n = sum(len(b) for b in blocks)
         parts = [ntr("{n} predictor.", "{n} predictors.", n)]
+        if any(self.ds.variable(p).measure == "ordinal" and p not in self.refs for b in blocks for p in b):
+            parts.append(tr("Ratings (ordinal) are used as numbers; measured as nominal, they would become dummy variables."))
         if logistic:
             if len(blocks) > 1:
                 parts.append(ntr("{n} block, with the chi-square change of each block.",
@@ -261,14 +264,160 @@ class PredictPanel(QWidget):
         return title, " ".join(parts)
 
 
-class PredictDialog(QDialog):
-    def __init__(self, parent, ds: Dataset):
+class PathsPanel(QWidget):
+    """Mediation (X acts on Y through M) or moderation (the effect of X on Y depends on W)."""
+    changed = Signal()
+
+    def __init__(self, kind: str, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(tr("Linear or logistic regression"))
+        self.kind, self.ds = kind, None
+        self.analysis = analyses.get(kind)
+        self.third_role = "mediator" if kind == "mediation" else "moderator"
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.combos = {}
+        left = QWidget()
+        col = QVBoxLayout(left)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(6)
+        third = tr("Mediator (M): what X acts through") if kind == "mediation" else tr("Moderator (W): what the effect depends on")
+        for role, text in (("predictor", tr("Predictor (X):")), (self.third_role, third), ("outcome", tr("Outcome (Y):"))):
+            cb = variable_list()
+            cb.currentIndexChanged.connect(lambda _: self.changed.emit())
+            self.combos[role] = cb
+            col.addWidget(QLabel(text))
+            col.addWidget(cb)
+            col.addSpacing(4)
+        self.samples = QComboBox()
+        for n in (5000, 1000, 10000):
+            self.samples.addItem(tr("{n} bootstrap samples", n=n), n)
+        self.samples.setVisible(kind == "mediation")
+        self.samples.currentIndexChanged.connect(lambda _: self.changed.emit())
+        col.addWidget(self.samples)
+        col.addStretch(1)
+        self.covariates = QListWidget()
+        self.covariates.setMinimumHeight(90)
+        self.covariates.itemChanged.connect(lambda _: self.changed.emit())
+        lay.addWidget(side_by_side("", left, [(tr("Covariates (held constant, optional):"), SearchList(self.covariates))],
+                                   wide_right=True))
+
+    def set_dataset(self, ds: Dataset | None):
+        state = ds_state(ds)
+        if state == getattr(self, "_state", None):
+            return
+        self.ds, self._state = ds, state
+        for role, cb in self.combos.items():
+            old = cb.currentData()
+            cb.blockSignals(True)
+            cb.clear()
+            cb.addItem(tr("choose..."), None)
+            for v in ds.variables if ds else []:
+                if self._fits(v, role):
+                    cb.addItem(variable_text(v), v.name)
+            cb.setCurrentIndex(max(0, cb.findData(old)))
+            cb.blockSignals(False)
+        ticked = set(checked(self.covariates))
+        self.covariates.blockSignals(True)
+        self.covariates.clear()
+        for v in ds.variables if ds else []:
+            it = QListWidgetItem(variable_text(v))
+            it.setData(Qt.UserRole, v.name)
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(Qt.Checked if v.name in ticked else Qt.Unchecked)
+            self.covariates.addItem(it)
+        self.covariates.blockSignals(False)
+        self.changed.emit()
+
+    def _fits(self, v, role) -> bool:
+        """Numbers; as predictor or moderator also variables with two categories."""
+        if not self.analysis.is_categorical(self.ds, v.name):
+            return True
+        return role in self.analysis.TWO_LEVELS and len(self.ds.categories(v.name)[1]) == 2
+
+    def spec(self) -> dict | None:
+        names = {role: cb.currentData() for role, cb in self.combos.items()}
+        if self.ds is None or None in names.values() or len(set(names.values())) < 3:
+            return None
+        cov = [n for n in checked(self.covariates) if n not in names.values()]
+        return self.analysis.new_spec({**{r: [n] for r, n in names.items()}, "covariates": cov},
+                                      {"samples": self.samples.currentData()} if self.kind == "mediation" else {})
+
+    def summary(self) -> tuple[str, str]:
+        title = tr("Suggested: {title}", title=tr(self.analysis.title))
+        if self.spec() is None:
+            return title, (tr("Choose three different variables: the predictor, the mediator and the outcome.") if self.kind == "mediation"
+                           else tr("Choose three different variables: the predictor, the moderator and the outcome."))
+        return title, (tr("The indirect effect with a bootstrap confidence interval, the direct and the total effect, and a diagram of "
+                          "the paths.") if self.kind == "mediation" else
+                       tr("The interaction, the slope of the predictor at several values of the moderator, and a chart."))
+
+
+KINDS = [("regression", N_("Regression"), N_("which variables explain an outcome")),
+         ("mediation", N_("Mediation"), N_("X acts on Y through a third variable")),
+         ("moderation", N_("Moderation"), N_("the effect of X depends on a third variable"))]
+
+
+class PredictPanel(QWidget):
+    """The guided form of "Predict an outcome": regression, mediation or moderation."""
+    changed = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        row = QGridLayout()
+        row.setContentsMargins(0, 0, 0, 4)
+        row.setHorizontalSpacing(24)
+        row.setVerticalSpacing(0)
+        self.regression = RegressionPanel()
+        self.panels = {"regression": self.regression, "mediation": PathsPanel("mediation"), "moderation": PathsPanel("moderation")}
+        self.stack = QStackedWidget()
+        self.kind_group = QButtonGroup(self)
+        self.kind_buttons = {}
+        for i, (kid, title, hint) in enumerate(KINDS):
+            b = QRadioButton(tr(title))
+            b.setAccessibleDescription(tr(hint))
+            small = QLabel(tr(hint))
+            small.setObjectName("small")
+            small.setWordWrap(True)
+            small.setContentsMargins(26, 0, 0, 2)
+            row.addWidget(b, 0, i)
+            row.addWidget(small, 1, i, Qt.AlignTop)
+            row.setColumnStretch(i, 1)
+            self.kind_group.addButton(b)
+            self.kind_buttons[kid] = b
+            self.stack.addWidget(self.panels[kid])
+            self.panels[kid].changed.connect(self.changed)
+            b.toggled.connect(lambda on, k=kid: on and self._kind(k))
+        lay.addLayout(row)
+        lay.addWidget(self.stack, 1)
+        self.kind = "regression"
+        self.kind_buttons["regression"].setChecked(True)
+
+    def _kind(self, kid: str):
+        self.kind = kid
+        self.stack.setCurrentWidget(self.panels[kid])
+        self.changed.emit()
+
+    def set_dataset(self, ds: Dataset | None):
+        for p in self.panels.values():
+            p.set_dataset(ds)
+
+    def spec(self) -> dict | None:
+        return self.panels[self.kind].spec()
+
+    def summary(self) -> tuple[str, str]:
+        return self.panels[self.kind].summary()
+
+
+class PredictDialog(QDialog):
+    def __init__(self, parent, ds: Dataset, kind: str = "regression"):
+        super().__init__(parent)
+        self.setWindowTitle(tr("Linear or logistic regression") if kind == "regression" else tr(analyses.get(kind).title))
         self.resize(680, 620)
         lay = QVBoxLayout(self)
         self.ds = ds
-        self.panel = PredictPanel()
+        self.panel = RegressionPanel() if kind == "regression" else PathsPanel(kind)
         self.panel.set_dataset(ds)
         lay.addWidget(self.panel, 1)
         self.hint = QLabel(self.panel.summary()[1])

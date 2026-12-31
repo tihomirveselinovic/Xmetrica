@@ -47,6 +47,6 @@ the **analysis specification** and the **result**.
 1. `xmetrica/analyses/<name>.py`: an `AnalysisDef` subclass (roles, defaults, `validate`,
    `assumptions`, `build_result`, `script_body`), registered in `analyses/__init__.py`.
 2. Python engine: a function in `engines/python_engine.py`.
-3. R engine: `analysis_<name>` in `engines/r/engine.R`, and the id in `R_ANALYSES`.
+3. R engine: `analysis_<name>` in `engines/r/engine.R` (or `designs.R`, which it reads), and the id in `R_ANALYSES`.
 4. Tests: engines agree, known values, scripts reproduce, golden result.
 5. Guided mode picks it up through its `question`.

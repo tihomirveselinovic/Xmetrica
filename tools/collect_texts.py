@@ -81,7 +81,7 @@ def write(path: str, texts, head: dict) -> None:
     kept = {k: v for k, v in old.items() if k not in head and k != "texts"}          # "decimal", "symbols"
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump({**head, **kept, "texts": {t: old.get("texts", {}).get(t, "") for t in sorted(texts)}}, f,
-                  ensure_ascii=False, indent=1)
+                  ensure_ascii=False, indent=0)
         f.write("\n")
 
 

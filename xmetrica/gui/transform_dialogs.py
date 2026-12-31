@@ -10,12 +10,12 @@ import re
 import numpy as np
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
                                QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from .. import transform as T
 from ..data import Dataset
-from ..i18n import N_, tr
+from ..i18n import N_, ntr, tr
 from .widgets import dress, measure_name, variable_list, variable_text
 
 MEASURES = ("scale", "ordinal", "nominal")
@@ -449,6 +449,126 @@ class ScoresDialog(_StepDialog):
         return {**self.start, "targets": [f.text().strip() for f in self.names]}
 
 
+class AnswersDialog(_StepDialog):
+    """Answers of a questionnaire given as text: one number for each answer, the same for all chosen questions."""
+    title = N_("Text answers to numbers")
+
+    def __init__(self, parent, ds):
+        super().__init__(parent, ds, tr("Turns answers such as \"Agree (4)\" or \"Agree\" into numbers that can be analysed. Tick the "
+                                     "questions with the same answers. The text variables stay as they are."))
+        self.resize(700, 660)
+        self.vars = QListWidget()
+        self.vars.setMinimumHeight(130)
+        groups = T.answer_groups(ds)
+        ticked = T.likely_answers(ds)
+        for n in [n for g in groups for n in g]:
+            it = QListWidgetItem(ds.variable(n).display_name())
+            it.setData(Qt.UserRole, n)
+            it.setToolTip(ds.variable(n).display_name())
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(Qt.Checked if n in ticked else Qt.Unchecked)
+            self.vars.addItem(it)
+        self.vars.itemChanged.connect(lambda _: self._fill())
+        self.form.addRow(tr("Questions:"), self.vars)
+        self.table = QTableWidget(0, 2)
+        self.table.setHorizontalHeaderLabels([tr("Answer"), tr("Number")])
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.table.verticalHeader().setVisible(False)
+        self.table.setMinimumHeight(170)
+        self.table.itemChanged.connect(self.update_preview)
+        self.form.addRow(tr("Answers:"), self.table)
+        row = QHBoxLayout()
+        for text, by in ((tr("Move up"), -1), (tr("Move down"), 1)):
+            b = QPushButton(text)
+            b.clicked.connect(lambda _=False, d=by: self._move(d))
+            row.addWidget(b)
+        b = QPushButton(tr("Number them 1, 2, 3 ... from the top"))
+        b.clicked.connect(lambda _=False: self.number())
+        row.addWidget(b)
+        row.addStretch()
+        self.form.addRow("", row)
+        self.prefix = QLineEdit("q")
+        self.prefix.setMaximumWidth(140)
+        self.prefix.textChanged.connect(self.update_preview)
+        self.form.addRow(tr("Names of the new variables start with:"), self.prefix)
+        self.measure = _measure_combo("ordinal")
+        self.measure.currentIndexChanged.connect(self.update_preview)
+        self.form.addRow(tr("Measure:"), self.measure)
+        self.targets: list[str] | None = None            # the names of a step that is being changed
+        self.finish()
+        self._fill()
+
+    def _rows(self) -> list[tuple[str, str]]:
+        return [(self.table.item(r, 0).text(), self.table.item(r, 1).text().strip()) for r in range(self.table.rowCount())]
+
+    def _show(self, rows):
+        self.table.blockSignals(True)
+        self.table.setRowCount(len(rows))
+        for r, (text, number) in enumerate(rows):
+            it = QTableWidgetItem(text)
+            it.setFlags(it.flags() & ~Qt.ItemIsEditable)
+            self.table.setItem(r, 0, it)
+            self.table.setItem(r, 1, QTableWidgetItem(number))
+        self.table.blockSignals(False)
+        self.update_preview()
+
+    def _fill(self):
+        """The answers of the ticked questions; numbers that are there already are kept."""
+        found = T.answers_of(self.ds, _checked(self.vars))
+        have = [r for r in self._rows() if r[0] in found]
+        new = [(t, "" if T.answer_number(t)[0] is None else str(T.answer_number(t)[0])) for t in found
+               if t not in {r[0] for r in have}]
+        rows = have + new
+        if all(T.answer_number(t)[0] is not None for t in found):
+            rows.sort(key=lambda r: found.index(r[0]))
+        self._show(rows)
+
+    def _move(self, by: int):
+        r, rows = self.table.currentRow(), self._rows()
+        if 0 <= r < len(rows) and 0 <= r + by < len(rows):
+            rows[r], rows[r + by] = rows[r + by], rows[r]
+            self._show(rows)
+            self.table.setCurrentCell(r + by, 0)
+
+    def number(self):
+        self._show([(t, str(i)) for i, (t, _n) in enumerate(self._rows(), 1)])
+
+    def choose(self, items):
+        _check(self.vars, items)
+
+    def step(self):
+        names, start = _checked(self.vars), self.prefix.text().strip()
+        targets, i = [], 0
+        for _n in names:
+            i += 1
+            while f"{start}{i}" in self.ds:
+                i += 1
+            targets.append(f"{start}{i}")
+        if self.targets is not None and len(self.targets) == len(names) and start == self._start:
+            targets = self.targets
+        codes = []
+        for text, number in self._rows():
+            x = _number(number)
+            if number and x is None:
+                raise T.TransformError(tr("'{value}' is not a number.", value=number))
+            codes.append([text, x])
+        return {"type": "answers", "variables": names, "targets": targets, "codes": codes, "measure": self.measure.currentData()}
+
+    def load(self, step):
+        self.targets = list(step["targets"])
+        self._start = self.targets[0].rstrip("0123456789")
+        self.prefix.setText(self._start)
+        _check(self.vars, step["variables"])
+        self._show([(a, "" if x is None else _fmt(x)) for a, x in step["codes"]])
+        self.measure.setCurrentIndex(max(0, self.measure.findData(step.get("measure", "ordinal"))))
+
+    def describe(self, st, new):
+        left = sum(x is None for _t, x in st["codes"])
+        text = tr("New variables: {names}.", names=", ".join(st["targets"][:6]) + (" ..." if len(st["targets"]) > 6 else ""))
+        return text + (" " + ntr("{n} answer has no number and becomes missing.", "{n} answers have no number and become missing.", left)
+                       if left else "")
+
+
 class SelectDialog(_StepDialog):
     title = N_("Select cases")
 
@@ -478,6 +598,6 @@ class SelectDialog(_StepDialog):
 
 
 DIALOGS = {"recode": RecodeDialog, "reverse": ReverseDialog, "compute": ComputeDialog, "scale": ScaleDialog,
-           "scores": ScoresDialog, "filter": SelectDialog}
-TITLES = {"recode": N_("Recode values..."), "reverse": N_("Reverse items..."), "compute": N_("Compute a variable..."),
+           "scores": ScoresDialog, "answers": AnswersDialog, "filter": SelectDialog}
+TITLES = {"answers": N_("Text answers to numbers..."), "recode": N_("Recode values..."), "reverse": N_("Reverse items..."), "compute": N_("Compute a variable..."),
           "scale": N_("Scale score..."), "filter": N_("Select cases...")}
