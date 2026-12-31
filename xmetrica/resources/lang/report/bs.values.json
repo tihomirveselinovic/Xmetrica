@@ -53,6 +53,7 @@
 "Frequencies of {variable}": "Frekvencije: {variable}",
 "Group size: {what}": "Veličina grupe: {what}",
 "Groups of {variable}": "Grupe varijable {variable}",
+"Held constant in the analysis: {variables}.": "U analizi se drži konstantnim: {variables}.",
 "Johnson-Neyman: the slope is just significant at {moderator} = {values}.": "Johnson-Neyman: nagib je na granici značajnosti za {moderator} = {values}.",
 "Levene F({df1}, {df2}) = {f}, {p}.": "Levene F({df1}; {df2}) = {f}; {p}.",
 "Lines: {variable}": "Linije: {variable}",
@@ -136,6 +137,11 @@
 "Izabrani {n} faktor objašnjava {percent}% varijanse stavki",
 "Izabrana {n} faktora zajedno objašnjavaju {percent}% varijanse stavki",
 "Izabranih {n} faktora zajedno objašnjava {percent}% varijanse stavki"
+],
+"The coefficients of {variable} are imprecise because the reference category {category} has only {n} case. A larger reference category (step 3) makes them more precise; the model as a whole stays the same.|The coefficients of {variable} are imprecise because the reference category {category} has only {n} cases. A larger reference category (step 3) makes them more precise; the model as a whole stays the same.": [
+"Koeficijenti varijable {variable} su neprecizni jer referentna kategorija {category} ima samo {n} slučaj. Veća referentna kategorija (korak 3) daje preciznije koeficijente; model kao cjelina ostaje isti.",
+"Koeficijenti varijable {variable} su neprecizni jer referentna kategorija {category} ima samo {n} slučaja. Veća referentna kategorija (korak 3) daje preciznije koeficijente; model kao cjelina ostaje isti.",
+"Koeficijenti varijable {variable} su neprecizni jer referentna kategorija {category} ima samo {n} slučajeva. Veća referentna kategorija (korak 3) daje preciznije koeficijente; model kao cjelina ostaje isti."
 ],
 "The direct relationship that remains with {mediator} held constant is significant ({stats}).": "Direktna veza koja ostaje kada se medijator „{mediator}“ drži konstantnim je značajna ({stats}).",
 "The effect of {first} on {outcome} depends on {second}: the interaction is significant, {stats}. Read the differences within the groups, not the main effects alone.": "Efekat faktora „{first}“ na ishod „{outcome}“ zavisi od faktora „{second}“: interakcija je značajna; {stats}. Čitajte razlike unutar grupa, a ne samo glavne efekte.",
@@ -380,8 +386,8 @@
 "{variable}: prosječno {mean} (SD = {sd}), od {low} do {high}, na osnovu {n} slučajeva"
 ],
 "{variable}: only one valid value ({value}); spread and shape are not defined": "{variable}: samo jedna valjana vrijednost ({value}); raspršenost i oblik nisu definisani",
-"{variable}: the groups differ significantly in {outcome}, {stats}.": "{variable}: grupe se značajno razlikuju, {outcome}; {stats}.",
-"{variable}: the groups do not differ significantly in {outcome}, {stats}.": "{variable}: grupe se ne razlikuju značajno, {outcome}; {stats}.",
+"{variable}: the groups differ significantly in {outcome}, {stats}.": "{variable}: grupe se značajno razlikuju u ishodu „{outcome}“; {stats}.",
+"{variable}: the groups do not differ significantly in {outcome}, {stats}.": "{variable}: grupe se ne razlikuju značajno u ishodu „{outcome}“; {stats}.",
 "{variable}: the groups of {grouping} differ significantly, {stats}.": "{variable}: grupe varijable {grouping} se značajno razlikuju; {stats}.",
 "{variable}: the groups of {grouping} do not differ significantly, {stats}.": "{variable}: grupe varijable {grouping} se ne razlikuju značajno; {stats}.",
 "{variable}: the mean ({mean}) does not differ significantly from {value}, {stats}.": "{variable}: aritmetička sredina ({mean}) se ne razlikuje značajno od {value}; {stats}.",

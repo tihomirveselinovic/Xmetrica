@@ -47,6 +47,7 @@ In plain words:
   - No indirect relationship of Study hours per week with Exam score (0-100) through Age (years) was found: ab = -0.017, 95% bootstrap CI [-0.086, 0.042]. The interval contains 0.
   - Path a (Study hours per week to Age (years)): B = -0.04, p = .256. Path b (Age (years) to Exam score (0-100)): B = 0.39, p = .417.
   - The direct relationship that remains with Age (years) held constant is significant (B = 2.04, p < .001).
+  - Held constant in the analysis: Faculty.
 
 Methods text:
   A mediation analysis with ordinary least squares regression tested whether Study hours per week is related to Exam score (0-100) through Age (years). The indirect effect was tested with a percentile bootstrap confidence interval (95%, 5000 samples). Covariates: Faculty.
