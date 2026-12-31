@@ -344,16 +344,19 @@ def answer_groups(ds: Dataset) -> list[list[str]]:
     return [names for _num, names in sorted(out, key=lambda g: (not g[0], -len(g[1])))]
 
 
-def likely_answers(ds: Dataset) -> list[str]:
-    """The group to offer unasked: answers with numbers, or at least two questions with the same three or more answers.
+def likely_answers(ds: Dataset, every: bool = False) -> list[str]:
+    """The group to offer unasked (or all such groups together): answers with numbers, or at least two questions with the same three or more answers.
     Variables that a step already turned into numbers are not offered again."""
     done = {n for st in ds.source.get("steps") or [] if st.get("type") == "answers" for n in st["variables"]}
+    out = []
     for names in answer_groups(ds):
         names = [n for n in names if n not in done]
         texts = answers_of(ds, names)
         if names and (all(answer_number(t)[0] is not None for t in texts) or (len(names) > 1 and len(texts) > 2)):
-            return names
-    return []
+            if not every:
+                return names
+            out += names
+    return out
 
 
 # ================================================================== steps

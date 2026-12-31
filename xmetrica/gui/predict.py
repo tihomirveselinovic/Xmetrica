@@ -6,7 +6,7 @@ Copyright (C) 2026 Tihomir Veselinović - GPL-3.0-or-later
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout,
                                QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QRadioButton, QSizePolicy,
                                QStackedWidget, QVBoxLayout, QWidget)
 
@@ -14,6 +14,7 @@ from .. import analyses
 from ..data import Dataset
 from ..i18n import N_, ntr, tr
 from .compare import checked, group_values
+from .quiet import QComboBox
 from .widgets import SearchList, dress, ds_state, side_by_side, variable_list, variable_text, show_problem, spec_problem
 
 MAX_BLOCKS = 6
