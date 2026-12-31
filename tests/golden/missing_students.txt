@@ -1,3 +1,4 @@
+
 Missing values by variable
 -----------------------------------------------
 Variable              Valid  Missing  Missing %
