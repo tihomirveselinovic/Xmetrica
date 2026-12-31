@@ -25,6 +25,7 @@ class Variable:
     label: str = ""
     value_labels: dict[Any, str] = field(default_factory=dict)
     missing_values: list[Any] = field(default_factory=list)   # user-defined missing codes
+    guessed: bool = False            # the program guessed the measure of few whole numbers; the user has not said it
 
     def to_dict(self) -> dict:
         d: dict[str, Any] = {"name": self.name, "type": self.type, "measure": self.measure}
@@ -34,6 +35,8 @@ class Variable:
             d["value_labels"] = [{"value": _json_value(k), "label": v} for k, v in self.value_labels.items()]
         if self.missing_values:
             d["missing_values"] = [_json_value(v) for v in self.missing_values]
+        if self.guessed:
+            d["guessed"] = True
         return d
 
     @classmethod
@@ -46,6 +49,7 @@ class Variable:
             raise ValueError(f"Variable {v.name}: unknown measure '{v.measure}'")
         v.value_labels = {item["value"]: str(item["label"]) for item in d.get("value_labels", [])}
         v.missing_values = list(d.get("missing_values", []))
+        v.guessed = bool(d.get("guessed", False))
         return v
 
     def display_name(self) -> str:
@@ -155,5 +159,12 @@ def infer_variable(name: str, s: pd.Series) -> Variable:
         vals = s.dropna()
         few_codes = (len(vals) > 0 and bool(np.all(np.mod(vals, 1) == 0))
                      and vals.nunique() <= SMALL_CODE_COUNT)
-        return Variable(name=name, type="numeric", measure="nominal" if few_codes else "scale")
+        return Variable(name=name, type="numeric", measure="nominal" if few_codes else "scale", guessed=unclear(s))
     return Variable(name=name, type="string", measure="nominal")
+
+
+def unclear(s: pd.Series, codes=()) -> bool:
+    """Three to ten different whole numbers can be categories, ratings or numbers; the values do not show which.
+    Two values mean the same in every analysis, however they are measured. codes: missing-value codes."""
+    vals = s[~s.isin(list(codes))].dropna()
+    return 2 < vals.nunique() <= SMALL_CODE_COUNT and bool(np.all(np.mod(vals, 1) == 0))

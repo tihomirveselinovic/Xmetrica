@@ -422,6 +422,33 @@ analysis_anova_oneway <- function(data, options, roles) {
 }
 
 # ---------------------------------------------------------------- linear regression (base R)
+rank_sse <- function(X, y) {                         # rank and residual SS; columns scaled, so units do not matter
+  size <- sqrt(colSums(X^2)); Q <- sweep(X[, size > 0, drop = FALSE], 2, size[size > 0], "/")
+  s <- svd(Q, nv = 0); r <- sum(s$d > 1e-7 * s$d[1])
+  U <- s$u[, 1:r, drop = FALSE]
+  list(rank = r, sse = sum((y - U %*% crossprod(U, y))^2))
+}
+
+reset_white <- function(y, X, fitted, resid) {
+  # Ramsey (1969): 2nd to 4th power of the predicted values; White (1980): N R2 of e^2 on predictors, squares, products
+  out <- list(reset_f = NA, reset_df1 = NA, reset_df2 = NA, reset_p = NA, white_lm = NA, white_df = NA, white_p = NA)
+  n <- length(y); std <- function(v) { s <- sqrt(mean((v - mean(v))^2)); (v - mean(v)) / (if (s > 0) s else 1) }
+  z <- std(fitted)
+  a <- rank_sse(X, y); b <- rank_sse(cbind(X, z^2, z^3, z^4), y); df1 <- b$rank - a$rank; df2 <- n - b$rank
+  if (df1 > 0 && df2 > 0 && b$sse > 1e-12 * sum((y - mean(y))^2)) {
+    f <- (a$sse - b$sse) / df1 / (b$sse / df2)
+    out$reset_f <- f; out$reset_df1 <- df1; out$reset_df2 <- df2; out$reset_p <- pf(f, df1, df2, lower.tail = FALSE)
+  }
+  Z <- apply(X[, -1, drop = FALSE], 2, std); k <- ncol(Z)
+  aux <- cbind(1, Z, do.call(cbind, lapply(1:k, function(i) Z[, i] * Z[, i:k, drop = FALSE])))
+  e2 <- resid^2; sst <- sum((e2 - mean(e2))^2)
+  if (ncol(aux) < n / 2 && sst > 0) {
+    w <- rank_sse(aux, e2); lm <- n * (1 - w$sse / sst)
+    out$white_lm <- lm; out$white_df <- w$rank - 1; out$white_p <- pchisq(lm, w$rank - 1, lower.tail = FALSE)
+  }
+  out
+}
+
 analysis_regression_linear <- function(data, options, roles) {
   level <- opt_level(options)
   robust <- isTRUE(options$robust)
@@ -492,6 +519,7 @@ analysis_regression_linear <- function(data, options, roles) {
                           n_cooks_large = sum(cooks > 4 / n, na.rm = TRUE),
                           n_std_resid_large = sum(abs(std) > 3, na.rm = TRUE), leverage_max = max(h))
   if (any(exact)) out$diagnostics$n_exact <- sum(exact)
+  out$diagnostics <- c(out$diagnostics, reset_white(y, X, fit$fitted.values, e))
   out$cases <- list(fitted = unname(fit$fitted.values), resid = unname(e), std_resid = unname(std),
                     cooks = unname(cooks), leverage = unname(h))
   out
@@ -1083,6 +1111,7 @@ result <- tryCatch({
   # the data file is written by Xmetrica: numbers only, missing values as NA
   data <- utils::read.csv(job$data, check.names = FALSE, colClasses = "numeric",
                           na.strings = "NA", encoding = "UTF-8")
+  if (!is.null(job$code)) sys.source(job$code, envir = globalenv())    # designs.R
   fn <- get(paste0("analysis_", job$analysis))
   raw <- fn(data, job$options, job$roles)
   raw$`_engine` <- list(r_version = R.version.string)
