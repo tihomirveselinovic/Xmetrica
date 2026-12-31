@@ -51,17 +51,19 @@ Model                            Predictor       B  SE (HC3)      t       p  95%
 Note. HC3 standard errors stay valid when the spread of the residuals is not constant (Long & Ervin, 2000). These p-values are used for the interpretation.
 
 Diagnostics of the final model
----------------------------------------------------------
-Check                                     Value  df     p
----------------------------------------------------------
-Shapiro-Wilk test of the residuals (W)    0.987      .357
-Breusch-Pagan test (Koenker), chi-square   9.46   5  .092
-Durbin-Watson                              1.85          
-Largest Cook's distance                   0.066          
-Cases with Cook's distance > 4/N              5          
-Cases with |standardized residual| > 3        0          
-Largest leverage                          0.195          
----------------------------------------------------------
+-------------------------------------------------------------
+Check                                     Value      df     p
+-------------------------------------------------------------
+Shapiro-Wilk test of the residuals (W)    0.987          .357
+Breusch-Pagan test (Koenker), chi-square   9.46       5  .092
+White test, chi-square                    13.66      16  .624
+RESET test of the functional form, F       0.34  3, 104  .797
+Durbin-Watson                              1.85              
+Largest Cook's distance                   0.066              
+Cases with Cook's distance > 4/N              5              
+Cases with |standardized residual| > 3        0              
+Largest leverage                          0.195              
+-------------------------------------------------------------
 
 In plain words:
   - The full model explains 51.3% of the variance of Exam score (0-100) (R2 = .51, adjusted R2 = .49), F(5, 107) = 22.56, p < .001 - a significant prediction.
@@ -71,4 +73,4 @@ In plain words:
   - The tests of the coefficients use HC3 robust standard errors.
 
 Methods text:
-  Exam score (0-100) was predicted from Study hours per week, Age (years), Faculty and Gender with ordinary least squares regression, entering the predictors in 2 blocks (hierarchical regression). Categorical predictors were dummy coded. Tests of the coefficients used HC3 heteroscedasticity-consistent standard errors. Assumptions were checked with the Shapiro-Wilk test of the residuals, the Breusch-Pagan test, variance inflation factors and Cook's distance.
+  Exam score (0-100) was predicted from Study hours per week, Age (years), Faculty and Gender with ordinary least squares regression, entering the predictors in 2 blocks (hierarchical regression). Categorical predictors were dummy coded. Tests of the coefficients used HC3 heteroscedasticity-consistent standard errors. Assumptions were checked with the Shapiro-Wilk test of the residuals, the Breusch-Pagan and White tests, Ramsey's RESET, variance inflation factors and Cook's distance.

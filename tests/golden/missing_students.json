@@ -1,0 +1,188 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "missing_overview",
+ "title": "Overview of missing values",
+ "language": "en",
+ "tables": [
+  {
+   "id": "variables",
+   "title": "Missing values by variable",
+   "columns": [
+    {
+     "key": "variable",
+     "label": "Variable",
+     "format": "text"
+    },
+    {
+     "key": "valid",
+     "label": "Valid",
+     "format": "int"
+    },
+    {
+     "key": "missing",
+     "label": "Missing",
+     "format": "int"
+    },
+    {
+     "key": "percent",
+     "label": "Missing %",
+     "format": "f1"
+    }
+   ],
+   "rows": [
+    {
+     "variable": "Study hours per week",
+     "valid": 116,
+     "missing": 4,
+     "percent": 3.3333333
+    },
+    {
+     "variable": "Exam score (0-100)",
+     "valid": 117,
+     "missing": 3,
+     "percent": 2.5
+    },
+    {
+     "variable": "Faculty",
+     "valid": 120,
+     "missing": 0,
+     "percent": 0.0
+    }
+   ],
+   "footnotes": [
+    "120 cases, 3 variables."
+   ]
+  },
+  {
+   "id": "cases",
+   "title": "Missing values by case",
+   "columns": [
+    {
+     "key": "missing",
+     "label": "Missing values",
+     "format": "int"
+    },
+    {
+     "key": "n",
+     "label": "Cases",
+     "format": "int"
+    },
+    {
+     "key": "percent",
+     "label": "%",
+     "format": "f1"
+    }
+   ],
+   "rows": [
+    {
+     "missing": 0,
+     "n": 113,
+     "percent": 94.166667
+    },
+    {
+     "missing": 1,
+     "n": 7,
+     "percent": 5.8333333
+    }
+   ],
+   "footnotes": []
+  },
+  {
+   "id": "patterns",
+   "title": "What is missing together",
+   "columns": [
+    {
+     "key": "what",
+     "label": "Missing",
+     "format": "text"
+    },
+    {
+     "key": "n",
+     "label": "Cases",
+     "format": "int"
+    },
+    {
+     "key": "percent",
+     "label": "%",
+     "format": "f1"
+    }
+   ],
+   "rows": [
+    {
+     "what": "nothing missing",
+     "n": 113,
+     "percent": 94.166667
+    },
+    {
+     "what": "Study hours per week",
+     "n": 4,
+     "percent": 3.3333333
+    },
+    {
+     "what": "Exam score (0-100)",
+     "n": 3,
+     "percent": 2.5
+    }
+   ],
+   "footnotes": []
+  }
+ ],
+ "interpretation": [
+  "7 of 360 values are missing (1.9%). 113 of 120 cases (94.2%) have all values.",
+  "Most are missing in Study hours per week (4, 3.3%).",
+  "An analysis that uses all these variables together would leave out 7 cases.",
+  "The numbers do not tell why the values are missing; judge that from how the data were collected."
+ ],
+ "methods": "Missing values were examined by variable, by case and by the combinations in which they occur.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "n": 120,
+  "k": 3,
+  "variables": [
+   {
+    "name": "study_hours",
+    "missing": 4,
+    "share": 0.03333333333333333
+   },
+   {
+    "name": "exam_score",
+    "missing": 3,
+    "share": 0.025
+   },
+   {
+    "name": "faculty",
+    "missing": 0,
+    "share": 0.0
+   }
+  ],
+  "complete": 113,
+  "empty": 0,
+  "cells_missing": 7,
+  "cases": [
+   {
+    "missing": 0,
+    "n": 113
+   },
+   {
+    "missing": 1,
+    "n": 7
+   }
+  ],
+  "n_patterns": 3,
+  "patterns": [
+   {
+    "pattern": "000",
+    "n": 113
+   },
+   {
+    "pattern": "100",
+    "n": 4
+   },
+   {
+    "pattern": "010",
+    "n": 3
+   }
+  ]
+ }
+}

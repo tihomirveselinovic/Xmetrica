@@ -1,0 +1,52 @@
+
+Effects of Study hours per week on Exam score (0-100)
+------------------------------------------------------------------------------
+Effect                     B     SE      t       p  95% CI lower  95% CI upper
+------------------------------------------------------------------------------
+Total effect (c)       2.021  0.192  10.50  < .001         1.640         2.403
+Direct effect (c')     2.038  0.194  10.51  < .001         1.654         2.423
+Indirect effect (ab)  -0.017  0.031                       -0.086         0.042
+------------------------------------------------------------------------------
+Note. N = 113 (7 cases with missing values left out). The interval and SE of the indirect effect come from 5000 bootstrap samples (percentile method, seed 12345). Completely standardized indirect effect = -0.006.
+
+Model of the mediator: Age (years)
+---------------------------------------------------------------------------------------------
+Predictor                                 B     SE      t       p  95% CI lower  95% CI upper
+---------------------------------------------------------------------------------------------
+(Constant)                           22.241  0.425  52.28  < .001        21.398        23.084
+Study hours per week                 -0.044  0.038  -1.14    .256        -0.119         0.032
+Faculty: Law (vs Economics)          -0.766  0.418  -1.84    .069        -1.594         0.061
+Faculty: Engineering (vs Economics)  -0.115  0.427  -0.27    .789        -0.961         0.732
+---------------------------------------------------------------------------------------------
+Note. Path a is the coefficient of Study hours per week. R2 = 0.049, F(3, 109) = 1.85, p = .142.
+
+Model of the outcome: Exam score (0-100)
+----------------------------------------------------------------------------------------------
+Predictor                                 B      SE      t       p  95% CI lower  95% CI upper
+----------------------------------------------------------------------------------------------
+(Constant)                           37.163  10.972   3.39  < .001        15.414        58.912
+Study hours per week                  2.038   0.194  10.51  < .001         1.654         2.423
+Age (years)                           0.394   0.484   0.81    .417        -0.565         1.353
+Faculty: Law (vs Economics)           0.651   2.142   0.30    .762        -3.595         4.897
+Faculty: Engineering (vs Economics)   5.070   2.158   2.35    .021         0.794         9.347
+----------------------------------------------------------------------------------------------
+Note. Path b is the coefficient of Age (years). R2 = 0.513, F(4, 108) = 28.41, p < .001.
+
+Model without the mediator: Exam score (0-100)
+---------------------------------------------------------------------------------------------
+Predictor                                 B     SE      t       p  95% CI lower  95% CI upper
+---------------------------------------------------------------------------------------------
+(Constant)                           45.925  2.145  21.41  < .001        41.673        50.177
+Study hours per week                  2.021  0.192  10.50  < .001         1.640         2.403
+Faculty: Law (vs Economics)           0.349  2.106   0.17    .869        -3.826         4.524
+Faculty: Engineering (vs Economics)   5.025  2.154   2.33    .021         0.757         9.293
+---------------------------------------------------------------------------------------------
+Note. R2 = 0.510, F(3, 109) = 37.78, p < .001.
+
+In plain words:
+  - No indirect relationship of Study hours per week with Exam score (0-100) through Age (years) was found: ab = -0.017, 95% bootstrap CI [-0.086, 0.042]. The interval contains 0.
+  - Path a (Study hours per week to Age (years)): B = -0.04, p = .256. Path b (Age (years) to Exam score (0-100)): B = 0.39, p = .417.
+  - The direct relationship that remains with Age (years) held constant is significant (B = 2.04, p < .001).
+
+Methods text:
+  A mediation analysis with ordinary least squares regression tested whether Study hours per week is related to Exam score (0-100) through Age (years). The indirect effect was tested with a percentile bootstrap confidence interval (95%, 5000 samples). Covariates: Faculty.

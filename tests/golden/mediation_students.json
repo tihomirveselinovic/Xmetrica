@@ -1,0 +1,508 @@
+{
+ "schema": "xmetrica.result/1",
+ "analysis": "mediation",
+ "title": "Mediation",
+ "language": "en",
+ "tables": [
+  {
+   "id": "effects",
+   "title": "Effects of Study hours per week on Exam score (0-100)",
+   "columns": [
+    {
+     "key": "effect",
+     "label": "Effect",
+     "format": "text"
+    },
+    {
+     "key": "b",
+     "label": "B",
+     "format": "f3"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f3"
+    },
+    {
+     "key": "t",
+     "label": "t",
+     "format": "f2"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f3"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "effect": "Total effect (c)",
+     "term": "v2",
+     "b": 2.0212016,
+     "se": 0.19246165,
+     "t": 10.501841,
+     "p": 3.0342365e-18,
+     "ci_low": 1.6397489,
+     "ci_high": 2.4026544
+    },
+    {
+     "effect": "Direct effect (c')",
+     "term": "v2",
+     "b": 2.038356,
+     "se": 0.19390753,
+     "t": 10.512,
+     "p": 3.1824548e-18,
+     "ci_low": 1.6539976,
+     "ci_high": 2.4227143
+    },
+    {
+     "effect": "Indirect effect (ab)",
+     "b": -0.017154332,
+     "se": 0.03146421,
+     "ci_low": -0.086379629,
+     "ci_high": 0.042302109
+    }
+   ],
+   "footnotes": [
+    "N = 113 (7 cases with missing values left out). The interval and SE of the indirect effect come from 5000 bootstrap samples (percentile method, seed 12345). Completely standardized indirect effect = -0.006."
+   ]
+  },
+  {
+   "id": "model_m",
+   "title": "Model of the mediator: Age (years)",
+   "columns": [
+    {
+     "key": "term",
+     "label": "Predictor",
+     "format": "text"
+    },
+    {
+     "key": "b",
+     "label": "B",
+     "format": "f3"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f3"
+    },
+    {
+     "key": "t",
+     "label": "t",
+     "format": "f2"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f3"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "term": "(Constant)",
+     "b": 22.241139,
+     "se": 0.42540364,
+     "t": 52.282437,
+     "p": 5.0585262e-79,
+     "ci_low": 21.398002,
+     "ci_high": 23.084275
+    },
+    {
+     "term": "Study hours per week",
+     "b": -0.043545823,
+     "se": 0.038164417,
+     "t": -1.1410059,
+     "p": 0.25636816,
+     "ci_low": -0.11918646,
+     "ci_high": 0.03209481
+    },
+    {
+     "term": "Faculty: Law (vs Economics)",
+     "b": -0.76649738,
+     "se": 0.41770864,
+     "t": -1.8350049,
+     "p": 0.069231802,
+     "ci_low": -1.5943823,
+     "ci_high": 0.061387559
+    },
+    {
+     "term": "Faculty: Engineering (vs Economics)",
+     "b": -0.11453573,
+     "se": 0.42703525,
+     "t": -0.26821142,
+     "p": 0.78904351,
+     "ci_low": -0.96090571,
+     "ci_high": 0.73183425
+    }
+   ],
+   "footnotes": [
+    "Path a is the coefficient of Study hours per week. R2 = 0.049, F(3, 109) = 1.85, p = .142."
+   ]
+  },
+  {
+   "id": "model_y",
+   "title": "Model of the outcome: Exam score (0-100)",
+   "columns": [
+    {
+     "key": "term",
+     "label": "Predictor",
+     "format": "text"
+    },
+    {
+     "key": "b",
+     "label": "B",
+     "format": "f3"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f3"
+    },
+    {
+     "key": "t",
+     "label": "t",
+     "format": "f2"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f3"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "term": "(Constant)",
+     "b": 37.163014,
+     "se": 10.972167,
+     "t": 3.3870259,
+     "p": 0.00098651627,
+     "ci_low": 15.414275,
+     "ci_high": 58.911753
+    },
+    {
+     "term": "Study hours per week",
+     "b": 2.038356,
+     "se": 0.19390753,
+     "t": 10.512,
+     "p": 3.1824548e-18,
+     "ci_low": 1.6539976,
+     "ci_high": 2.4227143
+    },
+    {
+     "term": "Age (years)",
+     "b": 0.39393747,
+     "se": 0.48377627,
+     "t": 0.8142968,
+     "p": 0.4172668,
+     "ci_low": -0.56499103,
+     "ci_high": 1.352866
+    },
+    {
+     "term": "Faculty: Law (vs Economics)",
+     "b": 0.65056778,
+     "se": 2.1420908,
+     "t": 0.30370691,
+     "p": 0.76193552,
+     "ci_low": -3.5954278,
+     "ci_high": 4.8965634
+    },
+    {
+     "term": "Faculty: Engineering (vs Economics)",
+     "b": 5.0703717,
+     "se": 2.1575695,
+     "t": 2.3500386,
+     "p": 0.020587949,
+     "ci_low": 0.79369457,
+     "ci_high": 9.3470489
+    }
+   ],
+   "footnotes": [
+    "Path b is the coefficient of Age (years). R2 = 0.513, F(4, 108) = 28.41, p < .001."
+   ]
+  },
+  {
+   "id": "model_total",
+   "title": "Model without the mediator: Exam score (0-100)",
+   "columns": [
+    {
+     "key": "term",
+     "label": "Predictor",
+     "format": "text"
+    },
+    {
+     "key": "b",
+     "label": "B",
+     "format": "f3"
+    },
+    {
+     "key": "se",
+     "label": "SE",
+     "format": "f3"
+    },
+    {
+     "key": "t",
+     "label": "t",
+     "format": "f2"
+    },
+    {
+     "key": "p",
+     "label": "p",
+     "format": "p"
+    },
+    {
+     "key": "ci_low",
+     "label": "95% CI lower",
+     "format": "f3"
+    },
+    {
+     "key": "ci_high",
+     "label": "95% CI upper",
+     "format": "f3"
+    }
+   ],
+   "rows": [
+    {
+     "term": "(Constant)",
+     "b": 45.924632,
+     "se": 2.1452937,
+     "t": 21.407153,
+     "p": 7.6912403e-41,
+     "ci_low": 41.67273,
+     "ci_high": 50.176535
+    },
+    {
+     "term": "Study hours per week",
+     "b": 2.0212016,
+     "se": 0.19246165,
+     "t": 10.501841,
+     "p": 3.0342365e-18,
+     "ci_low": 1.6397489,
+     "ci_high": 2.4026544
+    },
+    {
+     "term": "Faculty: Law (vs Economics)",
+     "b": 0.34861574,
+     "se": 2.1064882,
+     "t": 0.16549618,
+     "p": 0.86886002,
+     "ci_low": -3.8263753,
+     "ci_high": 4.5236068
+    },
+    {
+     "term": "Faculty: Engineering (vs Economics)",
+     "b": 5.0252518,
+     "se": 2.1535219,
+     "t": 2.3335039,
+     "p": 0.021455909,
+     "ci_low": 0.75704139,
+     "ci_high": 9.2934622
+    }
+   ],
+   "footnotes": [
+    "R2 = 0.510, F(3, 109) = 37.78, p < .001."
+   ]
+  }
+ ],
+ "interpretation": [
+  "No indirect relationship of Study hours per week with Exam score (0-100) through Age (years) was found: ab = -0.017, 95% bootstrap CI [-0.086, 0.042]. The interval contains 0.",
+  "Path a (Study hours per week to Age (years)): B = -0.04, p = .256. Path b (Age (years) to Exam score (0-100)): B = 0.39, p = .417.",
+  "The direct relationship that remains with Age (years) held constant is significant (B = 2.04, p < .001)."
+ ],
+ "methods": "A mediation analysis with ordinary least squares regression tested whether Study hours per week is related to Exam score (0-100) through Age (years). The indirect effect was tested with a percentile bootstrap confidence interval (95%, 5000 samples). Covariates: Faculty.",
+ "notes": [],
+ "warnings": [],
+ "raw": {
+  "n": 113,
+  "excluded": 7,
+  "model_m": {
+   "r2": 0.048560374118906346,
+   "adj_r2": 0.022373962397408298,
+   "f": 1.8544111593204744,
+   "df1": 3,
+   "df2": 109,
+   "p": 0.1416228600771421,
+   "coefficients": [
+    {
+     "term": "(Intercept)",
+     "b": 22.24113854880687,
+     "se": 0.4254036351699109,
+     "t": 52.28243651449643,
+     "p": 5.058526194975285e-79,
+     "ci_low": 21.39800237388439,
+     "ci_high": 23.08427472372935
+    },
+    {
+     "term": "v2",
+     "b": -0.04354582340209699,
+     "se": 0.03816441670721617,
+     "t": -1.1410058677475687,
+     "p": 0.2563681589977023,
+     "ci_low": -0.1191864565805553,
+     "ci_high": 0.03209480977636131
+    },
+    {
+     "term": "v4",
+     "b": -0.7664973773025026,
+     "se": 0.41770863577041645,
+     "t": -1.8350048614359735,
+     "p": 0.06923180196006957,
+     "ci_low": -1.5943823135816455,
+     "ci_high": 0.06138755897664039
+    },
+    {
+     "term": "v5",
+     "b": -0.114535732477952,
+     "se": 0.42703524987740665,
+     "t": -0.26821142402373793,
+     "p": 0.7890435117179099,
+     "ci_low": -0.9609057147064672,
+     "ci_high": 0.7318342497505632
+    }
+   ]
+  },
+  "model_y": {
+   "r2": 0.5127254782557977,
+   "adj_r2": 0.4946782737467532,
+   "f": 28.410243702776263,
+   "df1": 4,
+   "df2": 108,
+   "p": 3.957927237650908e-16,
+   "coefficients": [
+    {
+     "term": "(Intercept)",
+     "b": 37.16301435875171,
+     "se": 10.97216727383701,
+     "t": 3.3870258656524888,
+     "p": 0.000986516271946261,
+     "ci_low": 15.414275334135155,
+     "ci_high": 58.911753383368264
+    },
+    {
+     "term": "v2",
+     "b": 2.0383559603582753,
+     "se": 0.1939075320877588,
+     "t": 10.511999912596252,
+     "p": 3.182454770109838e-18,
+     "ci_low": 1.6539975920402776,
+     "ci_high": 2.422714328676273
+    },
+    {
+     "term": "v3",
+     "b": 0.3939374714950632,
+     "se": 0.48377627277149193,
+     "t": 0.8142968013669752,
+     "p": 0.4172668023474679,
+     "ci_low": -0.564991028246034,
+     "ci_high": 1.3528659712361604
+    },
+    {
+     "term": "v4",
+     "b": 0.6505677788170308,
+     "se": 2.142090822679552,
+     "t": 0.30370690725579613,
+     "p": 0.7619355189781987,
+     "ci_low": -3.595427848735211,
+     "ci_high": 4.896563406369273
+    },
+    {
+     "term": "v5",
+     "b": 5.0703717092821,
+     "se": 2.1575695459599835,
+     "t": 2.3500385972615785,
+     "p": 0.020587949490169812,
+     "ci_low": 0.7936945668879289,
+     "ci_high": 9.347048851676272
+    }
+   ]
+  },
+  "model_total": {
+   "r2": 0.5097337964095975,
+   "adj_r2": 0.4962402311731644,
+   "f": 37.776064922656495,
+   "df1": 3,
+   "df2": 109,
+   "p": 8.119937559080078e-17,
+   "coefficients": [
+    {
+     "term": "(Intercept)",
+     "b": 45.9246322418401,
+     "se": 2.145293736872487,
+     "t": 21.40715345992258,
+     "p": 7.69124025201814e-41,
+     "ci_low": 41.672729799423536,
+     "ci_high": 50.176534684256666
+    },
+    {
+     "term": "v2",
+     "b": 2.021201628793077,
+     "se": 0.19246164669157378,
+     "t": 10.50184108645875,
+     "p": 3.0342364978024903e-18,
+     "ci_low": 1.6397489020292288,
+     "ci_high": 2.4026543555569253
+    },
+    {
+     "term": "v4",
+     "b": 0.3486157400948981,
+     "se": 2.1064881587058135,
+     "t": 0.16549617839251515,
+     "p": 0.8688600174938872,
+     "ci_low": -3.826375307974889,
+     "ci_high": 4.523606788164685
+    },
+    {
+     "term": "v5",
+     "b": 5.025251792433846,
+     "se": 2.153521905424882,
+     "t": 2.333503912718446,
+     "p": 0.021455908773187534,
+     "ci_low": 0.7570413874463648,
+     "ci_high": 9.293462197421327
+    }
+   ]
+  },
+  "indirect": {
+   "effect": -0.01715433156519264,
+   "se": 0.03146420954539042,
+   "ci_low": -0.08637962936551369,
+   "ci_high": 0.04230210936786933,
+   "standardized": -0.006022237586162176,
+   "samples": 5000,
+   "failed": 0
+  },
+  "diagnostics": {
+   "shapiro_w": 0.9872725749572416,
+   "shapiro_p": 0.36711931271209586
+  }
+ }
+}

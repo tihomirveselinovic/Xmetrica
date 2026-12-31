@@ -1,0 +1,32 @@
+
+Coefficients: Exam score (0-100)
+---------------------------------------------------------------------------------------
+Predictor                           B     SE      t       p  95% CI lower  95% CI upper
+---------------------------------------------------------------------------------------
+(Constant)                     64.754  1.233  52.52  < .001        62.311        67.197
+Study hours per week            2.010  0.352   5.71  < .001         1.313         2.708
+Gender: Male (vs Female)       -0.776  1.815  -0.43    .670        -4.373         2.822
+Study hours per week x Gender  -0.041  0.425  -0.10    .923        -0.883         0.800
+---------------------------------------------------------------------------------------
+Note. N = 113 (7 cases with missing values left out). Centred at the mean: Study hours per week. R2 = 0.482, F(3, 109) = 33.76, p < .001.
+
+Test of the interaction
+-------------------------------
+R2 change     F  df1  df2     p
+-------------------------------
+0.000      0.01    1  109  .923
+-------------------------------
+
+Slopes of Study hours per week
+--------------------------------------------------------------
+Gender      B     SE     t       p  95% CI lower  95% CI upper
+--------------------------------------------------------------
+Female  2.010  0.352  5.71  < .001         1.313         2.708
+Male    1.969  0.238  8.28  < .001         1.497         2.440
+--------------------------------------------------------------
+
+In plain words:
+  - No evidence that the relationship of Study hours per week with Exam score (0-100) depends on Gender: the interaction is not significant (B = -0.04, F(1, 109) = 0.01, p = .923, R2 change = 0.000).
+
+Methods text:
+  A moderation analysis with ordinary least squares regression tested whether the relationship of Study hours per week with Exam score (0-100) depends on Gender (their interaction). Numeric variables in the interaction were centred at their means. Simple slopes were tested in both categories of the moderator.
