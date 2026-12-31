@@ -39,7 +39,6 @@ class Check:
     status: str          # ok | warn | info
     text: str
     kind: str = ""       # what it checks, for the program: "normality"
-    kind: str = ""       # what it checks, for the program: "normality"
     suggest: dict | None = None     # a spec of another analysis the user can run instead (one click)
 
 
@@ -135,6 +134,15 @@ class AnalysisDef:
         errors = self.validate(spec, ds)
         if errors:
             raise SpecError("\n".join(errors))
+
+    LEVEL_FREE = ("group", "factor_a", "factor_b", "rows", "columns")    # roles in which every variable is a category
+    LEVEL_DECIDES = ()             # roles in which the measure decides how a variable enters the computation
+
+    def level_guessed(self, spec: dict, ds: Dataset, decides: bool = False) -> list[str]:
+        """The variables whose measure is only the program's guess. decides: only where it changes the numbers."""
+        names = [n for r in self.roles if (r.name in self.LEVEL_DECIDES if decides else r.name not in self.LEVEL_FREE)
+                 for n in spec.get("roles", {}).get(r.name, [])]
+        return [n for n in dict.fromkeys(names) if n in ds and ds.variable(n).guessed]
 
     # ---- to be provided by each analysis
     needs_engine_for_checks = False   # True: the checks of step 4 use numbers from the engine

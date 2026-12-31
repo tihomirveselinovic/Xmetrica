@@ -35,6 +35,13 @@ MESSAGES = [
        "sum of others"),
     E_("the polychoric correlations are not consistent with each other (the matrix is not positive definite); use Pearson "
        "correlations"),
+    E_("a combination of the two factors has no cases; the interaction cannot be estimated"),
+    E_("every combination of the two factors has only one case; the error cannot be estimated"),
+    E_("the outcome does not vary within the combinations of the two factors"),
+    E_("too few cases with all measurements; there must be at least as many cases as measurements"),
+    E_("all cases change in exactly the same way; the error cannot be estimated"),
+    E_("too many bootstrap samples cannot be computed; there are too few cases or a category is too rare"),
+    E_("no case has a value for all variables"),
 ]
 
 

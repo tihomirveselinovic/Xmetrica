@@ -20,6 +20,8 @@ from .base import Engine, EngineCancelled, EngineError
 R_ANALYSES = {"descriptives", "ttest_one", "ttest_independent", "ttest_paired", "frequencies", "crosstab", "correlation", "anova_oneway", "regression_linear", "regression_logistic",
               "mannwhitney", "wilcoxon_paired", "wilcoxon_one", "kruskal", "friedman", "reliability",
               "factor"}
+DESIGNS = {"anova_twoway", "anova_rm", "missing_overview", "mediation", "moderation"}      # in designs.R
+R_ANALYSES |= DESIGNS
 log = get_logger()
 
 
@@ -96,6 +98,8 @@ class REngine(Engine):
             out = os.path.join(tmp, "result.json")
             job = {"analysis": analysis_id, "data": data_csv, "options": options, "roles": roles,
                    "output": out}
+            if analysis_id in DESIGNS:
+                job["code"] = resource_path("engines", "r", "designs.R")
             job_path = os.path.join(tmp, "job.json")
             with open(job_path, "w", encoding="utf-8") as f:
                 json.dump(job, f)
