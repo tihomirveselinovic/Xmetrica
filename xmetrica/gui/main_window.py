@@ -10,7 +10,7 @@ import sys
 
 from PySide6.QtCore import QSettings, QSize, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon, QKeySequence
-from PySide6.QtWidgets import (QButtonGroup, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
                                QLabel, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox,
                                QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTableView,
                                QVBoxLayout, QWidget)
@@ -23,9 +23,10 @@ from ..data import FILE_FILTER, DataError
 from ..i18n import N_, ntr, tr
 from ..paths import app_base_dir, examples_dir, is_inside, resource_path
 from ..project import EXTENSION, DataFileMissing, ProjectError
-from ..transform import TransformError, describe as describe_step
+from ..transform import TransformError, answers_of, describe as describe_step, likely_answers
 from .compare import KINDS, CompareDialog, ComparePanel
 from .chartimg import png_bytes
+from .levels import LevelDialog
 from .predict import PredictDialog, PredictPanel
 from .transform_dialogs import DIALOGS as TRANSFORM_DIALOGS, TITLES as TRANSFORM_TITLES
 from .preferences import Preferences
@@ -285,9 +286,30 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
                                    "Nominal = categories (faculty, gender), ordinal = ordered categories "
                                    "(agreement 1-5), scale = numbers you can average (age, score). "
                                    "Labels and missing-value codes can be edited here."))
+        self.answers_box = QFrame()
+        self.answers_box.setObjectName("suggest")
+        bl = QHBoxLayout(self.answers_box)
+        bl.setContentsMargins(16, 10, 16, 10)
+        self.answers_text = QLabel()
+        self.answers_text.setWordWrap(True)
+        bl.addWidget(self.answers_text, 1)
+        bl.addWidget(action_button(tr("Turn into numbers..."), "pencil", lambda: self.add_transform("answers")))
+        self.answers_box.setVisible(False)
+        self.level_box = QFrame()
+        self.level_box.setObjectName("suggest")
+        bl = QHBoxLayout(self.level_box)
+        bl.setContentsMargins(16, 10, 16, 10)
+        self.level_text = QLabel()
+        self.level_text.setWordWrap(True)
+        bl.addWidget(self.level_text, 1)
+        self.level_button = action_button(tr("Answer..."), "pencil", self.ask_levels)
+        bl.addWidget(self.level_button)
+        self.level_box.setVisible(False)
         self.var_table = VariablesTable()
         self.var_table.changed.connect(self._variable_changed)
         lay.addWidget(self.var_table, 1)
+        lay.addWidget(self.level_box)
+        lay.addWidget(self.answers_box)
         lay.addWidget(section(tr("Transformations")))
         why = QLabel(tr("Applied in this order. The data file itself is not changed."))
         why.setObjectName("small")
@@ -379,7 +401,45 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         if has and self.steps_list.currentRow() < 0:
             self.steps_list.setCurrentRow(len(self.session.steps) - 1)
 
+    def _refresh_levels(self):
+        """The question under the table while the measure of some variables is only a guess."""
+        ds = self.session.dataset
+        texts = likely_answers(ds) if ds is not None else []
+        self.answers_box.setVisible(bool(texts))
+        if texts:
+            self.answers_text.setText(ntr("{n} variable has answers as text, e.g. \"{answer}\". As numbers they can be analysed.",
+                                          "{n} variables have answers as text, e.g. \"{answer}\". As numbers they can be analysed.",
+                                          len(texts), answer=answers_of(ds, texts[:1])[-1]))
+        names = [v.name for v in ds.variables if v.guessed] if ds is not None else []
+        self.level_box.setVisible(bool(names))
+        if names:
+            shown = ", ".join(names[:4]) + (" ..." if len(names) > 4 else "")
+            self.level_text.setText(ntr("{n} variable has few whole numbers ({names}). Is it a category, a rating or a number?",
+                                        "{n} variables have few whole numbers ({names}). Are they categories, ratings or numbers?",
+                                        len(names), names=shown))
+
+    def ask_levels(self, names: list[str] | None = None):
+        ds = self.session.dataset
+        names = names or [v.name for v in ds.variables if v.guessed]
+        dlg = LevelDialog(self, ds, names)
+        if not dlg.exec():
+            return
+        self.apply_levels(dlg.answers())
+
+    def apply_levels(self, answers: dict[str, str]):
+        if not answers:
+            return
+        for name, level in answers.items():
+            var = self.session.dataset.variable(name)
+            var.measure, var.guessed = level, False
+            self.session.update_variable(var)
+        self.var_table.set_dataset(self.session.dataset)
+        self.data_model.set_dataset(self.session.dataset)
+        self._refresh_levels()
+        self._set_modified()
+
     def _variable_changed(self, var):
+        self._refresh_levels()
         self.session.update_variable(var)
         self.data_model.set_dataset(self.session.dataset)
         self._set_modified()
@@ -435,6 +495,8 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         self.suggest_text.setWordWrap(True)
         self.suggest_text.setObjectName("small")
         self.suggest_text.setMinimumHeight(36)
+        self.q_missing = QCheckBox(tr("Add an overview of the missing values"))
+        self.q_missing.toggled.connect(lambda _: self._update_suggestion())
         self.percentile_row = QWidget()
         opt = QHBoxLayout(self.percentile_row)
         opt.setContentsMargins(0, 0, 0, 0)
@@ -447,6 +509,7 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         sl.addWidget(self.suggest_title)
         sl.addWidget(self.suggest_text)
         sl.addWidget(self.percentile_row)
+        sl.addWidget(self.q_missing)
         dl.addWidget(self.suggest)
         lay.addWidget(self.q_detail, 1)
         self.q_space = QWidget()                     # holds the cards at the top until a question is chosen
@@ -473,6 +536,7 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         self.q_space.setVisible(False)
         self.describe_box.setVisible(qid == "describe")
         self.percentile_row.setVisible(qid == "describe")
+        self.q_missing.setVisible(qid == "describe")
         self.compare_panel.setVisible(qid == "compare")
         self.relate_panel.setVisible(qid == "relate")
         self.predict_panel.setVisible(qid == "predict")
@@ -554,6 +618,8 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
                 {"variables": nums}, {"percentile_method": self.q_percentiles.currentData()}))
         if cats:
             specs.append(analyses.get("frequencies").new_spec({"variables": cats}))
+        if self.q_missing.isChecked() and specs:
+            specs.append(analyses.get("missing_overview").new_spec({"variables": self._question_vars()}))
         return specs
 
     def current_spec(self) -> dict | None:
@@ -651,19 +717,36 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
             grid.addWidget(text, 1, 1)
             grid.setColumnStretch(1, 1)
             self.checks_box.addWidget(line)
+            if c.kind == "level":
+                names = [n for n in dict.fromkeys(x for s in self.current_specs() for x in
+                                                  analyses.get(s["analysis"]).level_guessed(s, self.session.dataset))]
+                self._check_button(action_button(tr("Answer..."), "pencil", lambda n=names: self._levels_from_checks(n)))
             if c.suggest:
                 btn = action_button(tr("Run the {title} instead", title=tr(analyses.get(c.suggest["analysis"]).title)),
                                     fn=lambda sp=c.suggest: self.run_spec(sp))
-                row = QHBoxLayout()
-                row.setContentsMargins(32, 0, 0, 6)
-                row.addWidget(btn)
-                row.addStretch()
-                self.checks_box.addLayout(row)
+                self._check_button(btn)
         eng = engines.ENGINE_LABELS[self.session.engine_name]
         info = QLabel(tr("Engine: {engine}, checked with the second engine (change in Settings)", engine=eng)
                       if self.session.verify else tr("Engine: {engine} (change in Settings)", engine=eng))
         info.setObjectName("small")
         self.checks_box.addWidget(info)
+
+    def _check_button(self, button):
+        row = QHBoxLayout()
+        row.setContentsMargins(32, 0, 0, 6)
+        row.addWidget(button)
+        row.addStretch()
+        self.checks_box.addLayout(row)
+
+    def _levels_from_checks(self, names):
+        """The answer may change which analysis fits, so the form of step 3 is filled again."""
+        before = self.current_specs()
+        self.ask_levels(names)
+        self._refresh_question()
+        if self.current_specs() and [s["analysis"] for s in self.current_specs()] == [s["analysis"] for s in before]:
+            self._refresh_assumptions()
+        else:
+            self.go(2)
 
     # ------------------------------------------------------------------ plan panel
     def _side(self):
@@ -846,15 +929,17 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         a = mb.addMenu(tr("&Analyze"))
         self._act(a, tr("Descriptive statistics..."), self.free_descriptives)
         self._act(a, tr("Frequencies..."), self.free_frequencies)
+        self._act(a, tr("Missing values..."), self.free_missing)
         self._act(a, tr("Cross table and chi-square..."), self.free_crosstab)
         self._act(a, tr("Correlations..."), self.free_correlation)
-        self._act(a, tr("Linear or logistic regression..."), self.free_regression)
+        self._act(a, tr("Linear or logistic regression..."), lambda: self.free_regression())
+        self._act(a, tr("Mediation..."), lambda: self.free_regression("mediation"))
+        self._act(a, tr("Moderation..."), lambda: self.free_regression("moderation"))
         self._act(a, tr("Scale reliability..."), lambda: self.free_reliability())
         self._act(a, tr("Exploratory factor analysis..."), lambda: self.free_reliability("factor"))
         cm = a.addMenu(tr("Compare means"))
         for kid, title, _hint in KINDS:
-            if kid != "friedman":
-                self._act(cm, tr(analyses.get(kid).title) + "...", lambda _=False, k=kid: self.free_compare(k))
+            self._act(cm, tr(analyses.get(kid).title) + "...", lambda _=False, k=kid: self.free_compare(k))
         nm = a.addMenu(tr("Rank-based (non-parametric) tests"))
         for kid in ("mannwhitney", "wilcoxon_paired", "wilcoxon_one", "kruskal", "friedman"):
             self._act(nm, tr(analyses.get(kid).title) + "...", lambda _=False, k=kid: self.free_compare(k))
@@ -891,6 +976,7 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         self._act(h, tr("Check engines (self-test)"), self.run_selftest)
         self._act(h, tr("Validation report..."), self.validation_report)
         self._act(h, tr("How to cite..."), self.how_to_cite)
+        self._act(h, tr("Licences..."), self.show_licences)
         self._act(h, tr("About {program}", program=APP_NAME), self.about)
 
     def _act(self, menu, text, fn, shortcut=None) -> QAction:
@@ -951,6 +1037,16 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
             self.run_spec(analyses.get("descriptives").new_spec({"variables": dlg.chosen()},
                                                                 {"percentile_method": combo.currentData()}))
 
+    def free_missing(self):
+        ds = self.session.dataset
+        if ds is None:
+            QMessageBox.information(self, APP_NAME, tr("Open a data file first."))
+            return
+        dlg = VariablePicker(self, tr("Overview of missing values"), ds, ("nominal", "ordinal", "scale"),
+                             preselected=ds.names, include_text=True)
+        if dlg.exec() and dlg.chosen():
+            self.run_spec(analyses.get("missing_overview").new_spec({"variables": dlg.chosen()}))
+
     def free_frequencies(self):
         ds = self.session.dataset
         if ds is None:
@@ -969,12 +1065,12 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         if dlg.exec():
             self.run_spec(dlg.panel.spec())
 
-    def free_regression(self):
+    def free_regression(self, kind: str = "regression"):
         ds = self.session.dataset
         if ds is None:
             QMessageBox.information(self, APP_NAME, tr("Open a data file first."))
             return
-        dlg = PredictDialog(self, ds)
+        dlg = PredictDialog(self, ds, kind)
         if dlg.exec():
             self.run_spec(dlg.panel.spec())
 
@@ -1032,6 +1128,7 @@ class MainWindow(HelpCommands, ResultsAndReport, Preferences, QMainWindow):
         self.data_view.horizontalHeader().setResizeContentsPrecision(200)
         self.data_view.resizeColumnsToContents()
         self.var_table.set_dataset(ds)
+        self._refresh_levels()
         self._refresh_steps()
         if ds is not None:
             info = [os.path.basename(ds.source.get("file", "")), ntr("{n} case", "{n} cases", ds.n_cases)]
